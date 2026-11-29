@@ -1,0 +1,5 @@
+.env
+aura.db
+media/
+__pycache__/
+.pytest_cache/

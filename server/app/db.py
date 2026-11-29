@@ -1,0 +1,40 @@
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+
+from .config import settings
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+_connect_args = {"check_same_thread": False, "timeout": 15} if settings.database_url.startswith("sqlite") else {}
+engine = create_engine(settings.database_url, connect_args=_connect_args, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def init_db() -> None:
+    from . import models  # noqa: F401  (register tables)
+    Base.metadata.create_all(engine)
+
+
+if settings.database_url.startswith("sqlite"):
+    # pysqlite needs this so SAVEPOINTs (used for duplicate-safe ledger inserts) behave correctly.
+    from sqlalchemy import event
+
+    @event.listens_for(engine, "connect")
+    def _sqlite_connect(dbapi_conn, _rec):
+        dbapi_conn.isolation_level = None
+        dbapi_conn.execute("PRAGMA foreign_keys=ON")
+
+    @event.listens_for(engine, "begin")
+    def _sqlite_begin(conn):
+        conn.exec_driver_sql("BEGIN IMMEDIATE")  # dev SQLite: serialise writers (Postgres in prod)

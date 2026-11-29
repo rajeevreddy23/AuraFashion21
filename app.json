@@ -1,0 +1,68 @@
+{
+  "expo": {
+    "name": "AURA Fashion",
+    "slug": "aurafashion",
+    "scheme": "aurafashion",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FAF6F3",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.aurastudios.aurafashion",
+      "infoPlist": {
+        "NSCameraUsageDescription": "AURA Fashion uses the camera so you can take a photo for virtual try-on.",
+        "NSPhotoLibraryUsageDescription": "AURA Fashion needs your photos to upload a picture for virtual try-on or a dress screenshot."
+      }
+    },
+    "android": {
+      "package": "com.aurastudios.aurafashion",
+      "adaptiveIcon": {
+        "backgroundColor": "#4B1D52",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single",
+      "name": "AURA Fashion",
+      "themeColor": "#4B1D52"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AURA Fashion needs your photos to upload a picture for virtual try-on or a dress screenshot.",
+          "cameraPermission": "AURA Fashion uses the camera so you can take a photo for virtual try-on."
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsWebPageWithMaxCount": 1,
+            "NSExtensionActivationSupportsImageWithMaxCount": 1,
+            "NSExtensionActivationSupportsText": true
+          },
+          "androidIntentFilters": [
+            "text/*",
+            "image/*"
+          ]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

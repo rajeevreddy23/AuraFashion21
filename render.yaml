@@ -1,0 +1,37 @@
+# Render Blueprint for the AURA Fashion API (FastAPI). In Render: New > Blueprint > pick this repo.
+# This starts in TEST mode (mock AI, dev OTP 123456, SQLite). Before real users:
+# set APP_ENV=prod, AUTH_MODE=firebase, a Postgres DATABASE_URL, Razorpay keys and PROVIDER_MODE=live.
+services:
+  - type: web
+    name: aura-fashion-api
+    runtime: python
+    rootDir: server
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /pricing
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: APP_ENV
+        value: dev
+      - key: AUTH_MODE
+        value: dev
+      - key: PROVIDER_MODE
+        value: mock
+      - key: CORS_ORIGINS
+        value: https://aura-fashion.vercel.app,http://localhost:8081
+      - key: JWT_SECRET
+        generateValue: true
+      - key: URL_SIGNING_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        sync: false   # paste: python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: FAL_KEY
+        sync: false

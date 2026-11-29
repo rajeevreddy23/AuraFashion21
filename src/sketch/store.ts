@@ -1,0 +1,179 @@
+/** Sketch library + editor state (undo/redo history, active view/layer/tool, selection). */
+import { create } from 'zustand';
+import { createJSONStorage, persist, StateStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { templateSpec } from './garment';
+import { GarmentSpec, IDENTITY, Layer, Shape, SketchDoc, SketchView, TemplateId, Tool } from './types';
+
+export const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+export const newLayer = (name: string): Layer => ({ id: rid(), name, visible: true, locked: false, opacity: 1, shapes: [], erase: [] });
+
+const newView = (t: TemplateId, view: 'front' | 'back'): SketchView => ({
+  garment: templateSpec(t, view), showGarment: t !== 'custom', layers: [newLayer('Details')],
+});
+
+export function newSketch(t: TemplateId, name?: string): SketchDoc {
+  return { id: rid(), name: name || 'Untitled design', views: { front: newView(t, 'front'), back: newView(t, 'back') }, renders: [], updatedAt: Date.now() };
+}
+
+/** Storage that never crashes the app if the device store is unavailable (falls back to memory). */
+const mem = new Map<string, string>();
+const safeStorage: StateStorage = {
+  getItem: async (k) => { try { return (await AsyncStorage.getItem(k)) ?? mem.get(k) ?? null; } catch { return mem.get(k) ?? null; } },
+  setItem: async (k, v) => { mem.set(k, v); try { await AsyncStorage.setItem(k, v); } catch { /* memory only */ } },
+  removeItem: async (k) => { mem.delete(k); try { await AsyncStorage.removeItem(k); } catch { /* ignore */ } },
+};
+
+interface Library {
+  sketches: SketchDoc[];
+  upsert: (d: SketchDoc) => void;
+  remove: (id: string) => void;
+  clearAll: () => void;
+}
+
+/** Saved designs stay ON THIS DEVICE (and in the owner's private server account when signed in). */
+export const useLibrary = create<Library>()(
+  persist(
+    (set) => ({
+      sketches: [],
+      upsert: (d) => set((s) => ({ sketches: [{ ...d, updatedAt: Date.now() }, ...s.sketches.filter((x) => x.id !== d.id)].slice(0, 200) })),
+      remove: (id) => set((s) => ({ sketches: s.sketches.filter((x) => x.id !== id) })),
+      clearAll: () => set({ sketches: [] }),
+    }),
+    { name: 'aura-sketches-v1', storage: createJSONStorage(() => safeStorage) },
+  ),
+);
+
+/* ------------------------------------------------------------------ editor */
+type ViewKey = 'front' | 'back';
+interface Editor {
+  doc: SketchDoc | null;
+  view: ViewKey;
+  tool: Tool;
+  layerId: string | null;
+  selected: string | null;
+  stroke: string;
+  width: number;
+  fill: string;
+  zoom: number;
+  pan: { x: number; y: number };
+  past: string[];
+  future: string[];
+  dirty: boolean;
+  open: (d: SketchDoc) => void;
+  setTool: (t: Tool) => void;
+  setView: (v: ViewKey) => void;
+  set: (p: Partial<Pick<Editor, 'stroke' | 'width' | 'fill' | 'zoom' | 'pan' | 'selected' | 'layerId'>>) => void;
+  /** every edit goes through here so undo/redo always works */
+  edit: (fn: (d: SketchDoc, v: SketchView) => void) => void;
+  undo: () => void;
+  redo: () => void;
+  // convenience actions
+  addShape: (s: Omit<Shape, 'id' | 'xf'> & { xf?: Shape['xf'] }) => string | null;
+  updateShape: (id: string, patch: Partial<Shape>, record?: boolean) => void;
+  deleteSelected: () => void;
+  duplicateSelected: () => void;
+  setGarment: (patch: Partial<GarmentSpec>) => void;
+  applyTemplate: (t: TemplateId) => void;
+  markSaved: () => void;
+}
+
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+const MAX_HISTORY = 60;
+
+export const activeLayer = (e: Pick<Editor, 'doc' | 'view' | 'layerId'>) =>
+  e.doc?.views[e.view].layers.find((l) => l.id === e.layerId) ?? null;
+
+export const useEditor = create<Editor>((set, get) => ({
+  doc: null, view: 'front', tool: 'pen', layerId: null, selected: null,
+  stroke: '#1A1A1A', width: 3, fill: 'none', zoom: 1, pan: { x: 0, y: 0 },
+  past: [], future: [], dirty: false,
+
+  open: (d) => set({ doc: clone(d), view: 'front', layerId: d.views.front.layers.at(-1)?.id ?? null, selected: null, past: [], future: [], dirty: false, zoom: 1, pan: { x: 0, y: 0 } }),
+  setTool: (tool) => set({ tool, selected: tool === 'select' ? get().selected : null }),
+  setView: (view) => {
+    const d = get().doc;
+    set({ view, selected: null, layerId: d?.views[view].layers.at(-1)?.id ?? null });
+  },
+  set: (p) => set(p),
+
+  edit: (fn) => {
+    const { doc, view, past } = get();
+    if (!doc) return;
+    const before = JSON.stringify(doc);
+    const next = clone(doc);
+    fn(next, next.views[view]);
+    next.updatedAt = Date.now();
+    set({ doc: next, past: [...past, before].slice(-MAX_HISTORY), future: [], dirty: true });
+  },
+  undo: () => {
+    const { past, doc, future } = get();
+    if (!past.length || !doc) return;
+    const prev = JSON.parse(past[past.length - 1]) as SketchDoc;
+    const layerOk = prev.views[get().view].layers.some((l) => l.id === get().layerId);
+    set({ doc: prev, past: past.slice(0, -1), future: [JSON.stringify(doc), ...future].slice(0, MAX_HISTORY), selected: null, dirty: true,
+      layerId: layerOk ? get().layerId : prev.views[get().view].layers.at(-1)?.id ?? null });
+  },
+  redo: () => {
+    const { past, doc, future } = get();
+    if (!future.length || !doc) return;
+    const next = JSON.parse(future[0]) as SketchDoc;
+    set({ doc: next, future: future.slice(1), past: [...past, JSON.stringify(doc)].slice(-MAX_HISTORY), selected: null, dirty: true });
+  },
+
+  addShape: (s) => {
+    const e = get();
+    const layer = activeLayer(e);
+    if (!layer || layer.locked || !layer.visible) return null;
+    const id = rid();
+    e.edit((_d, v) => { v.layers.find((l) => l.id === layer.id)!.shapes.push({ ...s, id, xf: s.xf ?? { ...IDENTITY } }); });
+    return id;
+  },
+  updateShape: (id, patch, record = true) => {
+    const apply = (v: SketchView) => {
+      for (const l of v.layers) {
+        const sh = l.shapes.find((x) => x.id === id);
+        if (sh) Object.assign(sh, patch);
+      }
+    };
+    if (record) get().edit((_d, v) => apply(v));
+    else {
+      const d = get().doc;
+      if (!d) return;
+      const next = { ...d, views: { ...d.views, [get().view]: clone(d.views[get().view]) } } as SketchDoc;
+      apply(next.views[get().view]);
+      set({ doc: next, dirty: true });
+    }
+  },
+  deleteSelected: () => {
+    const id = get().selected;
+    if (!id) return;
+    get().edit((_d, v) => v.layers.forEach((l) => { if (!l.locked) l.shapes = l.shapes.filter((s) => s.id !== id); }));
+    set({ selected: null });
+  },
+  duplicateSelected: () => {
+    const id = get().selected;
+    if (!id) return;
+    let newId: string | null = null;
+    get().edit((_d, v) => {
+      for (const l of v.layers) {
+        const s = l.shapes.find((x) => x.id === id);
+        if (s && !l.locked) {
+          newId = rid();
+          l.shapes.push({ ...clone(s), id: newId, xf: { ...s.xf, tx: s.xf.tx + 24, ty: s.xf.ty + 24 } });
+        }
+      }
+    });
+    if (newId) set({ selected: newId });
+  },
+  setGarment: (patch) => get().edit((_d, v) => { v.garment = { ...v.garment, ...patch }; v.showGarment = true; }),
+  applyTemplate: (t) => get().edit((d) => {
+    for (const k of ['front', 'back'] as const) {
+      const keep = d.views[k].garment;
+      d.views[k].garment = { ...templateSpec(t, k), colour: keep.colour, colour2: keep.colour2, accent: keep.accent };
+      d.views[k].showGarment = t !== 'custom';
+    }
+  }),
+  markSaved: () => set({ dirty: false }),
+}));

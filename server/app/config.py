@@ -1,0 +1,54 @@
+"""All settings come from environment variables. Secrets are never hard-coded and never sent to the app."""
+import os
+import secrets
+
+
+def _env(name: str, default: str = "") -> str:
+    return os.environ.get(name, default)
+
+
+class Settings:
+    def __init__(self) -> None:
+        self.env = _env("APP_ENV", "dev")  # dev | prod
+        self.database_url = _env("DATABASE_URL", "sqlite:///./aura.db")
+        self.media_dir = _env("MEDIA_DIR", "./media")
+        # JWT for our own sessions. In prod this MUST be set (32+ random bytes).
+        self.jwt_secret = _env("JWT_SECRET") or (secrets.token_urlsafe(48) if self.env != "prod" else "")
+        self.jwt_ttl_minutes = int(_env("JWT_TTL_MINUTES", "720"))
+        # Separate key for signed media URLs, so leaking one does not leak the other.
+        self.url_signing_secret = _env("URL_SIGNING_SECRET") or (secrets.token_urlsafe(48) if self.env != "prod" else "")
+        self.signed_url_ttl_seconds = int(_env("SIGNED_URL_TTL", "600"))
+        # Fernet key (urlsafe base64, 32 bytes) for measurements / addresses at rest.
+        self.data_key = _env("DATA_ENCRYPTION_KEY")
+        # auth: "dev" accepts OTP 123456 (never in prod); "firebase" verifies Firebase ID tokens.
+        self.auth_mode = _env("AUTH_MODE", "dev")
+        self.firebase_project_id = _env("FIREBASE_PROJECT_ID")
+        # payments
+        self.razorpay_key_id = _env("RAZORPAY_KEY_ID")
+        self.razorpay_key_secret = _env("RAZORPAY_KEY_SECRET")
+        self.razorpay_webhook_secret = _env("RAZORPAY_WEBHOOK_SECRET")
+        # AI providers: "mock" until keys are set
+        self.provider_mode = _env("PROVIDER_MODE", "mock")  # mock | live
+        self.fal_key = _env("FAL_KEY")
+        self.pixelapi_key = _env("PIXELAPI_KEY")
+        self.cors_origins = [o for o in _env("CORS_ORIGINS", "http://localhost:8081").split(",") if o]
+        self.max_upload_bytes = int(_env("MAX_UPLOAD_BYTES", str(8 * 1024 * 1024)))
+        self.job_timeout_seconds = int(_env("JOB_TIMEOUT_SECONDS", "120"))
+        self.result_retention_hours = int(_env("RESULT_RETENTION_HOURS", "24"))
+
+    def validate(self) -> None:
+        if self.env == "prod":
+            missing = [n for n, v in {
+                "JWT_SECRET": self.jwt_secret, "URL_SIGNING_SECRET": self.url_signing_secret,
+                "DATA_ENCRYPTION_KEY": self.data_key, "RAZORPAY_KEY_ID": self.razorpay_key_id,
+                "RAZORPAY_KEY_SECRET": self.razorpay_key_secret, "RAZORPAY_WEBHOOK_SECRET": self.razorpay_webhook_secret,
+            }.items() if not v]
+            if missing:
+                raise RuntimeError(f"Missing required secrets in prod: {', '.join(missing)}")
+            if self.auth_mode != "firebase":
+                raise RuntimeError("AUTH_MODE must be 'firebase' in prod (dev OTP is disabled)")
+            if self.database_url.startswith("sqlite"):
+                raise RuntimeError("Use PostgreSQL in prod")
+
+
+settings = Settings()

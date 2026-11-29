@@ -1,0 +1,92 @@
+/**
+ * 2D Fashion Design Studio — document model.
+ * A sketch has a FRONT and a BACK view. Each view has:
+ *   - a parametric garment (template + components) that the studio draws for you, and
+ *   - free drawing layers (pen, brush, shapes, decorative stamps) on top.
+ * Coordinates are canvas units on a 600 x 800 artboard (portrait fashion croquis).
+ */
+export const ART_W = 600;
+export const ART_H = 800;
+
+export type Tool = 'select' | 'pen' | 'brush' | 'eraser' | 'line' | 'curve' | 'rect' | 'ellipse' | 'pan';
+
+export type TemplateId =
+  | 'saree' | 'lehenga' | 'kurti' | 'salwar' | 'anarkali' | 'gown' | 'western' | 'shirt' | 'trousers' | 'skirt' | 'custom';
+
+export type Neckline = 'round' | 'v' | 'sweetheart' | 'boat' | 'square' | 'high' | 'halter' | 'deep_u' | 'keyhole' | 'closed';
+export type Sleeve = 'none' | 'cap' | 'short' | 'elbow' | 'three_quarter' | 'full' | 'puff' | 'bell' | 'cold_shoulder';
+export type Collar = 'none' | 'mandarin' | 'peter_pan' | 'shirt' | 'shawl';
+export type Waistline = 'empire' | 'natural' | 'drop' | 'low';
+export type SkirtShape = 'a_line' | 'flared' | 'straight' | 'mermaid' | 'ball' | 'pleated' | 'tiered';
+export type Length = 'crop' | 'hip' | 'knee' | 'midi' | 'ankle' | 'floor';
+export type Border = 'none' | 'thin' | 'broad' | 'double' | 'scallop';
+export type Embroidery = 'none' | 'butti' | 'yoke' | 'all_over' | 'hem_band';
+export type PatternFill = 'solid' | 'stripes' | 'checks' | 'polka' | 'butti' | 'paisley' | 'floral' | 'ikat';
+export type FabricTexture = 'silk' | 'cotton' | 'velvet' | 'georgette' | 'net' | 'brocade' | 'denim' | 'linen';
+export type PantStyle = 'straight' | 'palazzo' | 'churidar' | 'salwar';
+
+export interface GarmentSpec {
+  template: TemplateId;
+  neckline: Neckline;
+  sleeve: Sleeve;
+  collar: Collar;
+  waistline: Waistline;
+  skirt: SkirtShape;
+  length: Length;
+  pants: PantStyle;
+  border: Border;
+  embroidery: Embroidery;
+  pattern: PatternFill;
+  fabric: FabricTexture;
+  colour: string; // main fabric
+  colour2: string; // border / pants / blouse
+  accent: string; // embroidery / motifs
+  dupatta: boolean;
+}
+
+export interface Xform { tx: number; ty: number; sx: number; sy: number; rot: number }
+export const IDENTITY: Xform = { tx: 0, ty: 0, sx: 1, sy: 1, rot: 0 };
+
+export type ShapeKind = 'path' | 'line' | 'curve' | 'rect' | 'ellipse' | 'stamp';
+export interface Shape {
+  id: string;
+  kind: ShapeKind;
+  /** path/line/curve: SVG path data in artboard units. rect/ellipse/stamp: drawn from the box. */
+  d?: string;
+  box: { x: number; y: number; w: number; h: number }; // untransformed bounds
+  ctrl?: { x: number; y: number }; // curve control point
+  pts?: number[]; // curve end points [x1, y1, x2, y2]
+  stamp?: string; // motif id for decorative stamps
+  stroke: string;
+  width: number;
+  fill: string; // 'none' or colour
+  opacity: number;
+  xf: Xform;
+}
+
+export interface Layer {
+  id: string;
+  name: string;
+  visible: boolean;
+  locked: boolean;
+  opacity: number;
+  shapes: Shape[];
+  erase: { d: string; width: number }[]; // eraser strokes cut this layer only
+}
+
+export interface SketchView {
+  garment: GarmentSpec;
+  showGarment: boolean;
+  layers: Layer[];
+}
+
+export interface SketchDoc {
+  id: string;
+  name: string;
+  serverId?: string; // id on the backend once synced
+  version?: number;
+  views: { front: SketchView; back: SketchView };
+  /** results of realistic generation, newest first */
+  renders: { view: 'front' | 'back'; assetId?: string; uri: string; at: number; saved?: boolean }[];
+  updatedAt: number;
+}

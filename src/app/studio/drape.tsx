@@ -1,0 +1,307 @@
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { router } from 'expo-router';
+import { colors, radius, shadow } from '@/theme';
+import { Button, IconBtn, LabeledSlider, Num, Row, Screen, Segmented, Slider, T, Tag, toast } from '@/components/ui';
+import { Icon } from '@/components/Icon';
+import Viewport3D from '@/studio/Viewport3D';
+import PatternCanvas from '@/studio/PatternCanvas';
+import { Motion, View3D } from '@/studio/Garment3D';
+import { useApp } from '@/store/useApp';
+import { computeStrain, TRIMS } from '@/studio/model';
+import { guard, StudioNav } from '@/studio/StudioChrome';
+
+type Mode = '3d' | '2d' | 'split' | 'stress';
+
+const LAYERS = [
+  { id: 'skirt', name: 'Lehenga Skirt', icon: 'downloading', tagKey: 'kali' as const },
+  { id: 'blouse', name: 'Blouse Front Panel', icon: 'styler', tagKey: 'neck' as const },
+  { id: 'dupatta', name: 'Embroidered Dupatta', icon: 'downloading', tagKey: 'dup' as const },
+  { id: 'lining', name: 'Can-Can & Inner Lining', icon: 'layers', tagKey: 'lin' as const },
+];
+
+export default function Drape() {
+  const d = useApp((s) => s.activeDesign());
+  const update = useApp((s) => s.updateDesign);
+  const undo = useApp((s) => s.undo);
+  const redo = useApp((s) => s.redo);
+  const { width } = useWindowDimensions();
+  const [mode, setMode] = useState<Mode>('3d');
+  const [motion, setMotion] = useState<Motion>('drape');
+  const [playing, setPlaying] = useState(true);
+  const [view, setView] = useState<View3D>('front');
+  const [wire, setWire] = useState(false);
+  const [wind, setWind] = useState(1.2);
+  const [restart, setRestart] = useState(0);
+  const [stats, setStats] = useState({ fps: 0, frame: 0, polys: 0 });
+  const [tool, setTool] = useState('select');
+  const [scale, setScale] = useState(1.25);
+  const [normal, setNormal] = useState(0.85);
+  const strain = useMemo(() => computeStrain(d), [d]);
+  const worst = strain.reduce((a, b) => (b.kpa > a.kpa ? b : a));
+  const vpH = Math.min(520, Math.max(380, width * 0.95));
+
+  const tagFor = (k: (typeof LAYERS)[number]['tagKey']) =>
+    k === 'kali' ? `${d.pattern.kaliCount} Kali` : k === 'neck' ? 'Sweetheart' : k === 'dup' ? `${(d.pattern.dupattaLength / 100).toFixed(1)}m` : 'Can-can';
+  const subFor = (id: string) => {
+    const f = id === 'skirt' ? d.fabrics.skirt : id === 'blouse' ? d.fabrics.blouse : id === 'dupatta' ? d.fabrics.dupatta : d.fabrics.lining;
+    return `${f.name.split(' ').slice(-2).join(' ')} ${f.gsm}gsm • ${id === 'skirt' ? (d.pattern.flare > 0.6 ? 'Heavy Flare' : 'A-line') : id === 'lining' ? '3-tier mesh' : f.embroidery}`;
+  };
+
+  const viewport = (h: number, heat = false) => (
+    <View style={{ height: h }}>
+      <Viewport3D style={{ flex: 1 }} design={d} motion={motion} playing={playing} view={view} wireframe={wire} wind={wind} restartKey={restart} heatmap={heat ? strain : null} onStats={setStats} />
+      {/* HUD */}
+      <Row gap={6} style={[st.hud, { pointerEvents: "none" }]}>
+        <View style={[st.dot, { backgroundColor: stats.fps > 40 ? '#2EBD6B' : '#E0A800' }]} />
+        <T v="labelMd">Cloth Sim • {stats.fps} fps</T>
+        <T v="labelMd" color={colors.outline}>|</T>
+        <T v="labelMd">Tris: {(stats.polys / 1000).toFixed(1)}K</T>
+      </Row>
+      {/* left tool palette */}
+      <View style={st.palette}>
+        {[
+          ['near_me', 'select'], ['open_with', 'move'], ['sync', 'reset'], ['fingerprint', 'pin'], ['flip', 'mirror'], ['view_in_ar', 'avatar'],
+        ].map(([i, k]) => (
+          <IconBtn
+            key={k}
+            name={i}
+            size={18}
+            color={tool === k ? '#fff' : colors.onSurface}
+            bg={tool === k ? colors.primary : undefined}
+            onPress={() => {
+              setTool(k);
+              if (k === 'reset') { setRestart((r) => r + 1); toast('Simulation reset'); }
+              if (k === 'avatar') router.push('/studio/avatar');
+              if (k === 'mirror') toast('Symmetry on: edits mirror left ↔ right');
+              if (k === 'pin') toast('Dupatta pinned at shoulders');
+            }}
+          />
+        ))}
+      </View>
+      {/* right view controls */}
+      <View style={st.views}>
+        {(['front', 'back', 'side', '360'] as View3D[]).map((v) => (
+          <Pressable key={v} onPress={() => setView(v)} style={[st.viewBtn, view === v && { backgroundColor: colors.primarySoft }]}>
+            {v === '360' ? <Icon name="3d_rotation" size={18} color={view === v ? colors.primary : colors.onSurface} /> : <T v="labelMd" color={view === v ? colors.primary : colors.onSurface}>{v[0].toUpperCase() + v.slice(1)}</T>}
+          </Pressable>
+        ))}
+        <Pressable onPress={() => setWire(!wire)} style={[st.viewBtn, wire && { backgroundColor: colors.primarySoft }]}>
+          <Icon name="grid_4x4" size={18} color={wire ? colors.primary : colors.onSurface} />
+        </Pressable>
+      </View>
+      {/* timeline */}
+      <View style={st.timeline}>
+        <Row gap={8}>
+          <IconBtn name={playing ? 'pause' : 'play_arrow'} bg={colors.primary} color="#fff" size={20} onPress={() => setPlaying(!playing)} style={{ width: 36, height: 36 }} />
+          <IconBtn name="replay" size={20} onPress={() => setRestart((r) => r + 1)} style={{ width: 32, height: 32 }} />
+          <Num v="labelMd" numberOfLines={1}>{stats.frame}<T v="labelMd" color={colors.outline}>/120</T></Num>
+          <Row gap={2} style={st.wind}><Icon name="air" size={14} color={colors.primary} /><Num v="labelMd" color={colors.primary}>{wind.toFixed(1)} m/s</Num></Row>
+          <View style={{ flex: 1 }} />
+          <Row style={st.motion}>
+            {(['drape', 'walk', 'twirl'] as Motion[]).map((m) => (
+              <Pressable key={m} onPress={() => { setMotion(m); setPlaying(true); }} style={[st.motionBtn, motion === m && { backgroundColor: '#fff', ...shadow }]}>
+                <T v="labelMd" color={motion === m ? colors.primary : colors.onSurfaceVariant}>{m[0].toUpperCase() + m.slice(1)}</T>
+              </Pressable>
+            ))}
+          </Row>
+        </Row>
+        <Row gap={8} style={{ marginTop: 2 }}>
+          <T v="labelSm" color={colors.outline}>Wind</T>
+          <View style={{ flex: 1 }}><Slider value={wind} min={0} max={5} step={0.1} onChange={setWind} /></View>
+          <T v="labelSm" color={colors.outline}>{(stats.frame / 30).toFixed(1)}s / 4s</T>
+        </Row>
+      </View>
+    </View>
+  );
+
+  return (
+    <Screen
+      pad={false}
+      header={
+        <View style={st.header}>
+          <Row gap={4}>
+            <IconBtn name="arrow_back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/design'))} />
+            <View style={{ flex: 1 }}>
+              <Row gap={6}>
+                <T v="titleLg" numberOfLines={1} style={{ flexShrink: 1 }}>{d.name}</T>
+              </Row>
+              <T v="labelSm" color={colors.onSurfaceVariant}>Autosaved</T>
+            </View>
+            <IconBtn name="undo" onPress={undo} />
+            <IconBtn name="redo" onPress={redo} />
+            <Button title="Export" icon="ios_share" small onPress={() => guard('creator') && router.push('/boutique/techpack')} />
+          </Row>
+          <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
+            <Row gap={6}>
+              <View style={[st.dot, { backgroundColor: colors.primary }]} />
+              <T v="titleSm">{d.type === 'gown' ? 'Gown' : 'Bridal Lehenga'}</T>
+              <Tag label={`${d.pattern.kaliCount}-Panel`} />
+            </Row>
+            <Row gap={4}><T v="labelMd" color={colors.primary}>CAD Sync</T><Icon name="sync" size={16} color={colors.primary} /></Row>
+          </Row>
+        </View>
+      }
+      footer={
+        <View style={{ gap: 8, marginHorizontal: -16 }}>
+          <Row gap={10} style={{ paddingHorizontal: 16 }}>
+            <Button title="Fit Heatmap" icon="heat_pump" kind="tonal" style={{ flex: 1 }} onPress={() => router.push('/studio/strain')} />
+            <Button title="Tech Pack" icon="ios_share" style={{ flex: 1 }} onPress={() => guard('creator') && router.push('/boutique/techpack')} />
+          </Row>
+          <StudioNav />
+        </View>
+      }
+    >
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
+        {[
+          { k: '3d', l: '3D View', i: 'view_in_ar' },
+          { k: '2d', l: '2D Pattern', i: 'straighten' },
+          { k: 'split', l: 'Split View', i: 'splitscreen' },
+          { k: 'stress', l: 'Stress Mesh', i: 'thermostat' },
+        ].map((x) => (
+          <Pressable key={x.k} onPress={() => setMode(x.k as Mode)} style={[st.modeBtn, mode === x.k && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+            <Icon name={x.i} size={18} color={mode === x.k ? '#fff' : colors.onSurface} />
+            <T v="labelLg" color={mode === x.k ? '#fff' : colors.onSurface}>{x.l}</T>
+          </Pressable>
+        ))}
+        <Pressable onPress={() => router.push('/studio/fabric')} style={st.modeBtn}>
+          <Icon name="texture" size={18} /><T v="labelLg">UV / Fabric</T>
+        </Pressable>
+      </ScrollView>
+
+      {mode === '3d' && viewport(vpH)}
+      {mode === 'stress' && viewport(vpH, true)}
+      {mode === '2d' && (
+        <View style={{ marginHorizontal: 16, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.ghost }}>
+          <PatternCanvas part="skirt" tool="select" zoom={1} layers={{ pattern: true, stitching: true, measurements: true, fabric: true }} height={vpH} />
+        </View>
+      )}
+      {mode === 'split' && (
+        <View style={{ flexDirection: width > 700 ? 'row' : 'column' }}>
+          <View style={{ flex: 1, margin: 8, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.ghost }}>
+            <PatternCanvas part="front" tool="select" zoom={1} layers={{ pattern: true, stitching: true, measurements: false, fabric: true }} height={280} />
+          </View>
+          <View style={{ flex: 1 }}>{viewport(380)}</View>
+        </View>
+      )}
+
+      <View style={{ paddingHorizontal: 16 }}>
+        <Row style={{ justifyContent: 'space-between', marginTop: 20 }}>
+          <Row gap={8}><View style={st.num}><T v="labelMd" color="#fff">2</T></View><T v="headlineSm">Garment Components</T></Row>
+          <Button title="Add Layer" icon="add" small kind="tonal" onPress={() => guard('creator') && toast('Choose a pattern piece to add (Creator)')} />
+        </Row>
+        <View style={{ gap: 10, marginTop: 12 }}>
+          {LAYERS.filter((l) => !(d.type === 'blouse' && (l.id === 'skirt' || l.id === 'lining'))).map((l) => {
+            const hidden = d.hidden.includes(l.id);
+            const locked = d.locked.includes(l.id);
+            return (
+              <View key={l.id} style={st.layer}>
+                <View style={st.layerIcon}><Icon name={l.icon} size={20} color={colors.secondary} /></View>
+                <View style={{ flex: 1 }}>
+                  <Row gap={6}><T v="titleSm" numberOfLines={1} style={{ flexShrink: 1 }}>{l.name}</T><Tag label={tagFor(l.tagKey)} /></Row>
+                  <T v="bodySm" color={colors.onSurfaceVariant} numberOfLines={1}>{subFor(l.id)}</T>
+                </View>
+                <IconBtn name={hidden ? 'visibility_off' : 'visibility'} size={20} color={hidden ? colors.outline : colors.primary} onPress={() => update((x) => { x.hidden = hidden ? x.hidden.filter((h) => h !== l.id) : [...x.hidden, l.id]; })} />
+                <IconBtn name={locked ? 'lock' : 'lock_open'} size={20} color={locked ? colors.secondary : colors.outline} onPress={() => update((x) => { x.locked = locked ? x.locked.filter((h) => h !== l.id) : [...x.locked, l.id]; })} />
+                <Icon name="drag_indicator" size={20} color={colors.outline} />
+              </View>
+            );
+          })}
+        </View>
+
+        <Pressable onPress={() => router.push('/studio/motifs')} style={st.motifCard}>
+          <Icon name="brush" size={22} color={colors.secondary} />
+          <View style={{ flex: 1 }}>
+            <T v="titleSm">Small Designs (Motifs) • {d.motifs.length} layers</T>
+            <T v="bodySm" color={colors.onSurfaceVariant}>Add buttis, paisley, lotus, peacock on skirt, blouse or dupatta</T>
+          </View>
+          <Icon name="chevron_right" color={colors.secondary} />
+        </Pressable>
+
+        <Row style={{ justifyContent: 'space-between', marginTop: 24 }}>
+          <Row gap={8}><View style={[st.num, { backgroundColor: colors.gold }]}><T v="labelMd" color="#fff">3</T></View><T v="headlineSm">Trims & Surface</T></Row>
+          <T v="labelLg" color={colors.primary}>Library ({TRIMS.length})</T>
+        </Row>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 12 }}>
+          {TRIMS.map((tr) => {
+            const on = d.trims.includes(tr.id);
+            return (
+              <Pressable key={tr.id} onPress={() => update((x) => { x.trims = on ? x.trims.filter((t) => t !== tr.id) : [...x.trims, tr.id]; if (!on && tr.id === 'zari') x.fabrics.skirt.zari = tr.color; })} style={{ alignItems: 'center', width: 84 }}>
+                <View style={[st.swatch, { backgroundColor: tr.color }, on && { borderColor: colors.primary, borderWidth: 2.5 }]}>
+                  {on ? <View style={st.swCheck}><Icon name="check" size={12} color="#fff" /></View> : null}
+                </View>
+                <T v="labelMd" style={{ marginTop: 4 }}>{tr.name}</T>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <View style={st.box}>
+          <LabeledSlider label="Embellishment Density" value={d.fabrics.skirt.embellishDensity} display={`${d.fabrics.skirt.embellishDensity}%`} min={0} max={100} onChange={(v) => update((x) => { x.fabrics.skirt.embellishDensity = v; }, false)} />
+          <Row gap={10}>
+            <Pressable style={st.mini} onPress={() => setScale((s) => (s >= 2 ? 0.75 : +(s + 0.25).toFixed(2)))}><T v="labelMd" color={colors.onSurfaceVariant}>Scale Ratio</T><Num v="labelLg">{scale}x</Num></Pressable>
+            <Pressable style={st.mini} onPress={() => setNormal((n) => (n >= 1.5 ? 0.25 : +(n + 0.15).toFixed(2)))}><T v="labelMd" color={colors.onSurfaceVariant}>Z-Normal Map</T><Num v="labelLg">{normal} mm</Num></Pressable>
+          </Row>
+        </View>
+
+        <View style={st.ai}>
+          <Row gap={10} style={{ alignItems: 'flex-start' }}>
+            <View style={st.aiIcon}><Icon name="auto_awesome" size={20} color="#fff" /></View>
+            <View style={{ flex: 1 }}>
+              <Row gap={6}><T v="titleSm">AI Drape Optimization</T><Tag label={worst.fixEase ? 'Suggested' : 'All good'} color={worst.fixEase ? colors.secondary : colors.primary} bg={worst.fixEase ? colors.secondaryContainer : colors.primarySoft} /></Row>
+              <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>
+                {worst.fixEase
+                  ? `${worst.label} is at ${worst.kpa} kPa. Add +${worst.fixEase} cm ease to smooth the fabric and remove pulling.`
+                  : `All fit points are within the comfort band (max ${worst.kpa} kPa). Drape looks balanced.`}
+              </T>
+              {worst.fixEase ? (
+                <Button
+                  title="Apply AI Relaxation"
+                  iconRight="arrow_forward"
+                  small
+                  kind="dark"
+                  style={{ alignSelf: 'flex-start', marginTop: 10 }}
+                  onPress={() => { update((x) => { if (worst.id === 'armhole') x.pattern.armholeEase = +(x.pattern.armholeEase + worst.fixEase).toFixed(1); else x.pattern.ease = +(x.pattern.ease + worst.fixEase / 2).toFixed(1); }); toast('Ease applied & synced to 2D pattern'); }}
+                />
+              ) : null}
+            </View>
+          </Row>
+        </View>
+        <Segmented
+          style={{ marginVertical: 16 }}
+          value={d.type}
+          onChange={(t) => update((x) => { x.type = t; })}
+          items={[
+            { key: 'lehenga', label: 'Lehenga' },
+            { key: 'gown', label: 'Gown' },
+            { key: 'saree', label: 'Saree' },
+            { key: 'blouse', label: 'Blouse' },
+          ]}
+        />
+      </View>
+    </Screen>
+  );
+}
+
+const st = StyleSheet.create({
+  header: { paddingHorizontal: 8, paddingVertical: 6, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.ghost },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  modeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.base, borderWidth: 1, borderColor: colors.ghost, backgroundColor: '#fff' },
+  hud: { position: 'absolute', top: 10, alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.base },
+  palette: { position: 'absolute', left: 10, top: 50, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: radius.lg, padding: 4, gap: 2, ...shadow },
+  views: { position: 'absolute', right: 10, top: 50, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: radius.lg, padding: 4, gap: 2, ...shadow },
+  viewBtn: { width: 52, height: 38, borderRadius: radius.base, alignItems: 'center', justifyContent: 'center' },
+  timeline: { position: 'absolute', left: 10, right: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: radius.lg, paddingHorizontal: 10, paddingTop: 8, ...shadow },
+  wind: { backgroundColor: colors.primarySoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.base },
+  motion: { backgroundColor: colors.surfaceContainer, borderRadius: radius.base, padding: 2 },
+  motionBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.base },
+  num: { width: 26, height: 26, borderRadius: 6, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  layer: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: radius.lg, padding: 10, borderWidth: 1, borderColor: colors.ghost },
+  layerIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.goldSoft, alignItems: 'center', justifyContent: 'center' },
+  swatch: { width: 80, height: 80, borderRadius: radius.md, borderWidth: 1, borderColor: colors.ghost },
+  swCheck: { position: 'absolute', right: 4, top: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  box: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost },
+  mini: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.surfaceLow, borderRadius: radius.base, padding: 10 },
+  motifCard: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.goldSoft, borderRadius: radius.lg, padding: 14 },
+  ai: { marginTop: 16, backgroundColor: colors.goldSoft, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.secondaryContainer },
+  aiIcon: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.secondary, alignItems: 'center', justifyContent: 'center' },
+});
