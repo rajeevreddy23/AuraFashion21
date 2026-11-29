@@ -3,7 +3,7 @@
  * Every component (neckline, sleeve, collar, waistline, skirt, length, border, embroidery…) changes
  * real geometry, so the drawing stays a garment that a boutique can read — not a random doodle.
  */
-import { ART_W, GarmentSpec, Length, TemplateId } from './types';
+import { ART_W, GarmentSpec, Length, PartKey, TemplateId } from './types';
 
 const CX = ART_W / 2;
 const N = 132; // neck base y
@@ -27,9 +27,11 @@ export interface Part {
   /** fabric parts get pattern + texture overlays */
   fabric?: boolean;
   dash?: string;
+  /** which designable piece this belongs to (for per-part colour / print / fabric) */
+  part?: PartKey;
 }
 
-interface TemplateInfo { label: string; top: boolean; skirt: boolean; pants: boolean; saree?: boolean; topToHem?: boolean }
+interface TemplateInfo { label: string; top: boolean; skirt: boolean; pants: boolean; saree?: boolean; topToHem?: boolean; cropTop?: boolean; modern?: boolean }
 export const TEMPLATES: Record<TemplateId, TemplateInfo> = {
   saree: { label: 'Saree & Blouse', top: true, skirt: true, pants: false, saree: true },
   lehenga: { label: 'Lehenga', top: true, skirt: true, pants: false },
@@ -41,7 +43,12 @@ export const TEMPLATES: Record<TemplateId, TemplateInfo> = {
   shirt: { label: 'Shirt / Top', top: true, skirt: false, pants: false, topToHem: true },
   trousers: { label: 'Trousers', top: false, skirt: false, pants: true },
   skirt: { label: 'Skirt', top: false, skirt: true, pants: false },
-  custom: { label: 'Custom (blank)', top: false, skirt: false, pants: false },
+  crop_top: { label: 'Crop Top', top: true, skirt: false, pants: false, topToHem: true, modern: true },
+  coord: { label: 'Co-ord Skirt Set', top: true, skirt: true, pants: false, cropTop: true, modern: true },
+  coord_pants: { label: 'Co-ord Pant Set', top: true, skirt: false, pants: true, cropTop: true, modern: true },
+  bodycon: { label: 'Bodycon Dress', top: true, skirt: true, pants: false, modern: true },
+  jumpsuit: { label: 'Jumpsuit', top: true, skirt: false, pants: true, modern: true },
+  custom: { label: 'Free sketch (blank)', top: false, skirt: false, pants: false },
 };
 
 const base: Omit<GarmentSpec, 'template'> = {
@@ -62,6 +69,11 @@ export function templateSpec(t: TemplateId, view: 'front' | 'back' = 'front'): G
     shirt: { neckline: 'closed', collar: 'shirt', sleeve: 'full', length: 'hip', border: 'none', colour: '#F2EFEA', accent: '#1F4E79' },
     trousers: { pants: 'straight', length: 'ankle', border: 'none', colour2: '#2B2B2B', fabric: 'linen' },
     skirt: { skirt: 'a_line', length: 'midi', pattern: 'checks', colour: '#795905', accent: '#F2EFEA' },
+    crop_top: { neckline: 'square', sleeve: 'puff', length: 'crop', border: 'none', fabric: 'cotton', colour: '#E8B4B8', accent: '#FFFFFF' },
+    coord: { neckline: 'square', sleeve: 'none', skirt: 'pleated', length: 'knee', waistline: 'natural', border: 'none', pattern: 'checks', fabric: 'linen', colour: '#C0466F', colour2: '#C0466F', accent: '#FFFFFF' },
+    coord_pants: { neckline: 'v', sleeve: 'short', pants: 'palazzo', border: 'none', pattern: 'stripes', fabric: 'linen', colour: '#4B1D52', colour2: '#4B1D52', accent: '#EBCB9E' },
+    bodycon: { neckline: 'halter', sleeve: 'none', skirt: 'straight', length: 'knee', border: 'none', fabric: 'velvet', colour: '#1A1A1A' },
+    jumpsuit: { neckline: 'v', sleeve: 'cap', collar: 'none', pants: 'palazzo', border: 'none', fabric: 'georgette', colour: '#2E8B57', colour2: '#2E8B57' },
     custom: { border: 'none' },
   };
   const spec = { ...base, ...s[t], template: t } as GarmentSpec;
@@ -198,7 +210,7 @@ function pants(s: GarmentSpec, topY: number): Part[] {
   const style = s.pants;
   const out = style === 'palazzo' ? 80 : style === 'salwar' ? 64 : style === 'churidar' ? 26 : 42;
   const inner = style === 'churidar' ? 18 : style === 'palazzo' ? 12 : 22;
-  const color = s.template === 'trousers' ? s.colour : s.colour2;
+  const color = s.template === 'trousers' || s.template === 'jumpsuit' ? s.colour : s.colour2;
   return [-1, 1].map((sd) => {
     const ox = CX + sd * (HIP - 4), ix = CX + sd * 4;
     const ankleOut = CX + sd * (inner + out), ankleIn = CX + sd * inner;
@@ -206,7 +218,7 @@ function pants(s: GarmentSpec, topY: number): Part[] {
     return {
       id: `leg${sd}`,
       d: `M ${P(ix, topY)} L ${P(ox, topY)} ${bulge} L ${P(ankleIn, hemY)} L ${P(CX + sd * 6, HIP_Y + 30)} Z`,
-      fill: color, stroke: '#00000055', fabric: s.template === 'trousers',
+      fill: color, stroke: '#00000055', fabric: s.template === 'trousers' || s.template === 'jumpsuit' || s.template === 'coord_pants', part: 'bottom' as PartKey,
     };
   });
 }
@@ -215,18 +227,18 @@ function sareeParts(s: GarmentSpec, view: 'front' | 'back'): Part[] {
   const waist = WAIST_Y.natural;
   if (view === 'front') {
     return [
-      { id: 'pallu', d: `M ${P(CX - SH + 8, SH_Y + 4)} L ${P(CX - SH + 60, SH_Y - 2)} L ${P(CX + HIP + 20, waist + 70)} L ${P(CX + HIP - 30, waist + 120)} Z`, fill: s.colour, stroke: '#00000055', fabric: true, opacity: 0.95 },
-      { id: 'pleats', d: [0, 1, 2, 3, 4].map((i) => `M ${P(CX - 30 + i * 12, waist + 10)} L ${P(CX - 40 + i * 16, HEM_Y.floor - 4)}`).join(' '), fill: 'none', stroke: '#00000033', width: 1.5 },
+      { id: 'pallu', part: 'dupatta' as PartKey, d: `M ${P(CX - SH + 8, SH_Y + 4)} L ${P(CX - SH + 60, SH_Y - 2)} L ${P(CX + HIP + 20, waist + 70)} L ${P(CX + HIP - 30, waist + 120)} Z`, fill: s.colour, stroke: '#00000055', fabric: true, opacity: 0.95 },
+      { id: 'pleats', part: 'bottom' as PartKey, d: [0, 1, 2, 3, 4].map((i) => `M ${P(CX - 30 + i * 12, waist + 10)} L ${P(CX - 40 + i * 16, HEM_Y.floor - 4)}`).join(' '), fill: 'none', stroke: '#00000033', width: 1.5 },
     ];
   }
-  return [{ id: 'pallu', d: `M ${P(CX - SH + 8, SH_Y + 4)} L ${P(CX - SH + 70, SH_Y)} L ${P(CX - 10, HEM_Y.knee)} L ${P(CX - 90, HEM_Y.knee + 20)} Z`, fill: s.colour, stroke: '#00000055', fabric: true, opacity: 0.95 }];
+  return [{ id: 'pallu', part: 'dupatta' as PartKey, d: `M ${P(CX - SH + 8, SH_Y + 4)} L ${P(CX - SH + 70, SH_Y)} L ${P(CX - 10, HEM_Y.knee)} L ${P(CX - 90, HEM_Y.knee + 20)} Z`, fill: s.colour, stroke: '#00000055', fabric: true, opacity: 0.95 }];
 }
 
 function dupatta(s: GarmentSpec, view: 'front' | 'back'): Part {
   const d = view === 'front'
     ? `M ${P(CX - SH, SH_Y + 2)} Q ${P(CX, WAIST_Y.natural + 40)} ${P(CX + SH, SH_Y + 2)} L ${P(CX + SH + 10, SH_Y + 40)} L ${P(CX + SH + 30, HEM_Y.knee)} L ${P(CX + SH - 20, HEM_Y.knee + 10)} L ${P(CX + SH - 16, SH_Y + 60)} Q ${P(CX, WAIST_Y.natural + 70)} ${P(CX - SH + 16, SH_Y + 60)} Z`
     : `M ${P(CX - SH, SH_Y + 2)} L ${P(CX + SH, SH_Y + 2)} Q ${P(CX + SH + 40, HEM_Y.knee)} ${P(CX + SH - 20, HEM_Y.midi)} L ${P(CX - SH + 20, HEM_Y.midi)} Q ${P(CX - SH - 40, HEM_Y.knee)} ${P(CX - SH, SH_Y + 2)} Z`;
-  return { id: 'dupatta', d, fill: s.colour2, stroke: '#00000044', opacity: 0.55 };
+  return { id: 'dupatta', d, fill: s.colour2, stroke: '#00000044', opacity: 0.55, part: 'dupatta' };
 }
 
 function motifRow(xl: number, xr: number, y: number, n: number, r: number): string {
@@ -251,7 +263,7 @@ export function buildGarment(s: GarmentSpec, view: 'front' | 'back'): Part[] {
   }
   if (t.skirt) {
     g = skirtGeo(s);
-    parts.push({ id: 'skirt', d: g.d, fill: s.colour, stroke: st, fabric: true });
+    parts.push({ id: 'skirt', d: g.d, fill: t.cropTop ? s.colour2 : s.colour, stroke: st, fabric: true, part: 'bottom' });
     // drape / fold lines so the drawing reads as fabric
     const folds = s.skirt === 'pleated' ? 10 : s.skirt === 'straight' ? 2 : 6;
     const lines = Array.from({ length: folds }, (_, i) => {
@@ -259,23 +271,23 @@ export function buildGarment(s: GarmentSpec, view: 'front' | 'back'): Part[] {
       const x0 = CX - g!.topHalf + 2 * g!.topHalf * k, x1 = CX - g!.hemHalf + 2 * g!.hemHalf * k;
       return `M ${P(x0, g!.topY + 8)} Q ${P((x0 + x1) / 2 + (k - 0.5) * 20, (g!.topY + g!.hemY) / 2)} ${P(x1, g!.hemY + 18 * Math.sin(Math.PI * k) - 6)}`;
     }).join(' ');
-    parts.push({ id: 'folds', d: lines, fill: 'none', stroke: s.skirt === 'pleated' ? '#00000040' : '#00000022', width: s.skirt === 'pleated' ? 1.6 : 1.2 });
+    parts.push({ id: 'folds', part: 'bottom', d: lines, fill: 'none', stroke: s.skirt === 'pleated' ? '#00000040' : '#00000022', width: s.skirt === 'pleated' ? 1.6 : 1.2 });
     if (s.skirt === 'tiered') {
       parts.push({ id: 'tiers', d: [0.33, 0.66].map((k) => hemCurve(g!, (g!.hemY - g!.topY) * k).d).join(' '), fill: 'none', stroke: '#00000055', width: 1.6 });
     }
   }
   if (t.saree) parts.push(...sareeParts(s, view).filter((p) => p.id !== 'pallu' || view === 'back'));
   if (t.top) {
-    const bottom = t.saree ? HEM_Y.crop : t.topToHem ? HEM_Y[s.length === 'crop' ? 'crop' : 'hip'] : WAIST_Y[s.waistline];
+    const bottom = t.saree || t.cropTop ? HEM_Y.crop : t.topToHem ? HEM_Y[s.length === 'crop' ? 'crop' : 'hip'] : WAIST_Y[s.waistline];
     for (const sd of [-1, 1] as const) {
       const d = sleeve(s, sd);
-      if (d) parts.push({ id: `sleeve${sd}`, d, fill: t.saree ? s.colour2 : s.colour, stroke: st, fabric: !t.saree });
+      if (d) parts.push({ id: `sleeve${sd}`, d, fill: t.saree ? s.colour2 : s.colour, stroke: st, fabric: !t.saree, part: 'sleeves' });
     }
-    parts.push({ id: 'bodice', d: bodice(s, bottom), fill: t.saree ? s.colour2 : s.colour, stroke: st, fabric: !t.saree });
+    parts.push({ id: 'bodice', d: bodice(s, bottom), fill: t.saree ? s.colour2 : s.colour, stroke: st, fabric: !t.saree, part: 'top' });
     if (s.neckline === 'keyhole') parts.push({ id: 'keyhole', d: `M ${P(CX - 10, N + 30)} a 10 16 0 1 0 20 0 a 10 16 0 1 0 -20 0`, fill: '#FBF9F6', stroke: st });
     if (s.template === 'shirt' && view === 'front') parts.push({ id: 'placket', d: `M ${P(CX, N + 12)} L ${P(CX, HEM_Y.hip)} ${motifRow(CX, CX, 0, 0, 0)}` + [0, 1, 2, 3, 4].map((i) => ` M ${P(CX - 4, N + 40 + i * 55)} a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0`).join(''), fill: 'none', stroke: '#00000066', width: 1.4 });
-    parts.push(...collar(s));
-    if (!t.topToHem && !t.saree && t.skirt) {
+    parts.push(...collar(s).map((c) => ({ ...c, part: 'collar' as PartKey })));
+    if (!t.topToHem && !t.saree && !t.cropTop && t.skirt) {
       const wy = WAIST_Y[s.waistline];
       parts.push({ id: 'waistline', d: `M ${P(CX - WH - 2, wy)} Q ${P(CX, wy + 8)} ${P(CX + WH + 2, wy)}`, fill: 'none', stroke: s.colour2, width: 5 });
     }
@@ -285,8 +297,8 @@ export function buildGarment(s: GarmentSpec, view: 'front' | 'back'): Part[] {
   // borders on the hem (and pallu edge for sarees)
   if (g && s.border !== 'none') {
     const bw = { thin: 10, broad: 34, double: 8, scallop: 14, none: 0 }[s.border];
-    parts.push({ id: 'border', d: band(g, 0, bw, s.skirt === 'straight' ? 10 : 24), fill: s.colour2, stroke: '#00000033' });
-    if (s.border === 'double') parts.push({ id: 'border2', d: band(g, 16, 24, s.skirt === 'straight' ? 10 : 24), fill: s.colour2, stroke: '#00000033' });
+    parts.push({ id: 'border', part: 'border', d: band(g, 0, bw, s.skirt === 'straight' ? 10 : 24), fill: s.colour2, stroke: '#00000033' });
+    if (s.border === 'double') parts.push({ id: 'border2', part: 'border', d: band(g, 16, 24, s.skirt === 'straight' ? 10 : 24), fill: s.colour2, stroke: '#00000033' });
   }
   // embroidery
   if (s.embroidery !== 'none') {

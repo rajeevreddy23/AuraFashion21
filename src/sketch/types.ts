@@ -11,7 +11,13 @@ export const ART_H = 800;
 export type Tool = 'select' | 'pen' | 'brush' | 'eraser' | 'line' | 'curve' | 'rect' | 'ellipse' | 'pan';
 
 export type TemplateId =
-  | 'saree' | 'lehenga' | 'kurti' | 'salwar' | 'anarkali' | 'gown' | 'western' | 'shirt' | 'trousers' | 'skirt' | 'custom';
+  | 'saree' | 'lehenga' | 'kurti' | 'salwar' | 'anarkali' | 'gown' | 'western' | 'shirt' | 'trousers' | 'skirt'
+  | 'crop_top' | 'coord' | 'coord_pants' | 'bodycon' | 'jumpsuit' | 'custom';
+
+/** Separately designable pieces of a garment. */
+export type PartKey = 'top' | 'sleeves' | 'collar' | 'bottom' | 'dupatta' | 'border';
+/** Per-part overrides: any piece can have its own colour, print, print colour and fabric. */
+export interface PartLook { colour?: string; pattern?: PatternFill; accent?: string; fabric?: FabricTexture }
 
 export type Neckline = 'round' | 'v' | 'sweetheart' | 'boat' | 'square' | 'high' | 'halter' | 'deep_u' | 'keyhole' | 'closed';
 export type Sleeve = 'none' | 'cap' | 'short' | 'elbow' | 'three_quarter' | 'full' | 'puff' | 'bell' | 'cold_shoulder';
@@ -42,6 +48,8 @@ export interface GarmentSpec {
   colour2: string; // border / pants / blouse
   accent: string; // embroidery / motifs
   dupatta: boolean;
+  /** per-part looks (top, sleeves, bottom, dupatta, border, collar) — falls back to the garment-wide values */
+  looks?: Partial<Record<PartKey, PartLook>>;
 }
 
 export interface Xform { tx: number; ty: number; sx: number; sy: number; rot: number }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, ActivityIndicator } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
@@ -12,8 +12,11 @@ import { colors } from '@/theme';
 import { ToastHost } from '@/components/ui';
 import { ShareIntentProvider } from 'expo-share-intent';
 import { ShareIntentRouter } from '@/components/ShareIntentRouter';
+import { areaFor, TopNav, useWide } from '@/components/Nav';
 
 export default function RootLayout() {
+  const wide = useWide();
+  const area = areaFor(usePathname());
   const [loaded] = useFonts({
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
@@ -38,6 +41,7 @@ export default function RootLayout() {
     <ShareIntentProvider options={{ resetOnBackground: true }}>
     <SafeAreaProvider>
       <StatusBar style="dark" />
+      {wide && area !== 'none' ? <TopNav area={area} /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: 'slide_from_right' }} />
       <ToastHost />
       <ShareIntentRouter />

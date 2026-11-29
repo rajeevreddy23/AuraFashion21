@@ -4,7 +4,7 @@ import Svg, { Defs, Ellipse, G, Mask, Path, Rect } from 'react-native-svg';
 import { motifPath, MotifShape } from '@/studio/motifs';
 import { buildGarment, CROQUIS } from './garment';
 import { FabricOverlay, FillDefs, fabricOpacity } from './Fills';
-import { ART_H, ART_W, Shape, SketchView } from './types';
+import { ART_H, ART_W, GarmentSpec, PartKey, Shape, SketchView } from './types';
 
 export function xfString(s: Shape) {
   const cx = s.box.x + s.box.w / 2, cy = s.box.y + s.box.h / 2;
@@ -22,15 +22,23 @@ export function ShapeNode({ s }: { s: Shape }) {
   return <G transform={xfString(s)}>{el}</G>;
 }
 
-export function SketchArt({ view, uid, width, height, showGuide = true, background = '#FBF9F6', children, svgRef }: {
+/** Garment-wide spec with one piece's own look applied on top. */
+export const lookOf = (g: GarmentSpec, part?: PartKey): GarmentSpec => {
+  const l = part ? g.looks?.[part] : undefined;
+  return l ? { ...g, ...Object.fromEntries(Object.entries(l).filter(([, x]) => x)) } as GarmentSpec : g;
+};
+
+export function SketchArt({ view, uid, width, height, showGuide = true, background = '#FBF9F6', children, svgRef, highlight }: {
   view: SketchView; uid: string; width?: number | string; height?: number | string; showGuide?: boolean; background?: string;
-  children?: React.ReactNode; svgRef?: React.Ref<any>;
+  children?: React.ReactNode; svgRef?: React.Ref<any>; highlight?: PartKey | null;
 }) {
   const g = view.garment;
   const parts = view.showGarment ? buildGarment(g, uid.endsWith('back') ? 'back' : 'front') : [];
+  const styled = (Object.keys(g.looks ?? {}) as PartKey[]).filter((k) => g.looks?.[k] && Object.values(g.looks[k]!).some(Boolean));
   return (
     <Svg ref={svgRef} width={width ?? '100%'} height={height ?? '100%'} viewBox={`0 0 ${ART_W} ${ART_H}`} preserveAspectRatio="xMidYMid meet">
       <FillDefs id={uid} g={g} />
+      {styled.map((k) => <FillDefs key={k} id={`${uid}-${k}`} g={lookOf(g, k)} />)}
       <Defs>
         {view.layers.filter((l) => l.erase.length).map((l) => (
           <Mask key={l.id} id={`${uid}-m-${l.id}`} maskUnits="userSpaceOnUse" x={0} y={0} width={ART_W} height={ART_H}>
@@ -41,12 +49,22 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
       </Defs>
       <Rect x={0} y={0} width={ART_W} height={ART_H} fill={background} />
       {showGuide && <Path d={CROQUIS.join(' ')} stroke="#B9B3A8" strokeWidth={1.2} strokeDasharray="4 5" fill="none" />}
-      {parts.map((p) => (
-        <G key={p.id} opacity={(p.opacity ?? 1) * (p.fabric ? fabricOpacity(g) : 1)}>
-          <Path d={p.d} fill={p.fill} stroke={p.stroke ?? 'none'} strokeWidth={p.width ?? 1.4} strokeLinejoin="round" strokeLinecap="round" />
-          {p.fabric && <FabricOverlay id={uid} g={g} d={p.d} />}
-        </G>
-      ))}
+      {parts.map((p) => {
+        const own = !!p.part && styled.includes(p.part);
+        const lg = own ? lookOf(g, p.part) : g;
+        const look = own ? g.looks![p.part!]! : undefined;
+        const fill = look?.colour && p.fill !== 'none' ? look.colour : p.fill;
+        const stroke = look?.colour && p.fill === 'none' && p.id === 'waistline' ? look.colour : p.stroke;
+        const fabric = p.fill !== 'none' && (p.fabric || !!(look && (look.pattern || look.fabric)));
+        const hl = highlight && p.part === highlight && p.fill !== 'none';
+        return (
+          <G key={p.id} opacity={(p.opacity ?? 1) * (fabric ? fabricOpacity(lg) : 1)}>
+            <Path d={p.d} fill={fill} stroke={stroke ?? 'none'} strokeWidth={p.width ?? 1.4} strokeLinejoin="round" strokeLinecap="round" />
+            {fabric && <FabricOverlay id={own ? `${uid}-${p.part}` : uid} g={lg} d={p.d} />}
+            {hl ? <Path d={p.d} fill="none" stroke="#C0466F" strokeWidth={3.5} strokeDasharray="10 7" strokeLinejoin="round" /> : null}
+          </G>
+        );
+      })}
       {view.layers.filter((l) => l.visible).map((l) => (
         <G key={l.id} opacity={l.opacity} mask={l.erase.length ? `url(#${uid}-m-${l.id})` : undefined}>
           {l.shapes.map((s) => <ShapeNode key={s.id} s={s} />)}

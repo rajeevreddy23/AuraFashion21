@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, MAX_W } from '@/theme';
 import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
+import { useWide } from '@/components/Nav';
 
 const TABS = [
   { name: 'index', title: 'Home', icon: 'home', on: 'home' },
@@ -16,7 +17,7 @@ const TABS = [
 const ND = Platform.OS !== 'web';
 const PILL_W = 58;
 
-/** AURA tab bar: floating pearl dock, an aubergine pill that glides to the active tab with a champagne knot. */
+/** AURA phone tab bar: a solid bar pinned to the bottom (never covers the page), with a pill that glides to the active tab. */
 function AuraTabBar({ state, navigation }: { state: { index: number; routes: { key: string; name: string }[] }; navigation?: { navigate: (n: string) => void } }) {
   const insets = useSafeAreaInsets();
   const wish = useApp((s) => s.wishlist.length);
@@ -35,7 +36,7 @@ function AuraTabBar({ state, navigation }: { state: { index: number; routes: { k
   }, [state.index, w, slot, x, pop]);
 
   return (
-    <View style={[st.wrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+    <View style={[st.wrap, { paddingBottom: Math.max(insets.bottom, 4) }]}>
       <View style={st.dock}>
         <View style={st.bar} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
           {w ? (
@@ -55,7 +56,7 @@ function AuraTabBar({ state, navigation }: { state: { index: number; routes: { k
             return (
               <Pressable key={route.key} onPress={go} style={st.item} accessibilityRole="button" accessibilityLabel={t.title} accessibilityState={{ selected: focused }}>
                 <View style={st.iconBox}>
-                  <Icon name={focused ? t.on : t.icon} size={22} color={focused ? colors.goldLight : colors.onSurfaceVariant} />
+                  <Icon name={focused ? t.on : t.icon} size={22} color={focused ? '#FFFFFF' : colors.onSurfaceVariant} />
                   {t.name === 'profile' && wish ? <View style={st.badge}><Text style={st.badgeText}>{wish}</Text></View> : null}
                 </View>
                 <Text style={[st.label, focused ? { color: colors.primary, fontFamily: fonts.bodyBold } : null]}>{t.title}</Text>
@@ -69,8 +70,9 @@ function AuraTabBar({ state, navigation }: { state: { index: number; routes: { k
 }
 
 export default function TabsLayout() {
+  const wide = useWide();
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <AuraTabBar {...(p as unknown as Parameters<typeof AuraTabBar>[0])} />}>
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => (wide ? null : <AuraTabBar {...(p as unknown as Parameters<typeof AuraTabBar>[0])} />)}>
       {TABS.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}
@@ -79,15 +81,12 @@ export default function TabsLayout() {
 }
 
 const st = StyleSheet.create({
-  wrap: { backgroundColor: colors.surface, alignItems: 'stretch', paddingHorizontal: 12, paddingTop: 6 },
-  dock: {
-    width: '100%', maxWidth: MAX_W, alignSelf: 'center', backgroundColor: '#FFFFFF', borderRadius: 26, borderWidth: 1, borderColor: colors.hairline,
-    ...(Platform.OS === 'web' ? ({ boxShadow: '0 10px 30px rgba(43,18,48,0.14)' } as object) : { elevation: 14, shadowColor: '#2B1230', shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }),
-  },
-  bar: { height: 64, flexDirection: 'row' },
-  pill: { position: 'absolute', left: 0, top: 6, width: PILL_W, height: 34, borderRadius: 17, backgroundColor: colors.primary, alignItems: 'center' },
-  knot: { position: 'absolute', top: -3, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.goldLight, borderWidth: 1, borderColor: '#FFFFFF' },
-  item: { flex: 1, alignItems: 'center', paddingTop: 11, gap: 7 },
+  wrap: { backgroundColor: '#FFFFFF', alignItems: 'stretch', borderTopWidth: 1, borderTopColor: colors.hairline },
+  dock: { width: '100%', maxWidth: MAX_W, alignSelf: 'center' },
+  bar: { height: 60, flexDirection: 'row' },
+  pill: { position: 'absolute', left: 0, top: 6, width: PILL_W, height: 32, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center' },
+  knot: { position: 'absolute', top: -3, width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFD84D', borderWidth: 1, borderColor: '#FFFFFF' },
+  item: { flex: 1, alignItems: 'center', paddingTop: 10, gap: 6 },
   iconBox: { height: 24, justifyContent: 'center', alignItems: 'center' },
   label: { fontSize: 10.5, letterSpacing: 0.3, color: colors.onSurfaceVariant, fontFamily: fonts.bodyMedium },
   badge: { position: 'absolute', top: -5, right: -11, minWidth: 15, height: 15, borderRadius: 8, backgroundColor: colors.maroon, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#FFFFFF' },

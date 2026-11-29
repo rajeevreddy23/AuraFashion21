@@ -71,6 +71,7 @@ export function SketchCanvas() {
   const view = useEditor((s) => s.view);
   const zoom = useEditor((s) => s.zoom);
   const pan = useEditor((s) => s.pan);
+  const partSel = useEditor((s) => s.partSel);
   const selected = useEditor((s) => s.selected);
   const [size, setSize] = useState({ w: 1, h: 1 });
   const [live, setLive] = useState<Drag | null>(null);
@@ -253,7 +254,7 @@ export function SketchCanvas() {
       testID="sketch-canvas"
     >
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale: zoom }] }]}>
-        <SketchArt view={v} uid={`ed-${view}`}>
+        <SketchArt view={v} uid={`ed-${view}`} highlight={partSel}>
           {preview}
           {selShape && (
             <G transform={xfString(selShape)}>

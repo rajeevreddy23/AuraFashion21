@@ -108,3 +108,35 @@ export function Sheen({ width = 320, every = 3600 }: { width?: number; every?: n
     />
   );
 }
+
+/** Playful back-and-forth tilt for stickers and badges. */
+export function Wiggle({ children, style, deg = 4, duration = 1400, base = 0 }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; deg?: number; duration?: number; base?: number }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }),
+      Animated.timing(v, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [v, duration]);
+  return <Animated.View style={[style, { transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: [`${base - deg}deg`, `${base + deg}deg`] }) }] }]}>{children}</Animated.View>;
+}
+
+/** Endless ticker: renders `children` twice and slides left by `width` forever. */
+export function Marquee({ children, width, speed = 40 }: { children: React.ReactNode; width: number; speed?: number }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!width) return;
+    v.setValue(0);
+    const loop = Animated.loop(Animated.timing(v, { toValue: 1, duration: (width / speed) * 1000, easing: Easing.linear, useNativeDriver: ND }));
+    loop.start();
+    return () => loop.stop();
+  }, [v, width, speed]);
+  return (
+    <Animated.View style={{ flexDirection: 'row', transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, -width] }) }] }}>
+      {children}
+      {children}
+    </Animated.View>
+  );
+}

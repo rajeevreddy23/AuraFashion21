@@ -2,8 +2,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist, StateStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { templateSpec } from './garment';
-import { GarmentSpec, IDENTITY, Layer, Shape, SketchDoc, SketchView, TemplateId, Tool } from './types';
+import { templateSpec, TEMPLATES } from './garment';
+import { GarmentSpec, IDENTITY, Layer, PartKey, PartLook, Shape, SketchDoc, SketchView, TemplateId, Tool } from './types';
 
 export const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
@@ -64,7 +64,10 @@ interface Editor {
   open: (d: SketchDoc) => void;
   setTool: (t: Tool) => void;
   setView: (v: ViewKey) => void;
-  set: (p: Partial<Pick<Editor, 'stroke' | 'width' | 'fill' | 'zoom' | 'pan' | 'selected' | 'layerId'>>) => void;
+  set: (p: Partial<Pick<Editor, 'stroke' | 'width' | 'fill' | 'zoom' | 'pan' | 'selected' | 'layerId' | 'partSel'>>) => void;
+  /** garment piece being designed in the Parts panel (highlighted on the canvas) */
+  partSel: PartKey | null;
+  setLook: (part: PartKey, patch: Partial<PartLook> | null) => void;
   /** every edit goes through here so undo/redo always works */
   edit: (fn: (d: SketchDoc, v: SketchView) => void) => void;
   undo: () => void;
@@ -88,7 +91,13 @@ export const activeLayer = (e: Pick<Editor, 'doc' | 'view' | 'layerId'>) =>
 export const useEditor = create<Editor>((set, get) => ({
   doc: null, view: 'front', tool: 'pen', layerId: null, selected: null,
   stroke: '#1A1A1A', width: 3, fill: 'none', zoom: 1, pan: { x: 0, y: 0 },
-  past: [], future: [], dirty: false,
+  past: [], future: [], dirty: false, partSel: null,
+  setLook: (part, patch) => get().edit((_d, v) => {
+    const looks = { ...(v.garment.looks ?? {}) };
+    if (patch === null) delete looks[part];
+    else looks[part] = { ...(looks[part] ?? {}), ...patch };
+    v.garment.looks = looks;
+  }),
 
   open: (d) => set({ doc: clone(d), view: 'front', layerId: d.views.front.layers.at(-1)?.id ?? null, selected: null, past: [], future: [], dirty: false, zoom: 1, pan: { x: 0, y: 0 } }),
   setTool: (tool) => set({ tool, selected: tool === 'select' ? get().selected : null }),
@@ -171,7 +180,9 @@ export const useEditor = create<Editor>((set, get) => ({
   applyTemplate: (t) => get().edit((d) => {
     for (const k of ['front', 'back'] as const) {
       const keep = d.views[k].garment;
-      d.views[k].garment = { ...templateSpec(t, k), colour: keep.colour, colour2: keep.colour2, accent: keep.accent };
+      const fresh = templateSpec(t, k);
+      // traditional → traditional keeps your colours; modern silhouettes start from their own palette
+      d.views[k].garment = TEMPLATES[t].modern || TEMPLATES[keep.template]?.modern ? fresh : { ...fresh, colour: keep.colour, colour2: keep.colour2, accent: keep.accent };
       d.views[k].showGarment = t !== 'custom';
     }
   }),

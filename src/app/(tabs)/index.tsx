@@ -1,43 +1,45 @@
 /**
- * Home — "Aubergine Atelier": a couture-house hero with drifting silk light and a stitch seam,
- * arched category windows, silk banners, try-on modes, today's edit, boutiques and a product grid.
+ * Home — Gen-Z playful: pastel colour blocks, sticker cards with ink outlines + offset shadows,
+ * chunky lowercase type, a scrolling vibe ticker and little wiggles/floats.
+ * Responsive: phone = one column with its own header; laptop = wide two-column hero (top navbar + site footer come from the layout).
  * Garment drawings come from the sketch engine, so the page looks finished before real photos are added.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { router } from 'expo-router';
-import { colors, fonts, gradients, MAX_W, radius, shadow } from '@/theme';
-import { Row, Screen, T } from '@/components/ui';
+import { fonts } from '@/theme';
+import { Row, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { FadeInUp, Float, Glow, PressScale, Pulse, Sheen } from '@/components/anim';
+import { FadeInUp, Float, Marquee, PressScale, Wiggle } from '@/components/anim';
 import { Photo } from '@/components/Photo';
-import { Zari } from '@/components/Zari';
 import { ProductCard } from '@/components/shop';
+import { useWide } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
 import { rupee } from '@/config/pricing';
 import { SketchArt } from '@/sketch/SketchArt';
 import { templateSpec } from '@/sketch/garment';
 import { GarmentSpec, TemplateId } from '@/sketch/types';
 
-const garment = (t: TemplateId, patch: Partial<GarmentSpec> = {}) => ({ garment: { ...templateSpec(t), ...patch }, showGarment: true, layers: [] });
+/* playful palette (home only) */
+const INK = '#24131F';
+const P = { lilac: '#E6D6FF', butter: '#FFF0A3', mint: '#C6F1DC', peach: '#FFD5C2', bubble: '#FFC9DF', sky: '#CFE6FF', hot: '#FF4F9A', sun: '#FFD84D', grape: '#6C3BD1' };
+const sticker = (x = 4, c = INK): ViewStyle =>
+  Platform.select({ web: { boxShadow: `${x}px ${x}px 0 ${c}` } as ViewStyle, default: { shadowColor: c, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: x, height: x }, elevation: 4 } }) as ViewStyle;
 
-const TINTS = ['#F6E7EC', '#F4ECE2', '#ECE6F2', '#F7EADF', '#EDE9EC', '#F3E3EA', '#EFE8E1'];
-const CATS: { label: string; t: TemplateId; go: () => void; colour?: string }[] = [
-  { label: 'Lehenga', t: 'lehenga', go: () => router.push({ pathname: '/(tabs)/shop', params: { cat: 'Lehenga' } }), colour: '#9E2F57' },
-  { label: 'Sarees', t: 'saree', go: () => router.push({ pathname: '/(tabs)/shop', params: { cat: 'Sarees' } }), colour: '#4B1D52' },
-  { label: 'Kurtis', t: 'kurti', go: () => router.push({ pathname: '/(tabs)/shop', params: { cat: 'Kurtis' } }), colour: '#B6843F' },
-  { label: 'Anarkali', t: 'anarkali', go: () => router.push({ pathname: '/(tabs)/shop', params: { cat: 'Anarkali' } }), colour: '#C0466F' },
-  { label: 'Gowns', t: 'gown', go: () => router.push('/(tabs)/shop'), colour: '#6B3A74' },
-  { label: 'Co-ords', t: 'salwar', go: () => router.push('/(tabs)/shop'), colour: '#8C3A6B' },
-  { label: 'Western', t: 'western', go: () => router.push('/(tabs)/shop'), colour: '#2E1033' },
-];
+const art = (t: TemplateId, patch: Partial<GarmentSpec> = {}) => ({ garment: { ...templateSpec(t), ...patch }, showGarment: true, layers: [] });
+const shop = (cat?: string) => () => router.push(cat ? { pathname: '/(tabs)/shop', params: { cat } } : '/(tabs)/shop');
 
-const BANNERS = [
-  { kicker: 'THE BRIDAL EDIT', title: 'Lehengas, made\nfor your moment', note: 'Try it on before you buy', cta: 'Shop the edit', g: gradients.hero, art: garment('lehenga', { colour: '#9E2F57', colour2: '#EBCB9E', accent: '#EBCB9E' }), go: () => router.push({ pathname: '/(tabs)/shop', params: { cat: 'Lehenga' } }) },
-  { kicker: 'DESIGN STUDIO', title: 'Sketch it.\nWe stitch it.', note: 'Free studio, boutique-made', cta: 'Start designing', g: gradients.dusk, art: garment('anarkali', { colour: '#F4E2C8', colour2: '#B6843F', accent: '#B6843F' }), go: () => router.push('/(tabs)/design') },
-  { kicker: 'TRY ANYTHING', title: 'Any dress,\non you', note: 'Paste a link or a screenshot', cta: 'Try now', g: gradients.rose, art: garment('saree', { colour: '#2E1033', colour2: '#EBCB9E' }), go: () => router.push('/tryon/share') },
+const VIBES: { label: string; t: TemplateId; bg: string; colour: string; go: () => void }[] = [
+  { label: 'lehenga', t: 'lehenga', bg: P.bubble, colour: '#C0466F', go: shop('Lehenga') },
+  { label: 'co-ords', t: 'coord', bg: P.butter, colour: '#6C3BD1', go: shop() },
+  { label: 'sarees', t: 'saree', bg: P.mint, colour: '#4B1D52', go: shop('Sarees') },
+  { label: 'pant sets', t: 'coord_pants', bg: P.peach, colour: '#FF4F9A', go: shop() },
+  { label: 'gowns', t: 'gown', bg: P.lilac, colour: '#4B1D52', go: shop() },
+  { label: 'kurtis', t: 'kurti', bg: P.sky, colour: '#1F6B4A', go: shop('Kurtis') },
+  { label: 'jumpsuits', t: 'jumpsuit', bg: P.butter, colour: '#2E8B57', go: shop() },
+  { label: 'bodycon', t: 'bodycon', bg: P.bubble, colour: '#24131F', go: shop() },
 ];
+const TICKER = ['lehenga szn', 'co-ord sets', 'try before you buy', 'sketch your own', 'boutique-made', 'crop tops', 'sarees with attitude', 'from ₹6 try-ons'];
 
 function useCountdown() {
   const [now, setNow] = useState(Date.now());
@@ -47,102 +49,111 @@ function useCountdown() {
   return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, '0'));
 }
 
-function Header() {
+/* ------------------------------------------------------------------ phone header */
+function PhoneHeader() {
   const cart = useApp((s) => s.cart.reduce((n, c) => n + c.qty, 0));
+  return (
+    <View style={st.ph}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Row gap={8}>
+          <View style={[st.mono, sticker(2)]}><Text style={st.monoT}>A</Text></View>
+          <Text style={st.word}>aura</Text>
+        </Row>
+        <Row gap={8}>
+          <Pressable onPress={() => router.push('/notifications')} style={[st.hBtn, sticker(2)]} accessibilityLabel="Notifications"><Icon name="notifications_none" size={20} color={INK} /></Pressable>
+          <Pressable onPress={() => router.push('/cart')} style={[st.hBtn, sticker(2), { backgroundColor: P.sun }]} accessibilityLabel="Cart">
+            <Icon name="shopping_bag" size={20} color={INK} />
+            {cart ? <View style={st.cnt}><Text style={st.cntT}>{cart}</Text></View> : null}
+          </Pressable>
+        </Row>
+      </Row>
+      <Pressable onPress={() => router.push('/(tabs)/shop')} style={[st.search, sticker(3)]} accessibilityRole="search">
+        <Icon name="search" size={20} color={INK} />
+        <Text style={st.searchT} numberOfLines={1}>search co-ords, lehengas, crop tops…</Text>
+        <Pressable onPress={() => router.push('/tryon/share')} hitSlop={8} style={st.cam} accessibilityLabel="Try a dress from a photo"><Icon name="photo_camera" size={17} color="#fff" /></Pressable>
+      </Pressable>
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------------ hero */
+function Hero({ wide, from }: { wide: boolean; from: string }) {
   const user = useApp((s) => s.user);
   return (
-    <View>
-      <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.header}>
-        <Glow size={170} style={{ right: -40, top: -60 }} />
-        <Glow size={120} color="rgba(192,70,111,0.35)" style={{ left: -30, bottom: -50 }} duration={6400} dx={-14} />
-        <Row style={{ justifyContent: 'space-between' }}>
-          <View>
-            <T style={st.hello}>{user ? `Hello, ${user.name.split(' ')[0]}` : 'Welcome to'}</T>
-            <T style={st.brand}>Aura</T>
-            <T style={st.brandSub}>ATELIER  ·  TRY  ·  TAILOR</T>
-          </View>
-          <Row gap={8}>
-            <Pressable onPress={() => router.push('/notifications')} style={st.hIcon} accessibilityLabel="Notifications">
-              <Icon name="notifications_none" size={22} color="#fff" />
-              <View style={st.dot} />
-            </Pressable>
-            <Pressable onPress={() => router.push('/cart')} style={st.hIcon} accessibilityLabel="Cart">
-              <Icon name="shopping_bag" size={22} color="#fff" />
-              {cart ? <View style={st.count}><T style={st.countText}>{cart}</T></View> : null}
-            </Pressable>
-          </Row>
-        </Row>
-        <Pressable onPress={() => router.push('/(tabs)/shop')} style={st.search} accessibilityRole="search">
-          <Icon name="search" size={21} color={colors.outline} />
-          <T v="bodyMd" color={colors.outline} style={{ flex: 1 }}>Search lehengas, co-ords, sarees…</T>
-          <Pressable onPress={() => router.push('/tryon/share')} hitSlop={8} style={st.camBtn} accessibilityLabel="Try a dress from a photo">
-            <Icon name="photo_camera" size={18} color={colors.goldLight} />
-          </Pressable>
-        </Pressable>
-        <View style={st.seam}><Zari height={8} color={colors.goldLight} seam={false} id="home" /></View>
-      </LinearGradient>
-    </View>
-  );
-}
-
-function Banners() {
-  const { width } = useWindowDimensions();
-  const w = Math.min(width, MAX_W) - 32;
-  const ref = useRef<any>(null);
-  const [i, setI] = useState(0);
-  const idx = useRef(0);
-  useEffect(() => {
-    const t = setInterval(() => {
-      idx.current = (idx.current + 1) % BANNERS.length;
-      ref.current?.scrollTo({ x: idx.current * (w + 12), animated: true });
-      setI(idx.current);
-    }, 4200);
-    return () => clearInterval(t);
-  }, [w]);
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const n = Math.round(e.nativeEvent.contentOffset.x / (w + 12));
-    if (n !== idx.current) { idx.current = n; setI(n); }
-  };
-  return (
-    <View style={{ marginTop: 18 }}>
-      <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={w + 12} decelerationRate="fast"
-        onMomentumScrollEnd={onScroll} onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
-        {BANNERS.map((b, k) => (
-          <PressScale key={b.kicker} onPress={b.go} style={{ width: w }}>
-            <LinearGradient colors={b.g} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.banner}>
-              <Glow size={140} style={{ right: 10, top: -30 }} />
-              <View style={{ flex: 1, paddingLeft: 20, justifyContent: 'center' }}>
-                <T style={st.bKicker}>{b.kicker}</T>
-                <T style={st.bTitle}>{b.title}</T>
-                <T style={st.bNote}>{b.note}</T>
-                <View style={st.bCta}><T style={st.bCtaText}>{b.cta}</T><Icon name="arrow_forward" size={14} color={colors.night} /><Sheen width={140} /></View>
-              </View>
-              <Float style={{ width: 128, height: 172 }} distance={6} duration={1700 + k * 300}>
-                <SketchArt view={b.art} uid={`ban-${k}`} showGuide={false} background="transparent" />
-              </Float>
-              <View style={st.bannerSeam}><Zari height={7} color="rgba(235,203,158,0.7)" seam={false} id={`b${k}`} /></View>
-            </LinearGradient>
+    <View style={[st.hero, wide && st.heroWide]}>
+      <View style={{ flex: wide ? 1.1 : undefined, justifyContent: 'center' }}>
+        <View style={[st.hi, sticker(2)]}><Text style={st.hiT}>{user ? `hey ${user.name.split(' ')[0].toLowerCase()} 👋` : 'hey bestie 👋'}</Text></View>
+        <Text style={[st.h1, wide && st.h1Wide]}>
+          dress your{'\n'}<Text style={st.h1Pop}>vibe</Text> ✦
+        </Text>
+        <Text style={[st.lead, wide && { fontSize: 18, lineHeight: 27, maxWidth: 460 }]}>try any dress on your own photo, sketch your dream fit, and get it stitched by a real boutique.</Text>
+        <Row gap={12} style={{ marginTop: 20, flexWrap: 'wrap' }}>
+          <PressScale onPress={() => router.push('/tryon/share')}>
+            <View style={[st.cta, sticker(4), { backgroundColor: P.hot }]}>
+              <Text style={[st.ctaT, { color: '#fff' }]}>try a dress</Text>
+              <Icon name="arrow_forward" size={18} color="#fff" />
+            </View>
           </PressScale>
-        ))}
-      </ScrollView>
-      <Row gap={6} style={{ justifyContent: 'center', marginTop: 10 }}>
-        {BANNERS.map((b, k) => <View key={b.kicker} style={[st.pg, k === i && st.pgOn]} />)}
-      </Row>
+          <PressScale onPress={() => router.push('/(tabs)/design')}>
+            <View style={[st.cta, sticker(4), { backgroundColor: '#fff' }]}>
+              <Icon name="draw" size={18} color={INK} />
+              <Text style={st.ctaT}>design yours</Text>
+            </View>
+          </PressScale>
+        </Row>
+      </View>
+
+      {/* sticker collage */}
+      <View style={[st.collage, wide && st.collageWide]}>
+        <Float distance={8} duration={2100} style={[st.card, st.c1, sticker(5), { backgroundColor: P.lilac }]}>
+          <SketchArt view={art('lehenga', { colour: '#C0466F', colour2: '#FFD84D', accent: '#FFD84D' })} uid="h1" showGuide={false} background="transparent" />
+        </Float>
+        <Float distance={6} duration={1700} style={[st.card, st.c2, sticker(5), { backgroundColor: P.butter }]}>
+          <SketchArt view={art('coord', { colour: '#6C3BD1', colour2: '#6C3BD1' })} uid="h2" showGuide={false} background="transparent" />
+        </Float>
+        <Float distance={7} duration={2400} style={[st.card, st.c3, sticker(5), { backgroundColor: P.mint }]}>
+          <SketchArt view={art('jumpsuit', { colour: '#FF4F9A', colour2: '#FF4F9A' })} uid="h3" showGuide={false} background="transparent" />
+        </Float>
+        <Wiggle deg={6} base={-8} style={[st.badge, sticker(3)]}>
+          <Text style={st.badgeSmall}>try-ons from</Text>
+          <Text style={st.badgeBig}>{from}</Text>
+        </Wiggle>
+        <Wiggle deg={5} base={10} duration={1100} style={[st.star, sticker(2)]}><Text style={{ fontSize: 22 }}>✦</Text></Wiggle>
+      </View>
     </View>
   );
 }
 
-function Title({ kicker, title, onMore }: { kicker: string; title: string; onMore?: () => void }) {
+function Ticker() {
+  const [w, setW] = useState(0);
+  const row = (
+    <View style={{ flexDirection: 'row' }} onLayout={(e) => !w && setW(e.nativeEvent.layout.width)}>
+      {TICKER.map((t) => (
+        <Row key={t} gap={14} style={{ paddingRight: 14 }}>
+          <Text style={st.tick}>{t}</Text>
+          <Text style={[st.tick, { color: P.sun }]}>✦</Text>
+        </Row>
+      ))}
+    </View>
+  );
   return (
-    <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 16 }}>
+    <View style={st.ticker}>
+      <Marquee width={w}>{row}</Marquee>
+    </View>
+  );
+}
+
+function Title({ k, title, more }: { k: string; title: string; more?: () => void }) {
+  return (
+    <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 14 }}>
       <View style={{ flex: 1 }}>
-        <T style={st.kicker}>{kicker}</T>
-        <T style={st.secTitle}>{title}</T>
+        <Text style={st.kick}>{k}</Text>
+        <Text style={st.h2}>{title}</Text>
       </View>
-      {onMore ? (
-        <Pressable onPress={onMore} style={st.more} accessibilityLabel={`See all ${title}`}>
-          <T v="labelMd" color={colors.primary} style={{ fontFamily: fonts.bodySemi }}>See all</T>
-          <Icon name="arrow_forward" size={14} color={colors.primary} />
+      {more ? (
+        <Pressable onPress={more} style={[st.more, sticker(2)]} accessibilityLabel={`See all: ${title}`}>
+          <Text style={st.moreT}>see all</Text>
+          <Icon name="arrow_forward" size={14} color={INK} />
         </Pressable>
       ) : null}
     </Row>
@@ -150,202 +161,269 @@ function Title({ kicker, title, onMore }: { kicker: string; title: string; onMor
 }
 
 export default function Home() {
+  const wide = useWide();
+  const { width } = useWindowDimensions();
   const products = useApp((s) => s.products);
   const prices = useApp((s) => s.prices);
   const user = useApp((s) => s.user);
   const [hh, mm, ss] = useCountdown();
-  const deals = useMemo(() => [...products].filter((p) => p.mrp).sort((a, b) => b.mrp! / b.price - a.mrp! / a.price).slice(0, 6), [products]);
+  const deals = useMemo(() => [...products].filter((p) => p.mrp).sort((a, b) => b.mrp! / b.price - a.mrp! / a.price).slice(0, 8), [products]);
   const boutiques = useMemo(() => Array.from(new Map(products.map((p) => [p.boutiqueId, p.boutique])).entries()).slice(0, 6), [products]);
+  const pad = wide ? 32 : 16;
+  const cols = width >= 1200 ? 4 : wide ? 3 : 2;
+  const vibeCols = width >= 1200 ? 8 : 4;
+
+  const modes = [
+    { t: 'shop dress', s: rupee(prices.normal.price), i: 'checkroom', bg: P.bubble, go: () => router.push('/(tabs)/shop') },
+    { t: 'any link', s: 'myntra, ajio…', i: 'link', bg: P.sky, go: () => router.push('/tryon/share') },
+    { t: 'couple', s: rupee(prices.dual.price), i: 'favorite', bg: P.peach, go: () => router.push('/(tabs)/shop') },
+    { t: 'my design', s: 'draw & wear', i: 'draw', bg: P.mint, go: () => router.push('/(tabs)/design') },
+  ];
 
   return (
-    <Screen header={<Header />} pad={false}>
-      {/* categories — arched atelier windows */}
-      <FadeInUp delay={0} style={{ marginTop: 18 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 4 }}>
-          {CATS.map((c, k) => (
-            <PressScale key={c.label} onPress={c.go} style={st.cat}>
-              <View style={[st.catArch, { backgroundColor: TINTS[k % TINTS.length] }]}>
-                <View style={{ width: 50, height: 62 }}>
-                  <SketchArt view={garment(c.t, c.colour ? { colour: c.colour } : {})} uid={`cat-${k}`} showGuide={false} background="transparent" />
-                </View>
+    <Screen header={wide ? undefined : <PhoneHeader />} pad={false} bg="#FFF9F2" maxW={wide ? 1240 : 560}>
+      <View style={{ paddingHorizontal: pad }}>
+        <FadeInUp><Hero wide={wide} from={rupee(prices.quick.price)} /></FadeInUp>
+      </View>
+
+      <FadeInUp delay={60}><Ticker /></FadeInUp>
+
+      <View style={{ paddingHorizontal: pad }}>
+        {/* shop by vibe */}
+        <FadeInUp delay={120} style={st.sec}>
+          <Title k="SHOP BY VIBE" title="what's your mood?" more={() => router.push('/(tabs)/shop')} />
+          <View style={st.vibes}>
+            {VIBES.map((c, k) => (
+              <View key={c.label} style={{ width: `${100 / vibeCols}%`, padding: 5 }}>
+                <PressScale onPress={c.go}>
+                  <View style={[st.vibe, sticker(3), { backgroundColor: c.bg }]}>
+                    <View style={{ width: '78%', aspectRatio: 0.78 }}>
+                      <SketchArt view={art(c.t, { colour: c.colour, colour2: c.t === 'coord' || c.t === 'jumpsuit' ? c.colour : '#FFD84D' })} uid={`v-${k}`} showGuide={false} background="transparent" />
+                    </View>
+                    <Text style={st.vibeT} numberOfLines={1}>{c.label}</Text>
+                  </View>
+                </PressScale>
               </View>
-              <T v="labelMd" numberOfLines={1} style={{ fontFamily: fonts.bodySemi }}>{c.label}</T>
-            </PressScale>
-          ))}
-        </ScrollView>
-      </FadeInUp>
-
-      <FadeInUp delay={80}><Banners /></FadeInUp>
-
-      {/* try-on modes */}
-      <FadeInUp delay={160} style={[st.card, { marginTop: 18 }]}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <View style={{ flex: 1 }}>
-            <T style={st.kicker}>VIRTUAL TRY-ON</T>
-            <T style={st.secTitle}>See it on you first</T>
-            <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 2 }}>Upload a photo · pay only if it works</T>
+            ))}
           </View>
-          <Pulse scale={1.05}><View style={st.pricePill}><T style={st.pricePillText}>from {rupee(prices.quick.price)}</T></View></Pulse>
-        </Row>
-        <Row gap={8} style={{ marginTop: 14 }}>
-          {[
-            { t: 'Shop dress', s: rupee(prices.normal.price), i: 'checkroom', c: colors.primarySoft, f: colors.primary, go: () => router.push('/(tabs)/shop') },
-            { t: 'Any link', s: 'Myntra, Ajio…', i: 'link', c: colors.goldSoft, f: colors.gold, go: () => router.push('/tryon/share') },
-            { t: 'Couple', s: rupee(prices.dual.price), i: 'group', c: colors.maroonSoft, f: colors.maroon, go: () => router.push('/(tabs)/shop') },
-            { t: 'My design', s: 'Draw & wear', i: 'draw', c: '#ECE6F2', f: colors.secondary, go: () => router.push('/(tabs)/design') },
-          ].map((m) => (
-            <View key={m.t} style={{ flex: 1, minWidth: 0 }}>
-              <PressScale onPress={m.go} style={st.mode}>
-                <View style={[st.modeIcon, { backgroundColor: m.c }]}><Icon name={m.i} size={20} color={m.f} /></View>
-                <T v="labelLg" numberOfLines={1} style={{ fontSize: 12.5 }}>{m.t}</T>
-                <T v="labelSm" color={colors.onSurfaceVariant} numberOfLines={1}>{m.s}</T>
-              </PressScale>
-            </View>
-          ))}
-        </Row>
-      </FadeInUp>
+        </FadeInUp>
 
-      {/* today's edit */}
-      <FadeInUp delay={240} style={{ marginTop: 24 }}>
-        <Title kicker="TODAY'S EDIT" title="Best prices, today only" onMore={() => router.push('/(tabs)/shop')} />
-        <Row gap={6} style={{ paddingHorizontal: 16, marginTop: 8 }}>
-          <Icon name="schedule" size={14} color={colors.gold} />
-          <T v="labelMd" color={colors.onSurfaceVariant}>Ends in</T>
-          {[hh, mm, ss].map((x, k) => (
-            <Row key={k} gap={4}>
-              <View style={st.timer}><T style={st.timerText}>{x}</T></View>
-              {k < 2 ? <T v="labelMd" color={colors.gold}>:</T> : null}
+        {/* try-on modes */}
+        <FadeInUp delay={180} style={st.sec}>
+          <View style={[st.tryBox, sticker(5)]}>
+            <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
+              <View style={{ flex: 1, minWidth: 200 }}>
+                <Text style={[st.kick, { color: P.grape }]}>VIRTUAL TRY-ON</Text>
+                <Text style={st.h2}>see it on you first</Text>
+                <Text style={st.body}>upload a pic · pay only if it works · auto-deletes in 24h</Text>
+              </View>
+              <Wiggle deg={4}><View style={[st.price, sticker(2)]}><Text style={st.priceT}>from {rupee(prices.quick.price)}</Text></View></Wiggle>
             </Row>
-          ))}
-        </Row>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingTop: 12, paddingBottom: 6 }}>
-          {deals.map((p) => {
-            const off = Math.round((1 - p.price / p.mrp!) * 100);
-            return (
-              <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)} style={st.deal}>
-                <View>
-                  <Photo src={p.image} label={p.title} style={st.dealImg} />
-                  <View style={st.offTag}><T style={st.offTagText}>-{off}%</T></View>
+            <View style={st.modes}>
+              {modes.map((m) => (
+                <View key={m.t} style={{ width: wide ? '25%' : '50%', padding: 5 }}>
+                  <PressScale onPress={m.go}>
+                    <View style={[st.mode, sticker(3), { backgroundColor: m.bg }]}>
+                      <View style={st.modeIc}><Icon name={m.i} size={20} color={INK} /></View>
+                      <Text style={st.modeT}>{m.t}</Text>
+                      <Text style={st.modeS}>{m.s}</Text>
+                    </View>
+                  </PressScale>
                 </View>
-                <T v="labelMd" numberOfLines={1} style={{ marginTop: 8, fontFamily: fonts.bodySemi }}>{p.title}</T>
-                <T v="labelLg" color={colors.primary} style={{ marginTop: 2 }}>{rupee(p.price)}</T>
-              </PressScale>
-            );
-          })}
-        </ScrollView>
-      </FadeInUp>
-
-      {/* design studio promo */}
-      <FadeInUp delay={300} style={{ marginHorizontal: 16, marginTop: 20 }}>
-        <PressScale onPress={() => router.push('/(tabs)/design')}>
-          <LinearGradient colors={gradients.champagne} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.promo}>
-            <View style={{ flex: 1 }}>
-              <T style={[st.kicker, { color: colors.primary }]}>CAN'T FIND IT?</T>
-              <T style={st.promoTitle}>Design it yourself</T>
-              <T v="bodySm" color={colors.onSurface} style={{ marginTop: 4, opacity: 0.8 }}>Draw your dress, see it real, and a boutique stitches it for you.</T>
-              <View style={st.promoCta}><T style={st.promoCtaText}>Open studio</T><Icon name="arrow_forward" size={14} color={colors.goldLight} /></View>
+              ))}
             </View>
-            <Float distance={5} style={{ width: 96, height: 124 }}>
-              <SketchArt view={garment('gown', { colour: '#4B1D52', pattern: 'floral', accent: '#EBCB9E' })} uid="promo" showGuide={false} background="transparent" />
-            </Float>
-          </LinearGradient>
-        </PressScale>
-      </FadeInUp>
+          </View>
+        </FadeInUp>
 
-      {/* boutiques */}
-      <FadeInUp delay={360} style={{ marginTop: 26 }}>
-        <Title kicker="MADE BY HAND" title="Top boutiques near you" />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, marginTop: 12 }}>
-          {boutiques.map(([id, name], k) => (
-            <PressScale key={id} onPress={() => router.push('/(tabs)/shop')} style={st.bq}>
-              <View style={st.bqRing}>
-                <View style={[st.bqLogo, { backgroundColor: TINTS[k % TINTS.length] }]}>
-                  <T style={st.bqInitial}>{name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</T>
+        {/* today's drops */}
+        <FadeInUp delay={240} style={st.sec}>
+          <Title k="TODAY'S DROPS" title="steals ending tonight" more={() => router.push('/(tabs)/shop')} />
+          <Row gap={6} style={{ marginTop: -6, marginBottom: 12 }}>
+            <Text style={st.body}>ends in</Text>
+            {[hh, mm, ss].map((x, k) => (
+              <Row key={k} gap={6}>
+                <View style={[st.clock, sticker(2)]}><Text style={st.clockT}>{x}</Text></View>
+                {k < 2 ? <Text style={st.h3}>:</Text> : null}
+              </Row>
+            ))}
+          </Row>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 8, paddingRight: 8 }}>
+            {deals.map((p, k) => {
+              const off = Math.round((1 - p.price / p.mrp!) * 100);
+              return (
+                <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)}>
+                  <View style={[st.drop, sticker(3), { transform: [{ rotate: k % 2 ? '1.2deg' : '-1.2deg' }] }]}>
+                    <View>
+                      <Photo src={p.image} label={p.title} style={st.dropImg} />
+                      <View style={[st.off, sticker(2)]}><Text style={st.offT}>-{off}%</Text></View>
+                    </View>
+                    <Text style={st.dropT} numberOfLines={1}>{p.title.toLowerCase()}</Text>
+                    <Row gap={6}><Text style={st.dropP}>{rupee(p.price)}</Text><Text style={st.mrp}>{rupee(p.mrp!)}</Text></Row>
+                  </View>
+                </PressScale>
+              );
+            })}
+          </ScrollView>
+        </FadeInUp>
+
+        {/* studio promo */}
+        <FadeInUp delay={300} style={st.sec}>
+          <PressScale onPress={() => router.push('/(tabs)/design')}>
+            <View style={[st.studio, sticker(5), wide && { flexDirection: 'row', alignItems: 'center', padding: 32 }]}>
+              <View style={{ flex: wide ? 1 : undefined }}>
+                <Text style={[st.kick, { color: P.sun }]}>CAN'T FIND IT?</Text>
+                <Text style={[st.h2, { color: '#fff', fontSize: wide ? 40 : 30, lineHeight: wide ? 44 : 34 }]}>sketch it.{'\n'}we stitch it.</Text>
+                <Text style={[st.body, { color: 'rgba(255,255,255,0.8)', marginTop: 6 }]}>design each part — top, sleeves, skirt, dupatta, border — or free-draw any modern fit.</Text>
+                <Row gap={8} style={{ marginTop: 14, flexWrap: 'wrap' }}>
+                  {['pick parts', 'free sketch', 'see it real', 'get it stitched'].map((x, i) => (
+                    <View key={x} style={[st.chip, { backgroundColor: [P.bubble, P.butter, P.mint, P.sky][i] }]}><Text style={st.chipT}>{x}</Text></View>
+                  ))}
+                </Row>
+                <View style={[st.cta, sticker(3, '#000'), { backgroundColor: P.sun, alignSelf: 'flex-start', marginTop: 18 }]}>
+                  <Text style={st.ctaT}>open studio</Text>
+                  <Icon name="arrow_forward" size={18} color={INK} />
                 </View>
               </View>
-              <T v="labelMd" numberOfLines={2} style={{ textAlign: 'center', fontFamily: fonts.bodySemi }}>{name}</T>
-              <Row gap={3}><Icon name="verified" size={12} color={colors.gold} /><T v="labelSm" color={colors.gold}>Verified</T></Row>
-            </PressScale>
-          ))}
-        </ScrollView>
-      </FadeInUp>
+              <Row gap={10} style={{ marginTop: wide ? 0 : 18, justifyContent: 'center' }}>
+                {(['coord_pants', 'anarkali', 'bodycon'] as TemplateId[]).map((t, i) => (
+                  <Float key={t} distance={5} duration={1600 + i * 300} style={[st.mini, { transform: [{ rotate: `${(i - 1) * 6}deg` }] }]}>
+                    <SketchArt view={art(t, { colour: ['#FFD84D', '#FF4F9A', '#C6F1DC'][i], colour2: ['#FFD84D', '#FFD84D', '#C6F1DC'][i] })} uid={`s-${t}`} showGuide={false} background="transparent" />
+                  </Float>
+                ))}
+              </Row>
+            </View>
+          </PressScale>
+        </FadeInUp>
 
-      {/* suggestions */}
-      <FadeInUp delay={420} style={{ marginTop: 26 }}>
-        <Title kicker="PICKED FOR YOU" title={user ? `Suggested for ${user.name.split(' ')[0]}` : 'Suggested for you'} onMore={() => router.push('/(tabs)/shop')} />
-        <View style={[st.grid, { marginTop: 12 }]}>
-          {products.slice(0, 6).map((p) => (
-            <View key={p.id} style={st.gridItem}><ProductCard p={p} /></View>
-          ))}
-        </View>
-      </FadeInUp>
+        {/* boutiques */}
+        <FadeInUp delay={360} style={st.sec}>
+          <Title k="MADE BY HAND" title="boutiques near you" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 8, paddingRight: 8 }}>
+            {boutiques.map(([id, name], k) => (
+              <PressScale key={id} onPress={() => router.push('/(tabs)/shop')}>
+                <View style={[st.bq, sticker(3), { backgroundColor: [P.lilac, P.peach, P.mint, P.sky, P.butter, P.bubble][k % 6] }]}>
+                  <View style={st.bqLogo}><Text style={st.bqI}>{name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</Text></View>
+                  <Text style={st.bqT} numberOfLines={2}>{name}</Text>
+                  <Row gap={3}><Icon name="verified" size={13} color={INK} /><Text style={st.bqV}>verified</Text></Row>
+                </View>
+              </PressScale>
+            ))}
+          </ScrollView>
+        </FadeInUp>
 
-      {/* footer */}
-      <View style={st.footer}>
-        <Zari height={8} color={colors.gold} id="foot" />
-        <Row gap={12} style={{ marginTop: 16 }}>
-          <View style={st.footIcon}><Icon name="verified_user" size={20} color={colors.goldLight} /></View>
-          <View style={{ flex: 1 }}>
-            <T v="titleSm" color="#fff">Safe payments for custom stitching</T>
-            <T v="bodySm" color="rgba(255,255,255,0.72)">Your money is released to the boutique only after you approve each step.</T>
+        {/* picked for you */}
+        <FadeInUp delay={420} style={st.sec}>
+          <Title k="PICKED FOR YOU" title={user ? `for ${user.name.split(' ')[0].toLowerCase()} ✦` : 'picked for you ✦'} more={() => router.push('/(tabs)/shop')} />
+          <View style={st.grid}>
+            {products.slice(0, cols * 2).map((p) => (
+              <View key={p.id} style={{ width: `${100 / cols}%`, padding: 6 }}><ProductCard p={p} /></View>
+            ))}
           </View>
-        </Row>
-        <T style={st.footBrand}>Aura</T>
-        <T style={st.footTag}>Build your aura with fashion</T>
+        </FadeInUp>
+
+        {/* phone footer (laptop gets the full site footer from the layout) */}
+        {wide ? null : (
+          <View style={[st.pfoot, sticker(4)]}>
+            <Text style={st.pfootBrand}>aura</Text>
+            <Text style={[st.body, { color: 'rgba(255,255,255,0.8)' }]}>build your aura with fashion ✦</Text>
+            <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 14 }}>
+              {[['orders', '/orders'], ['wallet', '/wallet'], ['get it stitched', '/custom/request'], ['account', '/(tabs)/profile']].map(([l, h]) => (
+                <Pressable key={l} onPress={() => router.push(h as never)} style={st.pfootLink}><Text style={st.pfootLinkT}>{l}</Text></Pressable>
+              ))}
+            </Row>
+            <Row gap={8} style={{ marginTop: 16 }}>
+              <Icon name="verified_user" size={16} color={P.sun} />
+              <Text style={[st.body, { color: '#fff', flex: 1 }]}>custom stitching money stays in escrow until you approve each step.</Text>
+            </Row>
+          </View>
+        )}
       </View>
     </Screen>
   );
 }
 
 const st = StyleSheet.create({
-  header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 26, overflow: 'hidden', borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  hello: { fontFamily: fonts.bodyMedium, fontSize: 12, color: 'rgba(255,255,255,0.7)' },
-  brand: { fontFamily: fonts.serif, fontSize: 36, lineHeight: 38, color: '#fff', marginTop: -2 },
-  brandSub: { fontFamily: fonts.bodySemi, fontSize: 8.5, letterSpacing: 2.4, color: colors.goldLight, marginTop: 0 },
-  hIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
-  dot: { position: 'absolute', top: 10, right: 11, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.goldLight },
-  count: { position: 'absolute', top: -2, right: -2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: colors.maroon, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
-  countText: { color: '#fff', fontSize: 9.5, fontFamily: fonts.bodyBold },
-  search: { marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 999, paddingLeft: 16, paddingRight: 6, height: 48 },
-  camBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  seam: { position: 'absolute', left: 24, right: 24, bottom: 9, opacity: 0.8 },
-  card: { backgroundColor: '#fff', marginHorizontal: 16, padding: 16, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.hairline, ...shadow },
-  cat: { width: 74, alignItems: 'center', gap: 6 },
-  catArch: { width: 60, height: 70, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(182,132,63,0.35)' },
-  banner: { height: 186, borderRadius: 24, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', paddingBottom: 8 },
-  bannerSeam: { position: 'absolute', left: 18, right: 18, bottom: 10 },
-  bKicker: { fontFamily: fonts.bodyBold, fontSize: 9.5, letterSpacing: 2, color: colors.goldLight },
-  bTitle: { fontFamily: fonts.serif, fontSize: 27, color: '#fff', lineHeight: 29, marginTop: 4 },
-  bNote: { fontFamily: fonts.body, fontSize: 12, color: 'rgba(255,255,255,0.82)', marginTop: 4 },
-  bCta: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: colors.goldLight, paddingLeft: 14, paddingRight: 10, paddingVertical: 7, borderRadius: 999, marginTop: 12, overflow: 'hidden' },
-  bCtaText: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.night },
-  pg: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.outlineVariant },
-  pgOn: { width: 22, backgroundColor: colors.primary },
-  kicker: { fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.8, color: colors.gold },
-  secTitle: { fontFamily: fonts.serif, fontSize: 23, lineHeight: 27, color: colors.onSurface, marginTop: 1 },
-  more: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.primarySoft },
-  pricePill: { backgroundColor: colors.night, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
-  pricePillText: { color: colors.goldLight, fontFamily: fonts.bodyBold, fontSize: 12.5 },
-  mode: { alignItems: 'center', paddingHorizontal: 4, paddingVertical: 12, borderRadius: 18, backgroundColor: colors.surfaceLow, gap: 4 },
-  modeIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  timer: { backgroundColor: colors.night, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2 },
-  timerText: { color: colors.goldLight, fontFamily: fonts.bodyBold, fontSize: 11.5 },
-  deal: { width: 140, padding: 8, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.hairline, ...shadow },
-  dealImg: { width: 124, height: 156, borderRadius: 14 },
-  offTag: { position: 'absolute', top: 8, left: 8, backgroundColor: colors.maroon, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  offTagText: { color: '#fff', fontFamily: fonts.bodyBold, fontSize: 11 },
-  promo: { borderRadius: 24, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
-  promoTitle: { fontFamily: fonts.serif, fontSize: 25, lineHeight: 28, color: colors.night, marginTop: 2 },
-  promoCta: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: colors.night, paddingLeft: 14, paddingRight: 10, paddingVertical: 8, borderRadius: 999, marginTop: 12 },
-  promoCtaText: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.goldLight },
-  bq: { width: 96, alignItems: 'center', gap: 6 },
-  bqRing: { padding: 3, borderRadius: 40, borderWidth: 1.5, borderColor: colors.gold, borderStyle: 'dashed' },
-  bqLogo: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  bqInitial: { fontFamily: fonts.serif, fontSize: 25, color: colors.primary },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 12 },
-  gridItem: { width: '48%', flexGrow: 1 },
-  footer: { marginTop: 28, marginHorizontal: 12, backgroundColor: colors.night, borderRadius: 26, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 22, overflow: 'hidden' },
-  footIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(235,203,158,0.14)' },
-  footBrand: { fontFamily: fonts.serif, fontSize: 30, color: '#fff', textAlign: 'center', marginTop: 22 },
-  footTag: { fontFamily: fonts.serifItalic, fontSize: 15, color: colors.goldLight, textAlign: 'center' },
+  ph: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: '#FFF9F2' },
+  mono: { width: 36, height: 36, borderRadius: 11, backgroundColor: P.grape, borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
+  monoT: { fontFamily: fonts.display, fontSize: 19, color: P.sun },
+  word: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -1.4, color: INK },
+  hBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: '#fff', borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center' },
+  cnt: { position: 'absolute', top: -7, right: -7, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: P.hot, borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  cntT: { color: '#fff', fontSize: 9.5, fontFamily: fonts.bodyBold },
+  search: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 999, borderWidth: 2, borderColor: INK, paddingLeft: 16, paddingRight: 5, height: 50 },
+  searchT: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14, color: '#7A6672' },
+  cam: { width: 38, height: 38, borderRadius: 19, backgroundColor: P.hot, alignItems: 'center', justifyContent: 'center' },
+
+  hero: { paddingTop: 8, paddingBottom: 6 },
+  heroWide: { flexDirection: 'row', alignItems: 'center', gap: 40, paddingTop: 36, paddingBottom: 20, minHeight: 470 },
+  hi: { alignSelf: 'flex-start', backgroundColor: P.butter, borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, transform: [{ rotate: '-2deg' }] },
+  hiT: { fontFamily: fonts.bodyBold, fontSize: 13, color: INK },
+  h1: { fontFamily: fonts.display, fontSize: 48, lineHeight: 50, letterSpacing: -2, color: INK, marginTop: 14 },
+  h1Wide: { fontSize: 82, lineHeight: 82, letterSpacing: -3.5 },
+  h1Pop: { color: P.hot },
+  lead: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 22, color: '#5A4752', marginTop: 12 },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, height: 52, borderRadius: 999, borderWidth: 2, borderColor: INK },
+  ctaT: { fontFamily: fonts.display, fontSize: 16, color: INK, letterSpacing: -0.3 },
+
+  collage: { height: 300, marginTop: 22 },
+  collageWide: { flex: 1, height: 430, marginTop: 0 },
+  card: { position: 'absolute', borderWidth: 2, borderColor: INK, borderRadius: 26, padding: 8 },
+  c1: { width: '44%', height: '78%', left: '4%', top: '6%', transform: [{ rotate: '-7deg' }] },
+  c2: { width: '40%', height: '70%', left: '32%', top: '22%', transform: [{ rotate: '4deg' }] },
+  c3: { width: '36%', height: '58%', right: '2%', top: '0%', transform: [{ rotate: '9deg' }] },
+  badge: { position: 'absolute', left: 0, bottom: 4, backgroundColor: P.sun, borderWidth: 2, borderColor: INK, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center' },
+  badgeSmall: { fontFamily: fonts.bodyBold, fontSize: 11, color: INK },
+  badgeBig: { fontFamily: fonts.display, fontSize: 28, color: INK, letterSpacing: -1, lineHeight: 30 },
+  star: { position: 'absolute', right: '6%', bottom: '6%', width: 46, height: 46, borderRadius: 23, backgroundColor: P.bubble, borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center' },
+
+  ticker: { marginTop: 18, backgroundColor: INK, paddingVertical: 12, overflow: 'hidden', transform: [{ rotate: '-1.5deg' }], marginHorizontal: -10 },
+  tick: { fontFamily: fonts.display, fontSize: 17, color: '#fff', letterSpacing: -0.3 },
+
+  sec: { marginTop: 34 },
+  kick: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 2, color: P.hot },
+  h2: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -1.2, color: INK, marginTop: 2 },
+  h3: { fontFamily: fonts.display, fontSize: 18, color: INK },
+  body: { fontFamily: fonts.bodyMedium, fontSize: 13.5, lineHeight: 19, color: '#5A4752', marginTop: 2 },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999, backgroundColor: '#fff', borderWidth: 2, borderColor: INK },
+  moreT: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: INK },
+
+  vibes: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
+  vibe: { borderWidth: 2, borderColor: INK, borderRadius: 22, alignItems: 'center', paddingTop: 8, paddingBottom: 10 },
+  vibeT: { fontFamily: fonts.display, fontSize: 13.5, color: INK, letterSpacing: -0.3, marginTop: 2 },
+
+  tryBox: { backgroundColor: P.lilac, borderWidth: 2, borderColor: INK, borderRadius: 28, padding: 18 },
+  price: { backgroundColor: P.sun, borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  priceT: { fontFamily: fonts.display, fontSize: 15, color: INK },
+  modes: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, marginHorizontal: -5 },
+  mode: { borderWidth: 2, borderColor: INK, borderRadius: 20, padding: 12, gap: 2 },
+  modeIc: { width: 40, height: 40, borderRadius: 14, backgroundColor: '#fff', borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  modeT: { fontFamily: fonts.display, fontSize: 15, color: INK, letterSpacing: -0.3 },
+  modeS: { fontFamily: fonts.bodySemi, fontSize: 12, color: '#5A4752' },
+
+  clock: { backgroundColor: INK, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 2, borderColor: INK },
+  clockT: { fontFamily: fonts.display, fontSize: 14, color: P.sun },
+  drop: { width: 168, backgroundColor: '#fff', borderWidth: 2, borderColor: INK, borderRadius: 22, padding: 8, marginVertical: 4 },
+  dropImg: { width: '100%', height: 190, borderRadius: 16 },
+  off: { position: 'absolute', top: 8, left: 8, backgroundColor: P.hot, borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  offT: { fontFamily: fonts.display, fontSize: 12, color: '#fff' },
+  dropT: { fontFamily: fonts.bodyBold, fontSize: 13.5, color: INK, marginTop: 8 },
+  dropP: { fontFamily: fonts.display, fontSize: 16, color: INK },
+  mrp: { fontFamily: fonts.bodyMedium, fontSize: 12, color: '#9A8892', textDecorationLine: 'line-through' },
+
+  studio: { backgroundColor: P.grape, borderWidth: 2, borderColor: INK, borderRadius: 30, padding: 22, overflow: 'hidden' },
+  chip: { borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  chipT: { fontFamily: fonts.bodyBold, fontSize: 12, color: INK },
+  mini: { width: 96, height: 128, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 20, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)', padding: 6 },
+
+  bq: { width: 132, borderWidth: 2, borderColor: INK, borderRadius: 22, padding: 12, alignItems: 'center', gap: 6, marginVertical: 4 },
+  bqLogo: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#fff', borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center' },
+  bqI: { fontFamily: fonts.display, fontSize: 21, color: INK },
+  bqT: { fontFamily: fonts.bodyBold, fontSize: 13, color: INK, textAlign: 'center' },
+  bqV: { fontFamily: fonts.bodySemi, fontSize: 11, color: INK },
+
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
+  pfoot: { marginTop: 36, backgroundColor: INK, borderRadius: 28, padding: 20, borderWidth: 2, borderColor: INK },
+  pfootBrand: { fontFamily: fonts.display, fontSize: 34, color: P.sun, letterSpacing: -1.5 },
+  pfootLink: { backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  pfootLinkT: { fontFamily: fonts.bodySemi, fontSize: 12.5, color: '#fff' },
 });

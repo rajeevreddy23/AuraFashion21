@@ -18,10 +18,11 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
 import { colors, fonts, MAX_W, radius, shadow, space, tabular, type } from '@/theme';
 import { Icon } from './Icon';
+import { areaFor, homeFor, SiteFooter, useWide } from './Nav';
 
 /* ------------------------------------------------------------------ Text */
 type Variant = keyof typeof type;
@@ -175,7 +176,11 @@ export function Screen({
   bg = colors.surface,
   pad = true,
   contentStyle,
+  siteFooter = true,
+  maxW = MAX_W,
 }: {
+  maxW?: number;
+  siteFooter?: boolean;
   children: React.ReactNode;
   header?: React.ReactNode;
   footer?: React.ReactNode;
@@ -185,14 +190,24 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
 }) {
   const insets = useSafeAreaInsets();
-  const inner = [{ width: '100%' as const, maxWidth: MAX_W, alignSelf: 'center' as const }, pad && { paddingHorizontal: space.margin }];
+  const wide = useWide();
+  const area = areaFor(usePathname());
+  const showFoot = wide && siteFooter && area !== 'none';
+  const inner = [{ width: '100%' as const, maxWidth: maxW, alignSelf: 'center' as const }, pad && { paddingHorizontal: space.margin }];
   return (
     <View style={{ flex: 1, backgroundColor: bg, paddingTop: insets.top }}>
-      {header ? <View style={[{ width: '100%', maxWidth: MAX_W, alignSelf: 'center' }]}>{header}</View> : null}
+      {header ? <View style={[{ width: '100%', maxWidth: maxW, alignSelf: 'center' }]}>{header}</View> : null}
       {scroll ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={[inner, { paddingBottom: 32 }, contentStyle]} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
+        showFoot ? (
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+            <View style={[inner, { paddingBottom: 32, flexGrow: 1 }, contentStyle]}>{children}</View>
+            <SiteFooter area={area as 'shopper' | 'boutique'} />
+          </ScrollView>
+        ) : (
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={[inner, { paddingBottom: 32 }, contentStyle]} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+        )
       ) : (
         <View style={[{ flex: 1 }, inner, contentStyle]}>{children}</View>
       )}
@@ -206,6 +221,8 @@ export function Screen({
 }
 
 export function BackHeader({ title, sub, right, onBack, center }: { title: string; sub?: string; right?: React.ReactNode; onBack?: () => void; center?: boolean }) {
+  const wide = useWide();
+  const path = usePathname();
   return (
     <View style={s.header}>
       <IconBtn name="arrow_back_ios_new" size={16} onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} />
@@ -213,7 +230,10 @@ export function BackHeader({ title, sub, right, onBack, center }: { title: strin
         <T v="headlineSmSerif" numberOfLines={1}>{title}</T>
         {sub ? <T v="bodySm" color={colors.onSurfaceVariant} numberOfLines={1}>{sub}</T> : null}
       </View>
-      <Row gap={4}>{right}</Row>
+      <Row gap={4}>
+        {right}
+        {wide ? null : <IconBtn name="home" size={18} onPress={() => router.navigate(homeFor(path) as never)} />}
+      </Row>
     </View>
   );
 }

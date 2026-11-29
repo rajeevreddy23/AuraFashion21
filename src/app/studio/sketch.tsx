@@ -18,7 +18,7 @@ import { downloadPng, exportPng } from '@/sketch/exportImage';
 import { ExportHost } from '@/sketch/ExportHost';
 import { activeLayer, newLayer, newSketch, useEditor, useLibrary } from '@/sketch/store';
 import { saveSketch } from '@/services/designSync';
-import { GarmentSpec, TemplateId, Tool } from '@/sketch/types';
+import { GarmentSpec, PartKey, PartLook, TemplateId, Tool } from '@/sketch/types';
 
 const TOOLS: { t: Tool; icon: string; label: string }[] = [
   { t: 'select', icon: 'cursor-default-outline', label: 'Select / move' },
@@ -117,6 +117,11 @@ export default function SketchStudio() {
       <Pressable onPress={() => (ed.dirty ? save().then(() => router.back()) : router.back())} style={st.iconBtn} accessibilityLabel="Back">
         <Icon name="arrow_back_ios_new" size={18} />
       </Pressable>
+      {wide ? null : (
+        <Pressable onPress={() => router.navigate('/(tabs)' as never)} style={st.iconBtn} accessibilityLabel="Home">
+          <Icon name="home" size={20} />
+        </Pressable>
+      )}
       <TextInput value={doc.name} onChangeText={(t) => ed.edit((d) => { d.name = t.slice(0, 80); })} style={st.name} maxLength={80} />
       <Pressable onPress={ed.undo} disabled={!ed.past.length} style={st.iconBtn} accessibilityLabel="Undo"><Icon name="undo" size={20} color={ed.past.length ? colors.onSurface : colors.outlineVariant} /></Pressable>
       <Pressable onPress={ed.redo} disabled={!ed.future.length} style={st.iconBtn} accessibilityLabel="Redo"><Icon name="redo" size={20} color={ed.future.length ? colors.onSurface : colors.outlineVariant} /></Pressable>
@@ -130,7 +135,7 @@ export default function SketchStudio() {
       <Pressable onPress={doExport} style={st.iconBtn} accessibilityLabel="Export"><Icon name="file_download" size={20} /></Pressable>
       {narrow ? (
         <Pressable onPress={save} style={[st.saveRound, busy && { opacity: 0.6 }]} disabled={busy} accessibilityLabel={ed.dirty ? 'Save' : 'Saved'}>
-          <Icon name={ed.dirty ? 'save' : 'check'} size={18} color="#F6EEDD" />
+          <Icon name={ed.dirty ? 'save' : 'check'} size={18} color={colors.goldLight} />
         </Pressable>
       ) : (
         <Pressable onPress={save} style={[st.saveBtn, busy && { opacity: 0.6 }]} disabled={busy}>
@@ -178,29 +183,131 @@ export default function SketchStudio() {
   );
   const tmpl = TEMPLATES[g.template];
 
+  const group: 'traditional' | 'modern' | 'free' = g.template === 'custom' ? 'free' : tmpl.modern ? 'modern' : 'traditional';
+  const TRAD: TemplateId[] = ['saree', 'lehenga', 'kurti', 'salwar', 'anarkali', 'gown', 'skirt', 'trousers'];
+  const MODERN: TemplateId[] = ['western', 'crop_top', 'coord', 'coord_pants', 'bodycon', 'jumpsuit', 'shirt'];
+  const parts: { k: PartKey; label: string; icon: string }[] = [
+    ...(tmpl.top ? [{ k: 'top' as PartKey, label: tmpl.saree ? 'Blouse' : tmpl.cropTop || g.template === 'crop_top' ? 'Top' : 'Bodice', icon: 'checkroom' }] : []),
+    ...(tmpl.top ? [{ k: 'sleeves' as PartKey, label: 'Sleeves', icon: 'back_hand' }] : []),
+    ...(tmpl.top ? [{ k: 'collar' as PartKey, label: 'Neck & collar', icon: 'face' }] : []),
+    ...(tmpl.skirt || tmpl.pants ? [{ k: 'bottom' as PartKey, label: tmpl.saree ? 'Saree drape' : tmpl.pants && !tmpl.skirt ? 'Pants' : 'Skirt', icon: 'straighten' }] : []),
+    ...(tmpl.saree || (tmpl.top && !tmpl.modern) ? [{ k: 'dupatta' as PartKey, label: tmpl.saree ? 'Pallu' : 'Dupatta', icon: 'waves' }] : []),
+    ...(tmpl.skirt ? [{ k: 'border' as PartKey, label: 'Border', icon: 'horizontal_rule' }] : []),
+  ];
+  const sel: PartKey | null = ed.partSel && parts.some((x) => x.k === ed.partSel) ? ed.partSel : parts[0]?.k ?? null;
+  const look = sel ? g.looks?.[sel] ?? {} : {};
+  const lookChips = (label: string, opts: readonly string[], cur: string | undefined, onPick: (o: string) => void) => (
+    <View style={{ marginBottom: 12 }}>
+      <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>{label}</T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+        {opts.map((o) => <Chip key={o} label={pretty(o)} active={cur === o} onPress={() => onPick(o)} />)}
+      </ScrollView>
+    </View>
+  );
+  const partShapes: Record<PartKey, React.ReactNode> = {
+    top: (
+      <>
+        {pick('neckline', 'Neckline', OPTIONS.neckline)}
+        {tmpl.skirt && !tmpl.cropTop && !tmpl.saree && pick('waistline', 'Waistline', OPTIONS.waistline)}
+        {tmpl.topToHem && pick('length', 'Top length', ['crop', 'hip'])}
+        {pick('embroidery', 'Embroidery', OPTIONS.embroidery)}
+      </>
+    ),
+    sleeves: pick('sleeve', 'Sleeve style', OPTIONS.sleeve),
+    collar: <>{pick('neckline', 'Neckline', OPTIONS.neckline)}{pick('collar', 'Collar', OPTIONS.collar)}</>,
+    bottom: (
+      <>
+        {tmpl.skirt && pick('skirt', 'Skirt shape', OPTIONS.skirt)}
+        {(tmpl.skirt || g.template === 'trousers') && pick('length', 'Length', OPTIONS.length)}
+        {tmpl.pants && pick('pants', 'Pant style', OPTIONS.pants)}
+      </>
+    ),
+    dupatta: tmpl.saree ? null : (
+      <Row style={st.switchRow}>
+        <T v="bodyMd" style={{ flex: 1 }}>Show dupatta</T>
+        <Switch value={g.dupatta} onValueChange={(x) => ed.setGarment({ dupatta: x })} trackColor={{ true: colors.primary }} />
+      </Row>
+    ),
+    border: <>{pick('border', 'Border style', OPTIONS.border)}{pick('embroidery', 'Hem embroidery', OPTIONS.embroidery)}</>,
+  };
+
   const panels: Record<PanelKey, React.ReactNode> = {
     garment: (
       <>
-        <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Template</T>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 12 }}>
-          {(Object.keys(TEMPLATES) as TemplateId[]).map((t) => <Chip key={t} label={TEMPLATES[t].label} active={g.template === t} onPress={() => ed.applyTemplate(t)} />)}
-        </ScrollView>
-        <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-          <T v="bodySm" color={colors.onSurfaceVariant}>Editing the <T v="labelMd">{ed.view}</T> view — front and back are designed separately.</T>
-        </Row>
-        {tmpl.top && pick('neckline', 'Neckline', OPTIONS.neckline)}
-        {tmpl.top && pick('sleeve', 'Sleeves', OPTIONS.sleeve)}
-        {tmpl.top && pick('collar', 'Collar', OPTIONS.collar)}
-        {tmpl.top && tmpl.skirt && pick('waistline', 'Waistline', OPTIONS.waistline)}
-        {tmpl.skirt && pick('skirt', 'Skirt shape', OPTIONS.skirt)}
-        {(tmpl.skirt || tmpl.topToHem || g.template === 'trousers') && pick('length', 'Length', OPTIONS.length)}
-        {tmpl.pants && pick('pants', 'Bottom style', OPTIONS.pants)}
-        {pick('border', 'Border', OPTIONS.border)}
-        {pick('embroidery', 'Embroidery', OPTIONS.embroidery)}
-        <Row style={st.switchRow}>
-          <T v="bodyMd" style={{ flex: 1 }}>Dupatta / drape</T>
-          <Switch value={g.dupatta} onValueChange={(x) => ed.setGarment({ dupatta: x })} trackColor={{ true: colors.primary }} />
-        </Row>
+        <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>1 · Dress type</T>
+        <View style={st.groupSeg}>
+          {([['traditional', 'Traditional'], ['modern', 'Modern'], ['free', 'Free sketch']] as const).map(([k, label]) => (
+            <Pressable key={k} onPress={() => {
+              if (k === group) return;
+              if (k === 'free') { ed.applyTemplate('custom'); ed.setTool('pen'); toast('Blank croquis — draw your own dress with the pen'); }
+              else ed.applyTemplate(k === 'modern' ? 'crop_top' : 'lehenga');
+            }} style={[st.groupItem, group === k && st.groupOn]}>
+              <T v="labelLg" color={group === k ? colors.white : colors.onSurfaceVariant}>{label}</T>
+            </Pressable>
+          ))}
+        </View>
+        {group === 'free' ? (
+          <View style={st.freeBox}>
+            <T v="titleSm">Draw it your way</T>
+            <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>Sketch any modern silhouette freehand on the croquis. Pen for outlines, Brush for fills, Curve for clean seams, Eraser to fix. Add buttons, mirrors and motifs from Decor.</T>
+            <Row gap={8} style={{ marginTop: 10, flexWrap: 'wrap' }}>
+              {(['pen', 'brush', 'curve', 'eraser'] as Tool[]).map((x) => <Chip key={x} label={pretty(x)} active={ed.tool === x} onPress={() => ed.setTool(x)} />)}
+            </Row>
+            <T v="labelMd" color={colors.onSurfaceVariant} style={[st.label, { marginTop: 12 }]}>Or start from a modern base</T>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              {MODERN.map((t) => <Chip key={t} label={TEMPLATES[t].label} onPress={() => ed.applyTemplate(t)} />)}
+            </ScrollView>
+          </View>
+        ) : (
+          <>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginTop: 10, marginBottom: 14 }}>
+              {(group === 'modern' ? MODERN : TRAD).map((t) => <Chip key={t} label={TEMPLATES[t].label} active={g.template === t} onPress={() => ed.applyTemplate(t)} />)}
+            </ScrollView>
+
+            <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>2 · Pick a part to design</T>
+            <View style={st.partGrid}>
+              {parts.map((x) => {
+                const on = x.k === sel;
+                const has = !!g.looks?.[x.k] && Object.values(g.looks[x.k]!).some(Boolean);
+                return (
+                  <Pressable key={x.k} onPress={() => ed.set({ partSel: x.k })} style={[st.partBtn, on && st.partOn]} accessibilityLabel={`Design ${x.label}`}>
+                    <Icon name={x.icon} size={18} color={on ? colors.white : colors.primary} />
+                    <T v="labelMd" color={on ? colors.white : colors.onSurface} numberOfLines={1}>{x.label}</T>
+                    {has ? <View style={st.partDot} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {sel ? (
+              <View style={st.partCard}>
+                <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+                  <T v="titleSm">{parts.find((x) => x.k === sel)?.label} · shape</T>
+                  <T v="labelSm" color={colors.onSurfaceVariant}>{ed.view} view</T>
+                </Row>
+                {partShapes[sel]}
+                <T v="titleSm" style={{ marginTop: 4, marginBottom: 8 }}>{parts.find((x) => x.k === sel)?.label} · colour & fabric</T>
+                <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Colour</T>
+                {swatches(look.colour ?? '', (c) => ed.setLook(sel, { colour: c }))}
+                {lookChips('Print', OPTIONS.pattern, look.pattern, (o) => ed.setLook(sel, { pattern: o as PartLook['pattern'] }))}
+                {look.pattern && look.pattern !== 'solid' ? (
+                  <>
+                    <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Print colour</T>
+                    {swatches(look.accent ?? '', (c) => ed.setLook(sel, { accent: c }))}
+                  </>
+                ) : null}
+                {lookChips('Fabric', OPTIONS.fabric, look.fabric, (o) => ed.setLook(sel, { fabric: o as PartLook['fabric'] }))}
+                {g.looks?.[sel] ? (
+                  <Pressable style={st.linkBtn} onPress={() => ed.setLook(sel, null)}>
+                    <Icon name="restart_alt" size={16} color={colors.primary} />
+                    <T v="labelLg" color={colors.primary}>Reset this part to the whole-dress look</T>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+          </>
+        )}
+
         <Row style={st.switchRow}>
           <T v="bodyMd" style={{ flex: 1 }}>Show garment base</T>
           <Switch value={v.showGarment} onValueChange={(x) => ed.edit((_d, vv) => { vv.showGarment = x; })} trackColor={{ true: colors.primary }} />
@@ -217,6 +324,7 @@ export default function SketchStudio() {
     ),
     fabric: (
       <>
+        <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginBottom: 10 }}>Whole-dress look. Parts you styled separately in Parts keep their own look.</T>
         {pick('fabric', 'Fabric texture', OPTIONS.fabric)}
         {pick('pattern', 'Print pattern', OPTIONS.pattern)}
         <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Main colour</T>
@@ -315,7 +423,7 @@ export default function SketchStudio() {
 
   const panelTabs = (
     <View style={st.tabs}>
-      {([['garment', 'Garment', 'checkroom'], ['fabric', 'Fabric', 'texture'], ['decor', 'Decor', 'auto_awesome'], ['layers', 'Layers', 'layers'], ['stroke', 'Pen', 'edit']] as const).map(([k, label, icon]) => (
+      {([['garment', 'Parts', 'checkroom'], ['fabric', 'Fabric', 'texture'], ['decor', 'Decor', 'auto_awesome'], ['layers', 'Layers', 'layers'], ['stroke', 'Pen', 'edit']] as const).map(([k, label, icon]) => (
         <Pressable key={k} onPress={() => setPanel(k)} style={[st.tab, panel === k && st.tabOn]} testID={`panel-${k}`}>
           <Icon name={icon} size={18} color={panel === k ? colors.primary : colors.onSurfaceVariant} />
           <T v="labelSm" color={panel === k ? colors.primary : colors.onSurfaceVariant}>{label}</T>
@@ -391,5 +499,14 @@ const st = StyleSheet.create({
   layerOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   layerName: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.onSurface, padding: 0 },
   mini: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
+  groupSeg: { flexDirection: 'row', backgroundColor: colors.surfaceContainer, borderRadius: radius.full, padding: 4, gap: 2 },
+  groupItem: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.full },
+  groupOn: { backgroundColor: colors.primary },
+  freeBox: { marginTop: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.primarySoft, marginBottom: 10 },
+  partGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  partBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: radius.full, borderWidth: 1.5, borderColor: colors.outlineVariant, backgroundColor: colors.surfaceLowest },
+  partOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  partDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.maroon },
+  partCard: { padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.surfaceLow, marginBottom: 10 },
   realBtn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.charcoal, marginHorizontal: 14, paddingVertical: 13, borderRadius: radius.base },
 });
