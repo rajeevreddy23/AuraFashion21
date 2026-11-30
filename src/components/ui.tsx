@@ -20,7 +20,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, usePathname } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
-import { colors, fonts, MAX_W, radius, shadow, space, tabular, type } from '@/theme';
+import { BW, colors, EDGE, fonts, GENZ, MAX_W, radius, shadow, space, sticker, tabular, type } from '@/theme';
 import { Icon } from './Icon';
 import { areaFor, homeFor, SiteFooter, useWide } from './Nav';
 
@@ -61,11 +61,11 @@ export function Button({
   textStyle?: StyleProp<TextStyle>;
 }) {
   const k = {
-    primary: { bg: colors.primary, fg: colors.white, bd: colors.primary },
+    primary: { bg: colors.primary, fg: colors.white, bd: GENZ ? EDGE : colors.primary },
     dark: { bg: colors.night, fg: colors.goldLight, bd: colors.night }, // main buy / try action: aubergine night + champagne
-    outline: { bg: '#FFFFFF', fg: colors.primary, bd: colors.outlineVariant },
+    outline: { bg: '#FFFFFF', fg: colors.primary, bd: GENZ ? EDGE : colors.outlineVariant },
     ghost: { bg: 'transparent', fg: colors.primary, bd: 'transparent' },
-    gold: { bg: colors.goldLight, fg: colors.night, bd: colors.goldLight },
+    gold: { bg: colors.goldLight, fg: colors.night, bd: GENZ ? EDGE : colors.goldLight },
     tonal: { bg: colors.surfaceContainer, fg: colors.onSurface, bd: colors.surfaceContainer },
     danger: { bg: 'transparent', fg: colors.maroon, bd: colors.maroon },
   }[kind];
@@ -113,7 +113,7 @@ export function IconBtn({ name, onPress, color = colors.onSurface, bg, size = 20
 
 /* ------------------------------------------------------------------ Card / Chip / Tag */
 export const Card = ({ children, style, onPress, selected }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; selected?: boolean }) => {
-  const st = [s.card, selected && { borderColor: colors.gold, borderWidth: 1.5, backgroundColor: colors.goldSoft }, style];
+  const st = [s.card, selected && { borderColor: GENZ ? EDGE : colors.gold, borderWidth: 2, backgroundColor: colors.goldSoft }, style];
   return onPress ? (
     <Pressable onPress={onPress} style={({ pressed }) => [st, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
       {children}
@@ -125,7 +125,7 @@ export const Card = ({ children, style, onPress, selected }: { children: React.R
 
 export function Chip({ label, active, onPress, icon, style, count }: { label: string; active?: boolean; onPress?: () => void; icon?: string; style?: StyleProp<ViewStyle>; count?: number }) {
   return (
-    <Pressable onPress={onPress} style={[s.chip, active && { backgroundColor: colors.primary, borderColor: colors.primary }, style]}>
+    <Pressable onPress={onPress} style={[s.chip, active && { backgroundColor: colors.primary, borderColor: GENZ ? EDGE : colors.primary }, style]}>
       {icon ? <Icon name={icon} size={16} color={active ? colors.white : colors.onSurfaceVariant} /> : null}
       <Text style={[type.labelMd, { color: active ? colors.white : colors.onSurface }]}>{label}</Text>
       {count !== undefined ? (
@@ -221,7 +221,6 @@ export function Screen({
 }
 
 export function BackHeader({ title, sub, right, onBack, center }: { title: string; sub?: string; right?: React.ReactNode; onBack?: () => void; center?: boolean }) {
-  const wide = useWide();
   const path = usePathname();
   return (
     <View style={s.header}>
@@ -232,7 +231,7 @@ export function BackHeader({ title, sub, right, onBack, center }: { title: strin
       </View>
       <Row gap={4}>
         {right}
-        {wide ? null : <IconBtn name="home" size={18} onPress={() => router.navigate(homeFor(path) as never)} />}
+        <IconBtn name="home" size={18} onPress={() => router.navigate(homeFor(path) as never)} />
       </Row>
     </View>
   );
@@ -459,21 +458,21 @@ export function Notice({ icon = 'verified_user', title, text, tone = 'green', st
 }
 
 export const s = StyleSheet.create({
-  btn: { minHeight: 50, borderRadius: radius.full, borderWidth: 1, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  btnLift: Platform.select({ web: { boxShadow: '0 8px 20px rgba(46,16,51,0.22)' } as object, default: { shadowColor: '#2E1033', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 } }) as ViewStyle,
+  btn: { minHeight: 50, borderRadius: radius.full, borderWidth: BW, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  btnLift: GENZ ? sticker(3) : Platform.select({ web: { boxShadow: '0 8px 20px rgba(46,16,51,0.22)' } as object, default: { shadowColor: '#2E1033', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 } }) as ViewStyle,
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  iconRing: { backgroundColor: colors.surfaceLowest, borderWidth: 1, borderColor: colors.hairline },
+  iconRing: { backgroundColor: colors.surfaceLowest, borderWidth: BW, borderColor: GENZ ? EDGE : colors.hairline },
   badge: { position: 'absolute', top: -3, right: -3, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: colors.maroon, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   badgeText: { color: '#FFFFFF', fontSize: 9, fontFamily: fonts.bodyBold },
-  card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.hairline, padding: space.md, ...shadow },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 15, borderRadius: radius.full, borderWidth: 1, borderColor: colors.outlineVariant, backgroundColor: colors.surfaceLowest },
+  card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, borderWidth: BW, borderColor: GENZ ? EDGE : colors.hairline, padding: space.md, ...shadow },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 15, borderRadius: radius.full, borderWidth: GENZ ? 1.5 : 1, borderColor: GENZ ? EDGE : colors.outlineVariant, backgroundColor: colors.surfaceLowest },
   chipCount: { backgroundColor: colors.surfaceContainer, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full, alignSelf: 'flex-start' },
   sectionH: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 26, marginBottom: 12 },
   sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 11, borderRadius: radius.full, backgroundColor: colors.primarySoft },
   footer: { backgroundColor: '#FFFFFF', paddingTop: 10, paddingHorizontal: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22, ...(Platform.OS === 'web' ? ({ boxShadow: '0 -6px 20px rgba(43,18,48,0.10)' } as object) : { elevation: 12, shadowColor: '#2B1230', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } }) },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.hairline },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.inputBorder, backgroundColor: colors.surfaceLowest, paddingHorizontal: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: colors.surface, borderBottomWidth: BW, borderBottomColor: GENZ ? EDGE : colors.hairline },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, borderRadius: radius.lg, borderWidth: GENZ ? 2 : 1, borderColor: colors.inputBorder, backgroundColor: colors.surfaceLowest, paddingHorizontal: 16 },
   check: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: colors.outline, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.outlineVariant, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.primary },

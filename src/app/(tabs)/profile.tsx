@@ -6,6 +6,7 @@ import { Button, Card, Divider, Num, Row, Screen, SectionHeader, Segmented, T, T
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
 import { TopBar } from '@/components/shop';
+import { ThemeSwitch } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
 import { PLANS, rupee } from '@/config/pricing';
 import { Body } from '@/studio/model';
@@ -101,6 +102,13 @@ export default function Profile() {
         </Row>
       </Card>
 
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
+        <View style={{ flex: 1 }}>
+          <T v="titleLg">App theme</T>
+          <T v="bodySm" color={colors.onSurfaceVariant}>Gen-Z (playful) or Classic (couture). Changes every page.</T>
+        </View>
+        <ThemeSwitch />
+      </Card>
       <SectionHeader title="Account" />
       <Card style={{ paddingVertical: 4 }}>
         {menu.map((x, i) => (

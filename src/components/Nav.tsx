@@ -7,7 +7,8 @@ import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts } from '@/theme';
+import { colors, EDGE, BW, fonts, GENZ, MODE, sticker } from '@/theme';
+import { switchMode } from '@/theme/switch';
 import { Icon } from './Icon';
 import { useApp } from '@/store/useApp';
 
@@ -97,6 +98,23 @@ export function TopNav({ area }: { area: Exclude<NavArea, 'none'> }) {
   );
 }
 
+/* ------------------------------------------------------------------ theme switch */
+/** One tap swaps the whole app between the Gen-Z look and the Classic look. */
+export function ThemeSwitch({ style, compact }: { style?: object; compact?: boolean }) {
+  return (
+    <Pressable
+      onPress={() => switchMode(GENZ ? 'classic' : 'genz')}
+      accessibilityRole="button"
+      accessibilityLabel={GENZ ? 'Switch to the classic theme' : 'Switch to the Gen-Z theme'}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: compact ? 0 : 12, width: compact ? 40 : undefined, justifyContent: 'center', borderRadius: 20, backgroundColor: GENZ ? '#FFD84D' : colors.primarySoft, borderWidth: BW, borderColor: GENZ ? EDGE : colors.primaryFixed }, GENZ ? sticker(2) : null, style]}
+    >
+      <Icon name={GENZ ? 'auto_awesome' : 'diamond'} size={17} color={GENZ ? '#24131F' : colors.primary} />
+      {compact ? null : <Text style={{ fontSize: 12.5, fontFamily: fonts.bodyBold, color: GENZ ? '#24131F' : colors.primary }}>{GENZ ? 'gen-z' : 'classic'}</Text>}
+    </Pressable>
+  );
+}
+export { MODE };
+
 /* ------------------------------------------------------------------ boutique bottom tabs (phone) */
 export function BoutiqueTabs() {
   const path = usePathname();
@@ -177,7 +195,7 @@ const st = StyleSheet.create({
   badgeT: { color: '#fff', fontSize: 9.5, fontFamily: fonts.bodyBold },
   switch: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1.5, borderColor: colors.onSurface },
   switchT: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.onSurface },
-  btabs: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: 6 },
+  btabs: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderTopWidth: BW, borderTopColor: GENZ ? EDGE : colors.hairline, paddingTop: 6 },
   btab: { flex: 1, alignItems: 'center', gap: 3 },
   btabIcon: { width: 48, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   btabIconOn: { backgroundColor: colors.primary },

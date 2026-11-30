@@ -2,10 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { router, Tabs } from 'expo-router';
 import { Animated, LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts, MAX_W } from '@/theme';
+import { BW, colors, EDGE, fonts, GENZ, pal } from '@/theme';
 import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
-import { useWide } from '@/components/Nav';
 
 const TABS = [
   { name: 'index', title: 'Home', icon: 'home', on: 'home' },
@@ -70,9 +69,8 @@ function AuraTabBar({ state, navigation }: { state: { index: number; routes: { k
 }
 
 export default function TabsLayout() {
-  const wide = useWide();
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => (wide ? null : <AuraTabBar {...(p as unknown as Parameters<typeof AuraTabBar>[0])} />)}>
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <AuraTabBar {...(p as unknown as Parameters<typeof AuraTabBar>[0])} />}>
       {TABS.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}
@@ -81,11 +79,11 @@ export default function TabsLayout() {
 }
 
 const st = StyleSheet.create({
-  wrap: { backgroundColor: '#FFFFFF', alignItems: 'stretch', borderTopWidth: 1, borderTopColor: colors.hairline },
-  dock: { width: '100%', maxWidth: MAX_W, alignSelf: 'center' },
+  wrap: { backgroundColor: '#FFFFFF', alignItems: 'stretch', borderTopWidth: BW, borderTopColor: GENZ ? EDGE : colors.hairline },
+  dock: { width: '100%', maxWidth: 640, alignSelf: 'center' },
   bar: { height: 60, flexDirection: 'row' },
   pill: { position: 'absolute', left: 0, top: 6, width: PILL_W, height: 32, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center' },
-  knot: { position: 'absolute', top: -3, width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFD84D', borderWidth: 1, borderColor: '#FFFFFF' },
+  knot: { position: 'absolute', top: -3, width: 6, height: 6, borderRadius: 3, backgroundColor: pal.sun, borderWidth: 1, borderColor: '#FFFFFF' },
   item: { flex: 1, alignItems: 'center', paddingTop: 10, gap: 6 },
   iconBox: { height: 24, justifyContent: 'center', alignItems: 'center' },
   label: { fontSize: 10.5, letterSpacing: 0.3, color: colors.onSurfaceVariant, fontFamily: fonts.bodyMedium },

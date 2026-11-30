@@ -1,31 +1,28 @@
 /**
  * Home — Gen-Z playful: pastel colour blocks, sticker cards with ink outlines + offset shadows,
  * chunky lowercase type, a scrolling vibe ticker and little wiggles/floats.
- * Responsive: phone = one column with its own header; laptop = wide two-column hero (top navbar + site footer come from the layout).
+ * Responsive: phone = one column with its own header; laptop = wide two-column hero (site footer comes from the layout).
  * Garment drawings come from the sketch engine, so the page looks finished before real photos are added.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { router } from 'expo-router';
-import { fonts } from '@/theme';
+import { BW, EDGE, fonts, GENZ, pal, sticker } from '@/theme';
 import { Row, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { FadeInUp, Float, Marquee, PressScale, Wiggle } from '@/components/anim';
 import { Photo } from '@/components/Photo';
 import { ProductCard } from '@/components/shop';
-import { useWide } from '@/components/Nav';
+import { ThemeSwitch, useWide } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
 import { rupee } from '@/config/pricing';
 import { SketchArt } from '@/sketch/SketchArt';
 import { templateSpec } from '@/sketch/garment';
 import { GarmentSpec, TemplateId } from '@/sketch/types';
 
-/* playful palette (home only) */
+/* playful palette comes from the theme: pastel stickers in Gen-Z, soft couture tones in Classic */
 const INK = '#24131F';
-const P = { lilac: '#E6D6FF', butter: '#FFF0A3', mint: '#C6F1DC', peach: '#FFD5C2', bubble: '#FFC9DF', sky: '#CFE6FF', hot: '#FF4F9A', sun: '#FFD84D', grape: '#6C3BD1' };
-const sticker = (x = 4, c = INK): ViewStyle =>
-  Platform.select({ web: { boxShadow: `${x}px ${x}px 0 ${c}` } as ViewStyle, default: { shadowColor: c, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: x, height: x }, elevation: 4 } }) as ViewStyle;
-
+const P = pal;
 const art = (t: TemplateId, patch: Partial<GarmentSpec> = {}) => ({ garment: { ...templateSpec(t), ...patch }, showGarment: true, layers: [] });
 const shop = (cat?: string) => () => router.push(cat ? { pathname: '/(tabs)/shop', params: { cat } } : '/(tabs)/shop');
 
@@ -60,6 +57,7 @@ function PhoneHeader() {
           <Text style={st.word}>aura</Text>
         </Row>
         <Row gap={8}>
+          <ThemeSwitch />
           <Pressable onPress={() => router.push('/notifications')} style={[st.hBtn, sticker(2)]} accessibilityLabel="Notifications"><Icon name="notifications_none" size={20} color={INK} /></Pressable>
           <Pressable onPress={() => router.push('/cart')} style={[st.hBtn, sticker(2), { backgroundColor: P.sun }]} accessibilityLabel="Cart">
             <Icon name="shopping_bag" size={20} color={INK} />
@@ -181,7 +179,7 @@ export default function Home() {
   ];
 
   return (
-    <Screen header={wide ? undefined : <PhoneHeader />} pad={false} bg="#FFF9F2" maxW={wide ? 1240 : 560}>
+    <Screen header={<PhoneHeader />} pad={false} bg="#FFF9F2" maxW={wide ? 1240 : 560}>
       <View style={{ paddingHorizontal: pad }}>
         <FadeInUp><Hero wide={wide} from={rupee(prices.quick.price)} /></FadeInUp>
       </View>
@@ -344,37 +342,37 @@ export default function Home() {
 
 const st = StyleSheet.create({
   ph: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: '#FFF9F2' },
-  mono: { width: 36, height: 36, borderRadius: 11, backgroundColor: P.grape, borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
+  mono: { width: 36, height: 36, borderRadius: 11, backgroundColor: P.grape, borderWidth: BW, borderColor: EDGE, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
   monoT: { fontFamily: fonts.display, fontSize: 19, color: P.sun },
   word: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -1.4, color: INK },
-  hBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: '#fff', borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center' },
-  cnt: { position: 'absolute', top: -7, right: -7, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: P.hot, borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  hBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: '#fff', borderWidth: BW, borderColor: EDGE, alignItems: 'center', justifyContent: 'center' },
+  cnt: { position: 'absolute', top: -7, right: -7, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: P.hot, borderWidth: BW, borderColor: EDGE, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   cntT: { color: '#fff', fontSize: 9.5, fontFamily: fonts.bodyBold },
-  search: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 999, borderWidth: 2, borderColor: INK, paddingLeft: 16, paddingRight: 5, height: 50 },
+  search: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 999, borderWidth: BW, borderColor: EDGE, paddingLeft: 16, paddingRight: 5, height: 50 },
   searchT: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14, color: '#7A6672' },
   cam: { width: 38, height: 38, borderRadius: 19, backgroundColor: P.hot, alignItems: 'center', justifyContent: 'center' },
 
   hero: { paddingTop: 8, paddingBottom: 6 },
   heroWide: { flexDirection: 'row', alignItems: 'center', gap: 40, paddingTop: 36, paddingBottom: 20, minHeight: 470 },
-  hi: { alignSelf: 'flex-start', backgroundColor: P.butter, borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, transform: [{ rotate: '-2deg' }] },
+  hi: { alignSelf: 'flex-start', backgroundColor: P.butter, borderWidth: BW, borderColor: EDGE, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, transform: [{ rotate: '-2deg' }] },
   hiT: { fontFamily: fonts.bodyBold, fontSize: 13, color: INK },
   h1: { fontFamily: fonts.display, fontSize: 48, lineHeight: 50, letterSpacing: -2, color: INK, marginTop: 14 },
   h1Wide: { fontSize: 82, lineHeight: 82, letterSpacing: -3.5 },
   h1Pop: { color: P.hot },
   lead: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 22, color: '#5A4752', marginTop: 12 },
-  cta: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, height: 52, borderRadius: 999, borderWidth: 2, borderColor: INK },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, height: 52, borderRadius: 999, borderWidth: BW, borderColor: EDGE },
   ctaT: { fontFamily: fonts.display, fontSize: 16, color: INK, letterSpacing: -0.3 },
 
   collage: { height: 300, marginTop: 22 },
   collageWide: { flex: 1, height: 430, marginTop: 0 },
-  card: { position: 'absolute', borderWidth: 2, borderColor: INK, borderRadius: 26, padding: 8 },
+  card: { position: 'absolute', borderWidth: BW, borderColor: EDGE, borderRadius: 26, padding: 8 },
   c1: { width: '44%', height: '78%', left: '4%', top: '6%', transform: [{ rotate: '-7deg' }] },
   c2: { width: '40%', height: '70%', left: '32%', top: '22%', transform: [{ rotate: '4deg' }] },
   c3: { width: '36%', height: '58%', right: '2%', top: '0%', transform: [{ rotate: '9deg' }] },
-  badge: { position: 'absolute', left: 0, bottom: 4, backgroundColor: P.sun, borderWidth: 2, borderColor: INK, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center' },
+  badge: { position: 'absolute', left: 0, bottom: 4, backgroundColor: P.sun, borderWidth: BW, borderColor: EDGE, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center' },
   badgeSmall: { fontFamily: fonts.bodyBold, fontSize: 11, color: INK },
   badgeBig: { fontFamily: fonts.display, fontSize: 28, color: INK, letterSpacing: -1, lineHeight: 30 },
-  star: { position: 'absolute', right: '6%', bottom: '6%', width: 46, height: 46, borderRadius: 23, backgroundColor: P.bubble, borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center' },
+  star: { position: 'absolute', right: '6%', bottom: '6%', width: 46, height: 46, borderRadius: 23, backgroundColor: P.bubble, borderWidth: BW, borderColor: EDGE, alignItems: 'center', justifyContent: 'center' },
 
   ticker: { marginTop: 18, backgroundColor: INK, paddingVertical: 12, overflow: 'hidden', transform: [{ rotate: '-1.5deg' }], marginHorizontal: -10 },
   tick: { fontFamily: fonts.display, fontSize: 17, color: '#fff', letterSpacing: -0.3 },
@@ -384,45 +382,45 @@ const st = StyleSheet.create({
   h2: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -1.2, color: INK, marginTop: 2 },
   h3: { fontFamily: fonts.display, fontSize: 18, color: INK },
   body: { fontFamily: fonts.bodyMedium, fontSize: 13.5, lineHeight: 19, color: '#5A4752', marginTop: 2 },
-  more: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999, backgroundColor: '#fff', borderWidth: 2, borderColor: INK },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999, backgroundColor: '#fff', borderWidth: BW, borderColor: EDGE },
   moreT: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: INK },
 
   vibes: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
-  vibe: { borderWidth: 2, borderColor: INK, borderRadius: 22, alignItems: 'center', paddingTop: 8, paddingBottom: 10 },
+  vibe: { borderWidth: BW, borderColor: EDGE, borderRadius: 22, alignItems: 'center', paddingTop: 8, paddingBottom: 10 },
   vibeT: { fontFamily: fonts.display, fontSize: 13.5, color: INK, letterSpacing: -0.3, marginTop: 2 },
 
-  tryBox: { backgroundColor: P.lilac, borderWidth: 2, borderColor: INK, borderRadius: 28, padding: 18 },
-  price: { backgroundColor: P.sun, borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  tryBox: { backgroundColor: P.lilac, borderWidth: BW, borderColor: EDGE, borderRadius: 28, padding: 18 },
+  price: { backgroundColor: P.sun, borderWidth: BW, borderColor: EDGE, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
   priceT: { fontFamily: fonts.display, fontSize: 15, color: INK },
   modes: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, marginHorizontal: -5 },
-  mode: { borderWidth: 2, borderColor: INK, borderRadius: 20, padding: 12, gap: 2 },
-  modeIc: { width: 40, height: 40, borderRadius: 14, backgroundColor: '#fff', borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  mode: { borderWidth: BW, borderColor: EDGE, borderRadius: 20, padding: 12, gap: 2 },
+  modeIc: { width: 40, height: 40, borderRadius: 14, backgroundColor: '#fff', borderWidth: BW, borderColor: EDGE, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   modeT: { fontFamily: fonts.display, fontSize: 15, color: INK, letterSpacing: -0.3 },
   modeS: { fontFamily: fonts.bodySemi, fontSize: 12, color: '#5A4752' },
 
-  clock: { backgroundColor: INK, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 2, borderColor: INK },
+  clock: { backgroundColor: INK, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, borderWidth: BW, borderColor: EDGE },
   clockT: { fontFamily: fonts.display, fontSize: 14, color: P.sun },
-  drop: { width: 168, backgroundColor: '#fff', borderWidth: 2, borderColor: INK, borderRadius: 22, padding: 8, marginVertical: 4 },
+  drop: { width: 168, backgroundColor: '#fff', borderWidth: BW, borderColor: EDGE, borderRadius: 22, padding: 8, marginVertical: 4 },
   dropImg: { width: '100%', height: 190, borderRadius: 16 },
-  off: { position: 'absolute', top: 8, left: 8, backgroundColor: P.hot, borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  off: { position: 'absolute', top: 8, left: 8, backgroundColor: P.hot, borderWidth: BW, borderColor: EDGE, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   offT: { fontFamily: fonts.display, fontSize: 12, color: '#fff' },
   dropT: { fontFamily: fonts.bodyBold, fontSize: 13.5, color: INK, marginTop: 8 },
   dropP: { fontFamily: fonts.display, fontSize: 16, color: INK },
   mrp: { fontFamily: fonts.bodyMedium, fontSize: 12, color: '#9A8892', textDecorationLine: 'line-through' },
 
-  studio: { backgroundColor: P.grape, borderWidth: 2, borderColor: INK, borderRadius: 30, padding: 22, overflow: 'hidden' },
-  chip: { borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  studio: { backgroundColor: P.grape, borderWidth: BW, borderColor: EDGE, borderRadius: 30, padding: 22, overflow: 'hidden' },
+  chip: { borderWidth: BW, borderColor: EDGE, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   chipT: { fontFamily: fonts.bodyBold, fontSize: 12, color: INK },
-  mini: { width: 96, height: 128, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 20, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)', padding: 6 },
+  mini: { width: 96, height: 128, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 20, borderWidth: BW, borderColor: 'rgba(255,255,255,0.5)', padding: 6 },
 
-  bq: { width: 132, borderWidth: 2, borderColor: INK, borderRadius: 22, padding: 12, alignItems: 'center', gap: 6, marginVertical: 4 },
-  bqLogo: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#fff', borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center' },
+  bq: { width: 132, borderWidth: BW, borderColor: EDGE, borderRadius: 22, padding: 12, alignItems: 'center', gap: 6, marginVertical: 4 },
+  bqLogo: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#fff', borderWidth: BW, borderColor: EDGE, alignItems: 'center', justifyContent: 'center' },
   bqI: { fontFamily: fonts.display, fontSize: 21, color: INK },
   bqT: { fontFamily: fonts.bodyBold, fontSize: 13, color: INK, textAlign: 'center' },
   bqV: { fontFamily: fonts.bodySemi, fontSize: 11, color: INK },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
-  pfoot: { marginTop: 36, backgroundColor: INK, borderRadius: 28, padding: 20, borderWidth: 2, borderColor: INK },
+  pfoot: { marginTop: 36, backgroundColor: INK, borderRadius: 28, padding: 20, borderWidth: BW, borderColor: EDGE },
   pfootBrand: { fontFamily: fonts.display, fontSize: 34, color: P.sun, letterSpacing: -1.5 },
   pfootLink: { backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   pfootLinkT: { fontFamily: fonts.bodySemi, fontSize: 12.5, color: '#fff' },

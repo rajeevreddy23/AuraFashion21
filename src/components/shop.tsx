@@ -6,6 +6,7 @@ import { rupee } from '@/config/pricing';
 import { Product } from '@/data/mock';
 import { useApp } from '@/store/useApp';
 import { Icon } from './Icon';
+import { ThemeSwitch } from './Nav';
 import { Photo } from './Photo';
 import { Button, IconBtn, Num, Row, T, Tag } from './ui';
 
@@ -18,6 +19,7 @@ export function TopBar({ title, onSearch }: { title: string; onSearch?: () => vo
         <T style={{ fontFamily: fonts.serif, fontSize: 22, lineHeight: 24, color: colors.goldLight, marginTop: -2 }}>A</T>
       </View>
       <T v="headlineSmSerif" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, marginLeft: 10, fontSize: 28, lineHeight: 32 }}>{title}</T>
+      <ThemeSwitch compact />
       <IconBtn name="search" onPress={onSearch ?? (() => router.push('/(tabs)/shop'))} />
       <IconBtn name="notifications_none" onPress={() => router.push('/notifications')} badge={2} />
       <IconBtn name="shopping_bag" onPress={() => router.push('/cart')} badge={cart || undefined} />
