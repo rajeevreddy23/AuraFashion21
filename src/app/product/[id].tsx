@@ -5,6 +5,7 @@ import { colors, radius, shadow } from '@/theme';
 import { BackHeader, Button, Divider, IconBtn, Notice, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
+import { artFor } from '@/components/DressArt';
 import { useApp, useProduct } from '@/store/useApp';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { customiseProduct } from '@/studio/fromProduct';
@@ -75,7 +76,7 @@ export default function ProductDetail() {
       }
     >
       <View>
-        <Photo src={variant.image} label={`${p.title} — ${variant.name}`} style={{ width: '100%', aspectRatio: 4 / 5 }}>
+        <Photo src={variant.image} label={`${p.title} — ${variant.name}`} art={artFor(p, variant.color)} style={{ width: '100%', aspectRatio: 4 / 5 }}>
           <View style={st.aiTag}>
             <Icon name="auto_awesome" size={14} color={colors.primary} />
             <T v="labelMd" color={colors.primary}>AI Try-On Ready</T>
@@ -120,7 +121,7 @@ export default function ProductDetail() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {p.variants.map((v, i) => (
             <Pressable key={v.id} onPress={() => { setVi(i); setImg(0); }} style={[st.variant, vi === i && { borderColor: colors.primary, borderWidth: 2 }]}>
-              <Photo src={v.image} label="" rounded={radius.base} style={{ width: 64, height: 80 }}>
+              <Photo src={v.image} label="" art={artFor(p, v.color)} rounded={radius.base} style={{ width: 64, height: 80 }}>
                 <View style={[st.vDot, { backgroundColor: v.color }]} />
                 {v.stock <= 0 ? <View style={st.vSold}><T v="labelSm" color="#fff">Sold out</T></View> : null}
               </Photo>

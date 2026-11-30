@@ -5,6 +5,8 @@ import { IMAGES } from '@/data/images';
 import { colors, fonts } from '@/theme';
 import { Icon } from './Icon';
 import { T } from './ui';
+import { SketchArt } from '@/sketch/SketchArt';
+import { SketchView } from '@/sketch/types';
 
 /** Warm placeholder palettes so empty images still look like the Stitch design. */
 const PALETTES: [string, string][] = [
@@ -34,7 +36,10 @@ export function Photo({
   rounded = 0,
   children,
   contentFit = 'cover',
+  art,
 }: {
+  /** draw this garment when there is no photo yet */
+  art?: SketchView;
   src?: string;
   style?: StyleProp<ViewStyle>;
   label?: string;
@@ -54,6 +59,13 @@ export function Photo({
       {source ? (
         <Image source={source} style={StyleSheet.absoluteFill as StyleProp<ImageStyle>} resizeMode={contentFit} />
       ) : (
+        art ? (
+          <LinearGradient colors={pal} style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', paddingVertical: '4%' }]}>
+            <View style={{ width: '82%', height: '100%' }}>
+              <SketchArt view={art} uid={`ph-${hash((src || label || 'x') + JSON.stringify(art.garment).length)}`} showGuide={false} background="transparent" />
+            </View>
+          </LinearGradient>
+        ) : (
         <LinearGradient colors={pal} style={[StyleSheet.absoluteFill, styles.ph]}>
           <Icon name={icon} size={28} color="rgba(95,87,77,0.45)" />
           {label ? (
@@ -62,6 +74,7 @@ export function Photo({
             </T>
           ) : null}
         </LinearGradient>
+        )
       )}
       {children}
     </View>

@@ -7,6 +7,7 @@ import { Product } from '@/data/mock';
 import { useApp } from '@/store/useApp';
 import { Icon } from './Icon';
 import { Photo } from './Photo';
+import { artFor } from './DressArt';
 import { Button, IconBtn, Num, Row, T, Tag } from './ui';
 
 /** "Home" style top app bar: logo · title · search · bell · bag · avatar */
@@ -54,7 +55,7 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
   const off = p.mrp ? Math.round((1 - p.price / p.mrp) * 100) : 0;
   return (
     <Pressable onPress={() => router.push(`/product/${p.id}`)} style={[st.card, width ? { width } : { flex: 1 }]}>
-      <Photo src={p.image} label={p.title} style={{ aspectRatio: 3 / 4, width: '100%' }}>
+      <Photo src={p.image} label={p.title} art={artFor(p)} style={{ aspectRatio: 3 / 4, width: '100%' }}>
         <IconBtn name={wish ? 'favorite' : 'favorite_border'} color={wish ? colors.maroon : colors.onSurface} bg="rgba(255,255,255,0.85)" size={18} onPress={() => toggle(p.id)} style={st.heart} />
         {off ? <Tag label={`${off}% OFF`} color="#fff" bg={colors.maroon} style={{ position: 'absolute', left: 8, top: 8 }} /> : null}
       </Photo>

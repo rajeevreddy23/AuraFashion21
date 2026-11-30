@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { TRYON_PRICES, TryOnMode, TryOnPrice, Plan, PLANS, MAX_WALLET_BALANCE } from '@/config/pricing';
 import { Design, newDesign, Body } from '@/studio/model';
-import { PRODUCTS, Product } from '@/data/mock';
+import { PRODUCTS, Product, StyleLine } from '@/data/mock';
 import type { MotifPlacement } from '@/studio/motifs';
 import { setAuthToken, auth } from '@/services/api';
 
@@ -97,6 +97,9 @@ interface AppState {
   patchTryOn: (s: Partial<TryOnSession>) => void;
 
   // shop
+  /** which collection the shopper is browsing: traditional or modern */
+  styleMode: StyleLine;
+  setStyleMode: (m: StyleLine) => void;
   products: Product[];
   wishlist: string[];
   toggleWish: (id: string) => void;
@@ -240,6 +243,8 @@ export const useApp = create<AppState>((set, get) => ({
   startTryOn: (s) => set({ tryOn: { consent: { self: false, terms: false }, ...s } }),
   patchTryOn: (s) => set((st) => ({ tryOn: { ...st.tryOn, ...s } })),
 
+  styleMode: 'traditional',
+  setStyleMode: (m) => set({ styleMode: m }),
   products: PRODUCTS,
   wishlist: [],
   toggleWish: (id) => set((s) => ({ wishlist: s.wishlist.includes(id) ? s.wishlist.filter((x) => x !== id) : [...s.wishlist, id] })),
