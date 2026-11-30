@@ -44,29 +44,6 @@ export const BOUTIQUE_LINKS: Link[] = [
 
 const go = (href: string) => router.navigate(href as never);
 
-/* ------------------------------------------------------------------ Traditional ⇄ Modern collection switch */
-export function StyleSwitch({ dark = false, compact = false }: { dark?: boolean; compact?: boolean }) {
-  const mode = useApp((s) => s.styleMode);
-  const set = useApp((s) => s.setStyleMode);
-  const opts = [
-    { k: 'traditional' as const, label: 'Traditional', icon: 'local_florist', on: colors.primary },
-    { k: 'modern' as const, label: 'Modern', icon: 'bolt', on: '#FF2E93' },
-  ];
-  return (
-    <View style={[st.sw, dark && st.swDark, compact && { padding: 3 }]} accessibilityRole="radiogroup" accessibilityLabel="Collection">
-      {opts.map((o) => {
-        const active = mode === o.k;
-        return (
-          <Pressable key={o.k} onPress={() => set(o.k)} style={[st.swItem, compact && { paddingHorizontal: 11, paddingVertical: 7 }, active && { backgroundColor: o.on }]} accessibilityRole="radio" accessibilityState={{ checked: active }} accessibilityLabel={`${o.label} collection`}>
-            <Icon name={o.icon} size={compact ? 15 : 17} color={active ? '#fff' : dark ? 'rgba(255,255,255,0.75)' : colors.onSurfaceVariant} />
-            <Text style={[st.swT, compact && { fontSize: 12.5 }, { color: active ? '#fff' : dark ? 'rgba(255,255,255,0.75)' : colors.onSurfaceVariant }]}>{o.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 /* ------------------------------------------------------------------ top navbar (laptop) */
 export function TopNav({ area }: { area: Exclude<NavArea, 'none'> }) {
   const path = usePathname();
@@ -98,7 +75,6 @@ export function TopNav({ area }: { area: Exclude<NavArea, 'none'> }) {
         <View style={st.right}>
           {area === 'shopper' ? (
             <>
-              <StyleSwitch compact />
               <Pressable onPress={() => go('/notifications')} style={st.round} accessibilityLabel="Notifications"><Icon name="notifications_none" size={20} /></Pressable>
               <Pressable onPress={() => go('/cart')} style={st.round} accessibilityLabel="Cart">
                 <Icon name="shopping_bag" size={20} />
@@ -201,10 +177,6 @@ const st = StyleSheet.create({
   badgeT: { color: '#fff', fontSize: 9.5, fontFamily: fonts.bodyBold },
   switch: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1.5, borderColor: colors.onSurface },
   switchT: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.onSurface },
-  sw: { flexDirection: 'row', backgroundColor: colors.surfaceContainer, borderRadius: 999, padding: 4, gap: 2, alignSelf: 'flex-start' },
-  swDark: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  swItem: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
-  swT: { fontFamily: fonts.bodyBold, fontSize: 13.5 },
   btabs: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: 6 },
   btab: { flex: 1, alignItems: 'center', gap: 3 },
   btabIcon: { width: 48, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
