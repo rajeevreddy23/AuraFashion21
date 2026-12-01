@@ -116,7 +116,7 @@ export default function Payment() {
         <Row gap={12}>
           <View style={st.coin}><Icon name="toll" size={26} color={colors.secondary} /></View>
           <View style={{ flex: 1 }}>
-            <Row gap={6}><T v="titleLg">AURA Wallet</T><Tag label={enough ? 'Active' : 'Low balance'} color={enough ? colors.primary : colors.maroon} bg={enough ? colors.primarySoft : colors.maroonSoft} /></Row>
+            <Row gap={6}><T v="titleLg">Dressmate Wallet</T><Tag label={enough ? 'Active' : 'Low balance'} color={enough ? colors.primary : colors.maroon} bg={enough ? colors.primarySoft : colors.maroonSoft} /></Row>
             <Num v="bodyMd" color={colors.onSurfaceVariant}>Balance: {rupee(wallet, { decimals: true })} ({Math.floor(wallet / prices.normal.price)} normal try-ons)</Num>
           </View>
           <Radio on={method === 'wallet'} />

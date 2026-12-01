@@ -30,7 +30,7 @@ export function PayChoice({ price, value, onChange, note }: { price: number; val
       </Row>
       {note ? <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 2 }}>{note}</T> : null}
       <View style={{ gap: 8, marginTop: 12 }}>
-        {opt('wallet', 'AURA wallet', low ? `Balance ${rupee(wallet)} — top up first` : `Balance ${rupee(wallet)} • refunded if it fails`, 'account_balance_wallet', low)}
+        {opt('wallet', 'Dressmate wallet', low ? `Balance ${rupee(wallet)} — top up first` : `Balance ${rupee(wallet)} • refunded if it fails`, 'account_balance_wallet', low)}
         {opt('razorpay', 'Pay once (UPI / card)', 'Only this item. No subscription.', 'credit_card')}
       </View>
     </View>

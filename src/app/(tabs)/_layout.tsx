@@ -16,7 +16,7 @@ const TABS = [
 const ND = Platform.OS !== 'web';
 const PILL_W = 58;
 
-/** AURA phone tab bar: a solid bar pinned to the bottom (never covers the page), with a pill that glides to the active tab. */
+/** Dressmate phone tab bar: a solid bar pinned to the bottom (never covers the page), with a pill that glides to the active tab. */
 function AuraTabBar({ state, navigation }: { state: { index: number; routes: { key: string; name: string }[] }; navigation?: { navigate: (n: string) => void } }) {
   const insets = useSafeAreaInsets();
   const wish = useApp((s) => s.wishlist.length);

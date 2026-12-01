@@ -115,7 +115,7 @@ export default function Dispute() {
           </Pressable>
         ))}
       </View>
-      <Notice style={{ marginTop: 14 }} icon="forum" title="AURA Concierge" text={`An independent tailor reviews your proof and the boutique's reply within ${COMMERCE.disputeResponseHours} hours. Money stays locked until resolved.`} />
+      <Notice style={{ marginTop: 14 }} icon="forum" title="Dressmate Concierge" text={`An independent tailor reviews your proof and the boutique's reply within ${COMMERCE.disputeResponseHours} hours. Money stays locked until resolved.`} />
     </Screen>
   );
 }

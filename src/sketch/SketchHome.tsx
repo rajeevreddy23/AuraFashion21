@@ -1,14 +1,16 @@
 /** Design tab — 2D section: garment templates and the user's saved (private) sketches. */
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { colors, radius } from '@/theme';
-import { Row, SectionHeader, T, Tag, toast } from '@/components/ui';
+import { colors, GENZ, radius } from '@/theme';
+import { Chip, Row, SectionHeader, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { templateSpec, TEMPLATES } from './garment';
 import { SketchArt } from './SketchArt';
 import { useLibrary } from './store';
 import { TemplateId } from './types';
+import { DESIGN_GROUPS, designsFor, DesignGroup } from './designLibrary';
+import { GarmentArt } from './DesignTile';
 
 const ago = (t: number) => {
   const h = (Date.now() - t) / 3600e3;
@@ -17,11 +19,41 @@ const ago = (t: number) => {
   return `${Math.round(h / 24)}d ago`;
 };
 
+/** 130+ ready-made designs: tap one to open it in the studio and restyle every part. */
+export function DesignLibrary({ open = 'edit' }: { open?: 'edit' | 'draw' }) {
+  const [group, setGroup] = useState<DesignGroup | 'All'>('All');
+  const [all, setAll] = useState(false);
+  const list = useMemo(() => designsFor(GENZ).filter((d) => group === 'All' || d.group === group), [group]);
+  const shown = all ? list : list.slice(0, 14);
+  return (
+    <>
+      <SectionHeader title="Design library" sub={`${list.length} ready-made designs — tap one, then change any part`} action={all ? 'Show less' : 'See all'} onAction={() => setAll(!all)} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+        {(['All', ...DESIGN_GROUPS] as const).map((g) => <Chip key={g} label={g} active={group === g} onPress={() => setGroup(g)} />)}
+      </ScrollView>
+      <View style={st.libGrid}>
+        {shown.map((d) => (
+          <Pressable key={d.id} style={st.libCard} onPress={() => router.push({ pathname: '/studio/sketch', params: { preset: d.id, draw: open === 'draw' ? '1' : undefined, t: Date.now() } })} testID={`design-${d.id}`}>
+            <View style={st.libArt}><GarmentArt template={d.template} spec={d.spec} uid={`lib-${d.id}`} /></View>
+            <T v="labelMd" numberOfLines={2} style={{ marginTop: 6 }}>{d.name}</T>
+            <T v="labelSm" color={colors.onSurfaceVariant}>{d.group}</T>
+          </Pressable>
+        ))}
+      </View>
+      {!all && list.length > shown.length ? (
+        <Pressable onPress={() => setAll(true)} style={st.more}><T v="labelLg" color={colors.primary}>Show all {list.length} designs</T></Pressable>
+      ) : null}
+    </>
+  );
+}
+
 export function SketchHome() {
   const sketches = useLibrary((s) => s.sketches);
   const remove = useLibrary((s) => s.remove);
   return (
     <>
+      <DesignLibrary />
+
       <SectionHeader title="Start from a template" sub="Or pick Custom to draw from scratch" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {(Object.keys(TEMPLATES) as TemplateId[]).map((t) => (
@@ -67,6 +99,10 @@ export function SketchHome() {
 }
 
 const st = StyleSheet.create({
+  libGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  libCard: { width: '31%', flexGrow: 1, minWidth: 96, maxWidth: 190 },
+  libArt: { aspectRatio: 3 / 4, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surfaceLowest, borderWidth: 1, borderColor: colors.hairline },
+  more: { alignItems: 'center', paddingVertical: 12 },
   tpl: { width: 112 },
   tplArt: { height: 150, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surfaceLowest, borderWidth: 1, borderColor: colors.hairline },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },

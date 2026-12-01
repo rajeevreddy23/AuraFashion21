@@ -141,7 +141,7 @@ export default function EscrowTracker() {
           </Row>
         );
       })}
-      <Notice style={{ marginTop: 6 }} tone="gold" icon="gavel" title="AURA Mediation" text={`If anything doesn't match the agreed spec, money stays locked while an independent tailor reviews within ${COMMERCE.disputeResponseHours} hours.`} />
+      <Notice style={{ marginTop: 6 }} tone="gold" icon="gavel" title="Dressmate Mediation" text={`If anything doesn't match the agreed spec, money stays locked while an independent tailor reviews within ${COMMERCE.disputeResponseHours} hours.`} />
     </Screen>
   );
 }

@@ -86,6 +86,9 @@ export interface SketchView {
   garment: GarmentSpec;
   showGarment: boolean;
   layers: Layer[];
+  /** model shown behind the garment: shaded female / male figure (default female) */
+  figure?: 'female' | 'male' | 'none';
+  skin?: string;
 }
 
 export interface SketchDoc {

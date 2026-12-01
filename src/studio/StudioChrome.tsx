@@ -42,13 +42,13 @@ export function PlanBanner({ need, feature }: { need: Need; feature: string }) {
   );
 }
 
-/** AuraStudio app-bar used by Fabric lab / Avatar rig */
+/** Dressmate Studio app-bar used by Fabric lab / Avatar rig */
 export function StudioTopBar() {
   return (
     <Row style={st.top}>
       <View style={st.logo}><Icon name="view_in_ar" size={20} color="#fff" /></View>
       <View style={{ flex: 1 }}>
-        <T v="titleLg">AuraStudio</T>
+        <T v="titleLg">Dressmate Studio</T>
         <T v="labelSm" color={colors.secondary}>BRIDAL 3D ENGINE</T>
       </View>
       <IconBtn name="notifications_none" onPress={() => router.push('/notifications')} />

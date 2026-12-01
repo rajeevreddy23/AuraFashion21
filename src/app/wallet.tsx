@@ -33,12 +33,12 @@ export default function Wallet() {
     <Screen header={<BackHeader title="Wallet & Plans" />}>
       <LinearGradient colors={[colors.primary, colors.primary]} style={[st.balance, shadow]}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <T v="labelMd" color="rgba(255,255,255,0.8)">AURA WALLET BALANCE</T>
+          <T v="labelMd" color="rgba(255,255,255,0.8)">DRESSMATE WALLET BALANCE</T>
           <Icon name="toll" size={22} color={colors.secondaryContainer} />
         </Row>
         <Num style={{ fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 40, color: '#fff', marginTop: 6 }}>{rupee(wallet, { decimals: true })}</Num>
         <T v="bodySm" color="rgba(255,255,255,0.8)">
-          = {Math.floor(wallet / prices.normal.price)} normal or {Math.floor(wallet / prices.dual.price)} dual try-ons • usable only inside AURA, not withdrawable
+          = {Math.floor(wallet / prices.normal.price)} normal or {Math.floor(wallet / prices.dual.price)} dual try-ons • usable only inside Dressmate, not withdrawable
         </T>
       </LinearGradient>
 

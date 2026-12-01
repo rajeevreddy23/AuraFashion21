@@ -90,7 +90,7 @@ export default function Result() {
       <Row style={st.tools}>
         {[
           { i: 'download', l: 'Download HD', f: download },
-          { i: 'ios_share', l: 'Share Look', f: () => Share.share({ message: `My AURA Fashion try-on: ${g.title}` }).catch(() => toast('Share unavailable')) },
+          { i: 'ios_share', l: 'Share Look', f: () => Share.share({ message: `My Dressmate try-on: ${g.title}` }).catch(() => toast('Share unavailable')) },
           { i: 'cached', l: 'Try Another', f: () => { start({ mode: t.mode, productId: t.productId, designId: t.designId }); router.replace('/(tabs)/shop'); } },
           { i: 'splitscreen', l: 'Compare', f: () => setShowOriginal((x) => !x) },
         ].map((x) => (

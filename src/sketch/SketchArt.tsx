@@ -2,7 +2,8 @@
 import React from 'react';
 import Svg, { Defs, Ellipse, G, Mask, Path, Rect } from 'react-native-svg';
 import { motifPath, MotifShape } from '@/studio/motifs';
-import { buildGarment, CROQUIS } from './garment';
+import { buildGarment } from './garment';
+import { Figure } from './Figure';
 import { FabricOverlay, FillDefs, fabricOpacity } from './Fills';
 import { ART_H, ART_W, GarmentSpec, PartKey, Shape, SketchView } from './types';
 
@@ -33,6 +34,7 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
   children?: React.ReactNode; svgRef?: React.Ref<any>; highlight?: PartKey | null;
 }) {
   const g = view.garment;
+  const male = view.figure === 'male';
   const parts = view.showGarment ? buildGarment(g, uid.endsWith('back') ? 'back' : 'front') : [];
   const styled = (Object.keys(g.looks ?? {}) as PartKey[]).filter((k) => g.looks?.[k] && Object.values(g.looks[k]!).some(Boolean));
   return (
@@ -48,7 +50,8 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
         ))}
       </Defs>
       <Rect x={0} y={0} width={ART_W} height={ART_H} fill={background} />
-      {showGuide && <Path d={CROQUIS.join(' ')} stroke="#B9B3A8" strokeWidth={1.2} strokeDasharray="4 5" fill="none" />}
+      {showGuide && view.figure !== 'none' && <Figure kind={view.figure ?? 'female'} skin={view.skin} back={uid.endsWith('back')} uid={uid} />}
+      <G transform={male ? `translate(${ART_W / 2} 0) scale(1.1 1) translate(${-ART_W / 2} 0)` : undefined}>
       {parts.map((p) => {
         const own = !!p.part && styled.includes(p.part);
         const lg = own ? lookOf(g, p.part) : g;
@@ -65,6 +68,7 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
           </G>
         );
       })}
+      </G>
       {view.layers.filter((l) => l.visible).map((l) => (
         <G key={l.id} opacity={l.opacity} mask={l.erase.length ? `url(#${uid}-m-${l.id})` : undefined}>
           {l.shapes.map((s) => <ShapeNode key={s.id} s={s} />)}

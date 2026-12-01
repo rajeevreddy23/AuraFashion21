@@ -135,7 +135,7 @@ export default function Progress() {
         })}
       </View>
 
-      <Notice tone="gold" icon="lightbulb" title="Aura Styling Tip" text="Download your HD try-on, share it with your tailor, or request custom stitching with your saved measurements." style={{ marginTop: 14 }} />
+      <Notice tone="gold" icon="lightbulb" title="Dressmate Styling Tip" text="Download your HD try-on, share it with your tailor, or request custom stitching with your saved measurements." style={{ marginTop: 14 }} />
       <Notice icon="verified_user" text="Auto-refund protected: if generation takes longer than 60s, the amount goes back to your wallet." style={{ marginTop: 10 }} />
       <Button title="Cancel Generation" icon="close" kind="ghost" style={{ marginTop: 10 }} onPress={cancel} />
     </Screen>

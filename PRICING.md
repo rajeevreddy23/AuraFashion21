@@ -1,4 +1,4 @@
-# AURA Fashion: pricing and unit economics
+# Dressmate: pricing and unit economics
 
 All prices include GST (they are what the user pays). The rule is that **every sale must make a profit
 even in the worst case**. The admin screen enforces this and refuses to save a price that loses money.
@@ -53,7 +53,7 @@ Router rules that keep this true:
 - One retry at most. After that the job fails and the wallet hold is refunded.
 - The user pays only for success: money is **held** from the wallet, **charged** when the image is made, and **refunded** on failure, cancel, or a 60 s timeout.
 
-## Wallet (closed-loop; usable only inside AURA, not withdrawable)
+## Wallet (closed-loop; usable only inside Dressmate, not withdrawable)
 
 | Pay | Bonus | Credit |
 |---|---|---|
@@ -76,7 +76,7 @@ The minimum top-up is ₹50. A single try-on can still be paid directly by UPI o
 
 | Rule | Value |
 |---|---|
-| Ready-to-wear commission | **15% + GST** (paid by the boutique; AURA pays gateway and transfer fees from it) |
+| Ready-to-wear commission | **15% + GST** (paid by the boutique; Dressmate pays gateway and transfer fees from it) |
 | Custom stitching commission | **12% + GST** |
 | Minimum order / minimum custom quote | ₹499 / ₹999 |
 | Shipping | ₹79 below ₹1,499, free above |

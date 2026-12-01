@@ -71,7 +71,7 @@ export const TRYON_PRICES: Record<TryOnMode, TryOnPrice> = {
 };
 
 /**
- * Wallet: closed-loop credit usable only inside AURA (not withdrawable / transferable).
+ * Wallet: closed-loop credit usable only inside Dressmate (not withdrawable / transferable).
  * Bonus never exceeds 15% — the pricing model already absorbs a 15% bonus.
  */
 export const WALLET_PACKS = [
@@ -142,7 +142,7 @@ export const RETENTION = { inputPhotoDeletedAfterJob: true, resultKeptHours: 24 
 export const rupee = (n: number, opts: { decimals?: boolean } = {}) =>
   '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: opts.decimals ? 2 : 0, maximumFractionDigits: opts.decimals ? 2 : 0 });
 
-/** Rupees AURA keeps from ₹1 charged (after GST, gateway, risk buffer and worst-case wallet bonus). */
+/** Rupees Dressmate keeps from ₹1 charged (after GST, gateway, risk buffer and worst-case wallet bonus). */
 export const keepFactor = (maxBonusPct = 15, gatewayPct = COSTS.gatewayPct) =>
   (1 - maxBonusPct / 100) * (1 / (1 + COSTS.gstPct / 100) - gatewayPct / 100 - COSTS.riskBufferPct / 100);
 

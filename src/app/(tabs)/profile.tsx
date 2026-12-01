@@ -58,7 +58,7 @@ export default function Profile() {
         <Pressable onPress={() => router.push('/wallet')} style={st.wallet}>
           <View style={st.coin}><Icon name="toll" size={22} color={colors.secondary} /></View>
           <View style={{ flex: 1 }}>
-            <T v="titleSm">AURA Wallet</T>
+            <T v="titleSm">Dressmate Wallet</T>
             <Num v="bodySm" color={colors.onSurfaceVariant}>Balance {rupee(wallet)}</Num>
           </View>
           <Button title="Add Money" small kind="primary" onPress={() => router.push('/wallet')} />

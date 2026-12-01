@@ -1,6 +1,6 @@
 /**
  * "Try Any Dress" — a dress from outside the app:
- *   • shared into AURA from Instagram / Myntra / Ajio / gallery (Share → AURA Fashion), or
+ *   • shared into Dressmate from Instagram / Myntra / Ajio / gallery (Share → Dressmate), or
  *   • a pasted shopping link, or
  *   • a screenshot / photo from the gallery.
  * The dress is checked for free (quality, colours, detail level) BEFORE the user pays, then goes through the
@@ -159,7 +159,7 @@ export default function ShareDress() {
           <View style={{ flex: 1 }}>
             <T v="titleSm">Share from another app</T>
             <T v="bodySm" color={colors.onSurfaceVariant}>
-              In Instagram, Myntra, Ajio, Meesho or Photos tap Share → AURA Fashion. The dress opens here.
+              In Instagram, Myntra, Ajio, Meesho or Photos tap Share → Dressmate. The dress opens here.
               {Platform.OS === 'web' ? ' (Phone app only.)' : ''}
             </T>
           </View>

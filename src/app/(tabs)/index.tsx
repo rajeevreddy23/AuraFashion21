@@ -15,6 +15,7 @@ import { Photo } from '@/components/Photo';
 import { ProductCard } from '@/components/shop';
 import { ThemeSwitch, useWide } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
+import { inMode } from '@/data/mock';
 import { rupee } from '@/config/pricing';
 import { SketchArt } from '@/sketch/SketchArt';
 import { templateSpec } from '@/sketch/garment';
@@ -26,16 +27,28 @@ const P = pal;
 const art = (t: TemplateId, patch: Partial<GarmentSpec> = {}) => ({ garment: { ...templateSpec(t), ...patch }, showGarment: true, layers: [] });
 const shop = (cat?: string) => () => router.push(cat ? { pathname: '/(tabs)/shop', params: { cat } } : '/(tabs)/shop');
 
-const VIBES: { label: string; t: TemplateId; bg: string; colour: string; go: () => void }[] = [
+const VIBES_GENZ: { label: string; t: TemplateId; bg: string; colour: string; go: () => void }[] = [
   { label: 'lehenga', t: 'lehenga', bg: P.bubble, colour: '#C0466F', go: shop('Lehenga') },
-  { label: 'co-ords', t: 'coord', bg: P.butter, colour: '#6C3BD1', go: shop() },
+  { label: 'co-ords', t: 'coord', bg: P.butter, colour: '#6C3BD1', go: shop('Co-ords') },
   { label: 'sarees', t: 'saree', bg: P.mint, colour: '#4B1D52', go: shop('Sarees') },
-  { label: 'pant sets', t: 'coord_pants', bg: P.peach, colour: '#FF4F9A', go: shop() },
-  { label: 'gowns', t: 'gown', bg: P.lilac, colour: '#4B1D52', go: shop() },
+  { label: 'pant sets', t: 'coord_pants', bg: P.peach, colour: '#FF4F9A', go: shop('Pant Sets') },
+  { label: 'gowns', t: 'gown', bg: P.lilac, colour: '#4B1D52', go: shop('Gowns') },
   { label: 'kurtis', t: 'kurti', bg: P.sky, colour: '#1F6B4A', go: shop('Kurtis') },
-  { label: 'jumpsuits', t: 'jumpsuit', bg: P.butter, colour: '#2E8B57', go: shop() },
-  { label: 'bodycon', t: 'bodycon', bg: P.bubble, colour: '#24131F', go: shop() },
+  { label: 'jumpsuits', t: 'jumpsuit', bg: P.butter, colour: '#2E8B57', go: shop('Jumpsuits') },
+  { label: 'bodycon', t: 'bodycon', bg: P.bubble, colour: '#24131F', go: shop('Bodycon') },
 ];
+/** Classic look: the regular traditional collection. */
+const VIBES_CLASSIC: typeof VIBES_GENZ = [
+  { label: 'lehenga', t: 'lehenga', bg: P.bubble, colour: '#9E1B32', go: shop('Lehenga') },
+  { label: 'sarees', t: 'saree', bg: P.mint, colour: '#0B5D3F', go: shop('Sarees') },
+  { label: 'anarkali', t: 'anarkali', bg: P.lilac, colour: '#4B1D52', go: shop('Anarkali') },
+  { label: 'kurtis', t: 'kurti', bg: P.sky, colour: '#1F6B4A', go: shop('Kurtis') },
+  { label: 'salwar suits', t: 'salwar', bg: P.peach, colour: '#0F5E6B', go: shop('Salwar') },
+  { label: 'gowns', t: 'gown', bg: P.butter, colour: '#1F2F5C', go: shop('Gowns') },
+  { label: 'blouses', t: 'crop_top', bg: P.bubble, colour: '#C9A24D', go: shop('Blouses') },
+  { label: 'bridal', t: 'lehenga', bg: P.lilac, colour: '#7A2E3A', go: shop('Lehenga') },
+];
+const VIBES = GENZ ? VIBES_GENZ : VIBES_CLASSIC;
 const TICKER = ['lehenga szn', 'co-ord sets', 'try before you buy', 'sketch your own', 'boutique-made', 'crop tops', 'sarees with attitude', 'from ₹6 try-ons'];
 
 function useCountdown() {
@@ -53,8 +66,8 @@ function PhoneHeader() {
     <View style={st.ph}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={8}>
-          <View style={[st.mono, sticker(2)]}><Text style={st.monoT}>A</Text></View>
-          <Text style={st.word}>aura</Text>
+          <View style={[st.mono, sticker(2)]}><Text style={st.monoT}>D</Text></View>
+          <Text style={st.word}>dressmate</Text>
         </Row>
         <Row gap={8}>
           <ThemeSwitch />
@@ -161,7 +174,8 @@ function Title({ k, title, more }: { k: string; title: string; more?: () => void
 export default function Home() {
   const wide = useWide();
   const { width } = useWindowDimensions();
-  const products = useApp((s) => s.products);
+  const allProducts = useApp((s) => s.products);
+  const products = useMemo(() => allProducts.filter((p) => inMode(p, GENZ)), [allProducts]);
   const prices = useApp((s) => s.prices);
   const user = useApp((s) => s.user);
   const [hh, mm, ss] = useCountdown();
@@ -189,14 +203,14 @@ export default function Home() {
       <View style={{ paddingHorizontal: pad }}>
         {/* shop by vibe */}
         <FadeInUp delay={120} style={st.sec}>
-          <Title k="SHOP BY VIBE" title="what's your mood?" more={() => router.push('/(tabs)/shop')} />
+          <Title k={GENZ ? 'SHOP BY VIBE' : 'SHOP BY CATEGORY'} title={GENZ ? "what's your mood?" : 'our collection'} more={() => router.push('/(tabs)/shop')} />
           <View style={st.vibes}>
             {VIBES.map((c, k) => (
               <View key={c.label} style={{ width: `${100 / vibeCols}%`, padding: 5 }}>
                 <PressScale onPress={c.go}>
                   <View style={[st.vibe, sticker(3), { backgroundColor: c.bg }]}>
                     <View style={{ width: '78%', aspectRatio: 0.78 }}>
-                      <SketchArt view={art(c.t, { colour: c.colour, colour2: c.t === 'coord' || c.t === 'jumpsuit' ? c.colour : '#FFD84D' })} uid={`v-${k}`} showGuide={false} background="transparent" />
+                      <SketchArt view={art(c.t, { colour: c.colour, colour2: c.t === 'coord' || c.t === 'jumpsuit' ? c.colour : GENZ ? '#FFD84D' : '#C9A24D' })} uid={`v-${k}`} showGuide={false} background="transparent" />
                     </View>
                     <Text style={st.vibeT} numberOfLines={1}>{c.label}</Text>
                   </View>
@@ -322,8 +336,8 @@ export default function Home() {
         {/* phone footer (laptop gets the full site footer from the layout) */}
         {wide ? null : (
           <View style={[st.pfoot, sticker(4)]}>
-            <Text style={st.pfootBrand}>aura</Text>
-            <Text style={[st.body, { color: 'rgba(255,255,255,0.8)' }]}>build your aura with fashion ✦</Text>
+            <Text style={st.pfootBrand}>dressmate</Text>
+            <Text style={[st.body, { color: 'rgba(255,255,255,0.8)' }]}>your fashion mate ✦</Text>
             <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 14 }}>
               {[['orders', '/orders'], ['wallet', '/wallet'], ['get it stitched', '/custom/request'], ['account', '/(tabs)/profile']].map(([l, h]) => (
                 <Pressable key={l} onPress={() => router.push(h as never)} style={st.pfootLink}><Text style={st.pfootLinkT}>{l}</Text></Pressable>

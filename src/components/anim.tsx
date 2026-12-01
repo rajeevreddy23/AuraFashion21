@@ -56,7 +56,7 @@ export function Float({ children, style, distance = 6, duration = 1800 }: { chil
   return <Animated.View style={[style, { transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -distance] }) }] }]}>{children}</Animated.View>;
 }
 
-/** Soft glowing orb that drifts slowly — the "silk light" behind AURA heroes. */
+/** Soft glowing orb that drifts slowly — the "silk light" behind Dressmate heroes. */
 export function Glow({ size = 180, color = 'rgba(235,203,158,0.28)', style, duration = 5200, dx = 18, dy = 12 }: { size?: number; color?: string; style?: StyleProp<ViewStyle>; duration?: number; dx?: number; dy?: number }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {

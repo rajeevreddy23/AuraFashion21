@@ -13,8 +13,13 @@ const newView = (t: TemplateId, view: 'front' | 'back'): SketchView => ({
   garment: templateSpec(t, view), showGarment: t !== 'custom', layers: [newLayer('Details')],
 });
 
-export function newSketch(t: TemplateId, name?: string): SketchDoc {
-  return { id: rid(), name: name || 'Untitled design', views: { front: newView(t, 'front'), back: newView(t, 'back') }, renders: [], updatedAt: Date.now() };
+export function newSketch(t: TemplateId, name?: string, opts: { figure?: 'female' | 'male' | 'none'; patch?: Partial<GarmentSpec> } = {}): SketchDoc {
+  const doc: SketchDoc = { id: rid(), name: name || 'Untitled design', views: { front: newView(t, 'front'), back: newView(t, 'back') }, renders: [], updatedAt: Date.now() };
+  for (const k of ['front', 'back'] as const) {
+    if (opts.figure) doc.views[k].figure = opts.figure;
+    if (opts.patch) doc.views[k].garment = { ...doc.views[k].garment, ...opts.patch, template: t };
+  }
+  return doc;
 }
 
 /** Storage that never crashes the app if the device store is unavailable (falls back to memory). */

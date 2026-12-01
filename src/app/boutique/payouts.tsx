@@ -80,7 +80,7 @@ export default function Payouts() {
       <Card style={{ marginTop: 12 }}>
         <Row gap={8}><Icon name="info" color={colors.primary} /><T v="titleSm">How fees work</T></Row>
         <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>
-          AURA keeps {COMMERCE.readyToWearCommissionPct}% on ready-to-wear sales and {COMMERCE.customCommissionPct}% on custom stitching (each + GST, shown on your monthly invoice). Payment-gateway and transfer charges are paid by AURA from this fee.
+          Dressmate keeps {COMMERCE.readyToWearCommissionPct}% on ready-to-wear sales and {COMMERCE.customCommissionPct}% on custom stitching (each + GST, shown on your monthly invoice). Payment-gateway and transfer charges are paid by Dressmate from this fee.
         </T>
       </Card>
       <Button title="Back to dashboard" kind="ghost" style={{ marginTop: 12 }} onPress={() => router.replace('/boutique')} />

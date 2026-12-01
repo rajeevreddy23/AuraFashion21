@@ -141,7 +141,7 @@ export default function Cart() {
               </Row>
             </Card>
           ))}
-          <Notice icon="verified_user" title="Secure payment" text="Payments are processed by Razorpay. Your card or UPI details never touch AURA servers. Custom-stitching orders are held in escrow until you approve each step." />
+          <Notice icon="verified_user" title="Secure payment" text="Payments are processed by Razorpay. Your card or UPI details never touch Dressmate servers. Custom-stitching orders are held in escrow until you approve each step." />
         </View>
       )}
     </Screen>

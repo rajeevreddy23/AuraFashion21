@@ -35,7 +35,6 @@ export interface Garment3DProps {
   background?: string;
 }
 
-const SKIN = '#C99A7B';
 
 /* ---------------------------------------------------------------- helpers */
 function lathe(profile: [number, number][], segs = 48) {
@@ -44,61 +43,219 @@ function lathe(profile: [number, number][], segs = 48) {
 const cm = (v: number) => v / 100;
 
 /* ---------------------------------------------------------------- avatar */
+const DEFAULT_SKIN_3D = '#E5B58E';
+
+/** Leg radius profile [radius, y] from ankle (bottom) to hip (top). Shared by the avatar and the trousers. */
+function legProfile(k: number, hipR: number, male: boolean, ease = 0, hem?: 'wide' | 'tight' | 'flare'): [number, number][] {
+  const th = Math.min(hipR * 0.58, 0.1 * k) * (male ? 1.02 : 1);
+  const pts: [number, number, number][] = [
+    // y(k), skin radius(k units), trouser radius multiplier at that height by hem style
+    [0.06, 0.03, 0], [0.12, 0.033, 0], [0.2, 0.046, 0], [0.3, 0.054, 0], [0.42, 0.05, 0], [0.5, 0.058, 0], [0.62, 0.08, 0], [0.74, 0.096, 0], [0.82, 0.1, 0],
+  ];
+  return pts.map(([y, r]) => {
+    const rr = r * k * (th / (0.1 * k));
+    let add = ease;
+    if (hem === 'wide') add += Math.max(0, 0.5 - y) * 0.2 * k; // palazzo flare
+    if (hem === 'flare') add += Math.max(0, 0.4 - y) * 0.12 * k;
+    if (hem === 'tight') add = y < 0.3 ? ease * 0.3 : add;
+    return [rr + add, y * k] as [number, number];
+  });
+}
+
 function Avatar({ d, wire }: { d: Design; wire: boolean }) {
   const b = d.body;
+  const male = d.sex === 'm';
+  const skin = d.skin ?? DEFAULT_SKIN_3D;
   const H = cm(b.height);
   const k = H / 1.65;
-  const bustR = cm(b.bust) / (2 * Math.PI) * 1.05;
+  const bustR = (cm(b.bust) / (2 * Math.PI)) * (male ? 1.0 : 1.05);
   const waistR = cm(b.waist) / (2 * Math.PI);
   const hipR = cm(b.hip) / (2 * Math.PI);
   const waistY = 1.02 * k;
+  const sh = cm(b.shoulder) / 2;
   const torso = useMemo(
     () =>
-      lathe([
-        [0.001, waistY - 0.22 * k],
-        [hipR * 0.92, waistY - 0.2 * k],
-        [hipR, waistY - 0.12 * k],
-        [waistR * 1.04, waistY - 0.02 * k],
-        [waistR, waistY + 0.04 * k],
-        [bustR * 0.9, waistY + 0.16 * k],
-        [bustR, waistY + 0.24 * k],
-        [bustR * 0.95, waistY + 0.3 * k],
-        [cm(b.shoulder) / 2 * 0.72, waistY + 0.38 * k],
-        [0.055, waistY + 0.43 * k],
-        [0.05, waistY + 0.5 * k],
-        [0.001, waistY + 0.5 * k],
-      ]),
-    [bustR, waistR, hipR, waistY, k, b.shoulder]
+      lathe(
+        [
+          [0.001, waistY - 0.22 * k],
+          [hipR * 0.92, waistY - 0.2 * k],
+          [hipR, waistY - 0.12 * k],
+          [waistR * 1.04, waistY - 0.02 * k],
+          [waistR, waistY + 0.04 * k],
+          [bustR * (male ? 0.98 : 0.9), waistY + 0.16 * k],
+          [bustR, waistY + 0.24 * k],
+          [bustR * (male ? 1.02 : 0.95), waistY + 0.3 * k],
+          [sh * 0.72, waistY + 0.38 * k],
+          [0.06, waistY + 0.42 * k],
+          [0.052, waistY + 0.5 * k],
+          [0.001, waistY + 0.5 * k],
+        ],
+        56
+      ),
+    [bustR, waistR, hipR, waistY, k, sh, male]
   );
-  const mat = <meshStandardMaterial color={SKIN} roughness={0.65} wireframe={wire} />;
-  const sh = cm(b.shoulder) / 2;
-  const armL = cm(b.armLength) * 1.45;
+  const legGeo = useMemo(() => lathe(legProfile(k, hipR, male), 28), [k, hipR, male]);
+  const skinMat = (
+    <meshPhysicalMaterial color={skin} roughness={0.58} sheen={0.55} sheenRoughness={0.55} sheenColor="#ffd8c2" clearcoat={0.08} wireframe={wire} />
+  );
+  const hair = male ? '#1d1511' : '#25160f';
+  const upperL = cm(b.armLength) * 0.8;
+  const foreL = cm(b.armLength) * 0.72;
+  const r0 = (cm(b.bicep) / (2 * Math.PI)) * 0.98; // shoulder radius
+  const r1 = r0 * 0.82; // elbow
+  const r2 = r0 * 0.62; // wrist
+  const headY = waistY + 0.6 * k;
+  const hs = 0.105 * k;
+  const legX = hipR * 0.46;
   return (
     <group>
-      <mesh geometry={torso} castShadow>{mat}</mesh>
-      <mesh position={[0, waistY + 0.6 * k, 0]} castShadow>
-        <sphereGeometry args={[0.105 * k, 32, 24]} />
-        {mat}
-      </mesh>
-      {/* hair bun */}
-      <mesh position={[0, waistY + 0.64 * k, -0.07 * k]}>
-        <sphereGeometry args={[0.1 * k, 24, 16]} />
-        <meshStandardMaterial color="#2A1A14" roughness={0.8} wireframe={wire} />
-      </mesh>
+      <mesh geometry={torso} castShadow scale={male ? [1.06, 1, 0.9] : [1, 1, 0.94]}>{skinMat}</mesh>
+      {/* legs */}
       {[-1, 1].map((sgn) => (
-        <group key={sgn} position={[sgn * sh * 0.95, waistY + 0.36 * k, 0]} rotation={[0, 0, sgn * 0.16]}>
-          <mesh position={[0, -armL / 2, 0]} castShadow>
-            <capsuleGeometry args={[cm(b.bicep) / (2 * Math.PI) * 0.95, armL, 8, 16]} />
-            {mat}
+        <mesh key={'l' + sgn} geometry={legGeo} position={[sgn * legX, 0, 0.005]} castShadow>{skinMat}</mesh>
+      ))}
+      {/* neck */}
+      <mesh position={[0, waistY + 0.5 * k + 0.02, 0.005]} castShadow>
+        <cylinderGeometry args={[0.046 * k * (male ? 1.18 : 1), 0.054 * k * (male ? 1.18 : 1), 0.1 * k, 20]} />
+        {skinMat}
+      </mesh>
+      {/* head */}
+      <group position={[0, headY + 0.02 * k, 0.008]}>
+        <mesh castShadow scale={[0.86 * (male ? 1.05 : 1), 1.12, 0.98]}>
+          <sphereGeometry args={[hs, 36, 28]} />
+          {skinMat}
+        </mesh>
+        {/* jaw */}
+        <mesh position={[0, -0.05 * k, 0.012 * k]} scale={[male ? 0.82 : 0.72, 0.78, 0.86]}>
+          <sphereGeometry args={[hs, 28, 20]} />
+          {skinMat}
+        </mesh>
+        {/* ears */}
+        {[-1, 1].map((sgn) => (
+          <mesh key={'e' + sgn} position={[sgn * hs * 0.86, -0.004, -0.005]} scale={[0.35, 0.75, 0.5]}>
+            <sphereGeometry args={[hs * 0.28, 12, 10]} />
+            {skinMat}
           </mesh>
+        ))}
+        {/* eyes + brows */}
+        {[-1, 1].map((sgn) => (
+          <group key={'ey' + sgn}>
+            <mesh position={[sgn * hs * 0.34, 0.01 * k, hs * 0.9]} scale={[1.3, 0.8, 0.6]}>
+              <sphereGeometry args={[hs * 0.12, 14, 10]} />
+              <meshStandardMaterial color="#fbf7f2" roughness={0.3} />
+            </mesh>
+            <mesh position={[sgn * hs * 0.34, 0.01 * k, hs * 0.96]}>
+              <sphereGeometry args={[hs * 0.065, 12, 10]} />
+              <meshStandardMaterial color="#2a1a12" roughness={0.2} />
+            </mesh>
+            <mesh position={[sgn * hs * 0.34, 0.032 * k, hs * 0.92]} rotation={[0, 0, sgn * -0.12]} scale={[1, 0.22, 0.35]}>
+              <sphereGeometry args={[hs * (male ? 0.22 : 0.19), 10, 8]} />
+              <meshStandardMaterial color={hair} roughness={0.9} />
+            </mesh>
+          </group>
+        ))}
+        {/* nose + lips */}
+        <mesh position={[0, -0.014 * k, hs * 1.0]} scale={[0.6, 1.1, 0.9]}>
+          <sphereGeometry args={[hs * 0.13, 12, 10]} />
+          {skinMat}
+        </mesh>
+        <mesh position={[0, -0.056 * k, hs * 0.9]} scale={[1.5, 0.45, 0.55]}>
+          <sphereGeometry args={[hs * 0.13, 14, 10]} />
+          <meshStandardMaterial color={male ? '#a8665a' : '#b5485a'} roughness={0.45} />
+        </mesh>
+        {/* hair */}
+        <mesh position={[0, hs * (male ? 0.1 : 0.12), -hs * 0.08]} scale={[0.93 * (male ? 1.05 : 1), male ? 1.05 : 1.12, 1.0]}>
+          <sphereGeometry args={[hs * 1.07, 32, 24, 0, Math.PI * 2, 0, male ? Math.PI * 0.46 : Math.PI * 0.58]} />
+          <meshStandardMaterial color={hair} roughness={0.55} side={THREE.DoubleSide} wireframe={wire} />
+        </mesh>
+        {!male && (
+          <>
+            <mesh position={[0, -hs * 1.15, -hs * 0.55]} scale={[0.95, 1.7, 0.45]}>
+              <sphereGeometry args={[hs * 0.95, 24, 20]} />
+              <meshStandardMaterial color={hair} roughness={0.55} wireframe={wire} />
+            </mesh>
+            <mesh position={[0, hs * 0.55, -hs * 0.95]}>
+              <sphereGeometry args={[hs * 0.38, 18, 14]} />
+              <meshStandardMaterial color={hair} roughness={0.55} wireframe={wire} />
+            </mesh>
+          </>
+        )}
+      </group>
+      {/* arms: upper + forearm + hand, slightly bent */}
+      {[-1, 1].map((sgn) => (
+        <group key={sgn} position={[sgn * sh * 0.95, waistY + 0.36 * k, 0]} rotation={[0, 0, sgn * 0.14]}>
+          <mesh position={[0, -upperL / 2, 0]} castShadow>
+            <cylinderGeometry args={[r0, r1, upperL, 20]} />
+            {skinMat}
+          </mesh>
+          <mesh position={[0, -upperL, 0]}>
+            <sphereGeometry args={[r1, 16, 12]} />
+            {skinMat}
+          </mesh>
+          <group position={[0, -upperL, 0]} rotation={[-0.16, 0, sgn * -0.05]}>
+            <mesh position={[0, -foreL / 2, 0]} castShadow>
+              <cylinderGeometry args={[r1, r2, foreL, 18]} />
+              {skinMat}
+            </mesh>
+            <mesh position={[0, -foreL - 0.045 * k, 0]} scale={[0.55, 1, 0.3]} castShadow>
+              <sphereGeometry args={[0.052 * k, 16, 12]} />
+              {skinMat}
+            </mesh>
+            <mesh position={[sgn * -0.026 * k, -foreL - 0.02 * k, 0.012 * k]} scale={[0.3, 0.8, 0.3]} rotation={[0, 0, sgn * 0.3]}>
+              <sphereGeometry args={[0.03 * k, 10, 8]} />
+              {skinMat}
+            </mesh>
+          </group>
         </group>
       ))}
-      {/* feet */}
+      {/* feet / shoes */}
       {[-1, 1].map((sgn) => (
-        <mesh key={'f' + sgn} position={[sgn * 0.07, 0.03 + cm(b.heel) * 0.3, 0.05]}>
-          <boxGeometry args={[0.07, 0.05, 0.2]} />
-          <meshStandardMaterial color="#6B1E2A" roughness={0.5} />
+        <mesh key={'f' + sgn} position={[sgn * legX, 0.03 + cm(b.heel) * 0.3, 0.05]} scale={[1, 0.8, 1]} castShadow>
+          <capsuleGeometry args={[0.032 * k, 0.12 * k, 6, 12]} />
+          <meshStandardMaterial color={male ? '#2b2b30' : '#6B1E2A'} roughness={0.45} />
         </mesh>
+      ))}
+    </group>
+  );
+}
+
+/* ---------------------------------------------------------------- trousers */
+function Pants({ d, wire }: { d: Design; wire: boolean }) {
+  const b = d.body;
+  const male = d.sex === 'm';
+  const k = cm(b.height) / 1.65;
+  const hipR = cm(b.hip) / (2 * Math.PI);
+  const waistR = cm(b.waist) / (2 * Math.PI);
+  const waistY = 1.02 * k;
+  const style = d.pants ?? 'straight';
+  const color = d.pantsColor ?? d.fabrics.skirt.color;
+  const f = d.fabrics.skirt;
+  const legX = hipR * 0.46;
+  const leg = useMemo(() => {
+    const hem = style === 'palazzo' ? 'wide' : style === 'churidar' ? 'tight' : style === 'salwar' ? 'tight' : 'flare';
+    const ease = style === 'palazzo' ? 0.022 * k : style === 'salwar' ? 0.04 * k : style === 'churidar' ? 0.004 * k : 0.012 * k;
+    const prof = legProfile(k, hipR, male, ease, hem);
+    if (style === 'salwar') for (let i = 3; i < prof.length; i++) prof[i][0] += 0.03 * k * (i / prof.length);
+    return lathe(prof, 32);
+  }, [style, k, hipR, male]);
+  const hips = useMemo(
+    () =>
+      lathe([
+        [0.001, waistY - 0.2 * k],
+        [hipR * 1.0 + 0.008, waistY - 0.19 * k],
+        [hipR * 1.03 + 0.008, waistY - 0.12 * k],
+        [waistR + 0.012, waistY - 0.0 * k],
+        [waistR + 0.012, waistY + 0.03 * k],
+        [0.001, waistY + 0.03 * k],
+      ], 48),
+    [hipR, waistR, waistY, k]
+  );
+  const mat = <meshStandardMaterial color={color} roughness={f.roughness + 0.1} metalness={0} side={THREE.DoubleSide} wireframe={wire} />;
+  return (
+    <group>
+      <mesh geometry={hips} castShadow>{mat}</mesh>
+      {[-1, 1].map((sgn) => (
+        <mesh key={sgn} geometry={leg} position={[sgn * legX, 0, 0.005]} castShadow>{mat}</mesh>
       ))}
     </group>
   );
@@ -446,6 +603,7 @@ function Stage(props: Garment3DProps) {
     <group ref={group}>
       {showAvatar && <Avatar d={d} wire={wireframe} />}
       {showGarment && !hide('blouse') && <Blouse d={d} heat={heatmap ?? null} wire={wireframe} />}
+      {showGarment && d.pants && d.pants !== 'none' && !hide('skirt') && <Pants d={d} wire={wireframe} />}
       {showGarment && d.type !== 'blouse' && !hide('skirt') && <Skirt d={d} motion={motion} timeRef={timeRef} heat={heatmap ?? null} wire={wireframe} />}
       {showGarment && !hide('dupatta') && !heatmap && (
         <Dupatta key={restartKey} d={d} motion={playing ? motion : 'drape'} wind={playing ? wind : 0} timeRef={timeRef} wire={wireframe} restartKey={restartKey} />
@@ -458,6 +616,8 @@ export default function Garment3D(props: Garment3DProps) {
   return (
     <Canvas
       shadows
+      dpr={[1, 1.5]}
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
       camera={{ position: [0, 1.0, 3.4], fov: 36 }}
       style={{ flex: 1, backgroundColor: props.background ?? '#EDEBE6' }}
     >
@@ -465,6 +625,7 @@ export default function Garment3D(props: Garment3DProps) {
       <hemisphereLight args={['#fffaf0', '#cfc6b8', 0.7]} />
       <directionalLight position={[2.5, 4, 3]} intensity={1.6} castShadow />
       <directionalLight position={[-3, 2, -2]} intensity={0.5} color="#e8f0ff" />
+      <directionalLight position={[0, 3, -4]} intensity={0.45} color="#ffe9d6" />
       <gridHelper args={[6, 30, '#c9c3b8', '#dcd7ce']} position={[0, 0, 0]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
         <circleGeometry args={[0.9, 48]} />

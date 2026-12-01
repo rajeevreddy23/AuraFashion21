@@ -8,6 +8,9 @@ import { useApp } from '@/store/useApp';
 import { Icon } from './Icon';
 import { ThemeSwitch } from './Nav';
 import { Photo } from './Photo';
+import { IMAGES } from '@/data/images';
+import { productArt } from '@/data/productArt';
+import { GarmentArt } from '@/sketch/DesignTile';
 import { Button, IconBtn, Num, Row, T, Tag } from './ui';
 
 /** "Home" style top app bar: logo · title · search · bell · bag · avatar */
@@ -16,7 +19,7 @@ export function TopBar({ title, onSearch }: { title: string; onSearch?: () => vo
   return (
     <View style={st.top}>
       <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.goldLight }}>
-        <T style={{ fontFamily: fonts.serif, fontSize: 22, lineHeight: 24, color: colors.goldLight, marginTop: -2 }}>A</T>
+        <T style={{ fontFamily: fonts.serif, fontSize: 22, lineHeight: 24, color: colors.goldLight, marginTop: -2 }}>D</T>
       </View>
       <T v="headlineSmSerif" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, marginLeft: 10, fontSize: 28, lineHeight: 32 }}>{title}</T>
       <ThemeSwitch compact />
@@ -49,6 +52,12 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search dresses, 
   );
 }
 
+/** Dress drawn on a model — shown until a real product photo is added. */
+export function ProductArt({ p }: { p: Product }) {
+  const a = React.useMemo(() => productArt(p), [p]);
+  return <GarmentArt template={a.template} spec={a.spec} uid={`pa-${p.id}`} background="transparent" />;
+}
+
 export function ProductCard({ p, width, compact }: { p: Product; width?: number; compact?: boolean }) {
   const wish = useApp((s) => s.wishlist.includes(p.id));
   const toggle = useApp((s) => s.toggleWish);
@@ -56,7 +65,7 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
   const off = p.mrp ? Math.round((1 - p.price / p.mrp) * 100) : 0;
   return (
     <Pressable onPress={() => router.push(`/product/${p.id}`)} style={[st.card, width ? { width } : { flex: 1 }]}>
-      <Photo src={p.image} label={p.title} style={{ aspectRatio: 3 / 4, width: '100%' }}>
+      <Photo src={p.image} label={p.title} style={{ aspectRatio: 3 / 4, width: '100%' }} art={!IMAGES[p.image] && !/^(https?:|file:|data:)/.test(p.image) ? <ProductArt p={p} /> : undefined}>
         <IconBtn name={wish ? 'favorite' : 'favorite_border'} color={wish ? colors.maroon : colors.onSurface} bg="rgba(255,255,255,0.85)" size={18} onPress={() => toggle(p.id)} style={st.heart} />
         {off ? <Tag label={`${off}% OFF`} color="#fff" bg={colors.maroon} style={{ position: 'absolute', left: 8, top: 8 }} /> : null}
       </Photo>

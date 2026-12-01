@@ -9,15 +9,20 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius } from '@/theme';
 import { Icon } from '@/components/Icon';
-import { Chip, Row, Slider, T, toast } from '@/components/ui';
+import { Chip, LabeledSlider, Row, Slider, T, toast } from '@/components/ui';
 import { MOTIF_LIBRARY } from '@/studio/motifs';
 import { MotifIcon } from '@/studio/MotifIcon';
 import { OPTIONS, PALETTE, pretty, TEMPLATES } from '@/sketch/garment';
+import { designById } from '@/sketch/designLibrary';
+import { DEFAULT_SKIN, SKIN_TONES } from '@/sketch/figure';
 import { SketchCanvas } from '@/sketch/SketchCanvas';
 import { downloadPng, exportPng } from '@/sketch/exportImage';
 import { ExportHost } from '@/sketch/ExportHost';
 import { activeLayer, newLayer, newSketch, useEditor, useLibrary } from '@/sketch/store';
 import { saveSketch } from '@/services/designSync';
+import Window3D from '@/studio/Window3D';
+import { MALE_ARCHETYPES, BODY_ARCHETYPES, Body } from '@/studio/model';
+import { defaultBodyFor } from '@/studio/fromSketch';
 import { GarmentSpec, PartKey, PartLook, TemplateId, Tool } from '@/sketch/types';
 
 const TOOLS: { t: Tool; icon: string; label: string }[] = [
@@ -32,10 +37,11 @@ const TOOLS: { t: Tool; icon: string; label: string }[] = [
   { t: 'pan', icon: 'hand-back-right-outline', label: 'Pan' },
 ];
 
-type PanelKey = 'garment' | 'fabric' | 'decor' | 'layers' | 'stroke';
+type PanelKey = 'garment' | 'fabric' | 'decor' | 'layers' | 'stroke' | 'avatar';
+type Mode = '2d' | 'split' | '3d';
 
 export default function SketchStudio() {
-  const { id, template, t: stamp } = useLocalSearchParams<{ id?: string; template?: string; t?: string }>();
+  const { id, template, preset, figure, draw, t: stamp } = useLocalSearchParams<{ id?: string; template?: string; preset?: string; figure?: string; draw?: string; t?: string }>();
   const lib = useLibrary();
   const ed = useEditor();
   const { width } = useWindowDimensions();
@@ -44,17 +50,25 @@ export default function SketchStudio() {
   const narrow = width < 440;
   const [panel, setPanel] = useState<PanelKey>('garment');
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<Mode>(() => (width >= 900 ? 'split' : '2d'));
+  const [avBody, setAvBody] = useState<Partial<Body>>({});
 
   // open existing design or start from a template
   useEffect(() => {
     const existing = id ? lib.sketches.find((s) => s.id === id) : undefined;
     if (existing) ed.open(existing);
-    else if (!ed.doc || template) {
-      const t = (template && template in TEMPLATES ? template : 'lehenga') as TemplateId;
-      ed.open(newSketch(t, `${TEMPLATES[t].label} design`));
+    else if (!ed.doc || template || preset) {
+      const p = designById(preset);
+      const fig = figure === 'male' || figure === 'none' ? figure : 'female';
+      if (p) ed.open(newSketch(p.template, p.name, { figure: fig, patch: p.spec }));
+      else {
+        const t = (template && template in TEMPLATES ? template : 'lehenga') as TemplateId;
+        ed.open(newSketch(t, t === 'custom' ? 'My drawing' : `${TEMPLATES[t].label} design`, { figure: fig }));
+      }
+      if (draw) ed.setTool('pen');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, template, stamp]);
+  }, [id, template, preset, figure, stamp]);
 
   // keyboard shortcuts on web (Ctrl/Cmd+Z, Shift+Z / Y, Delete, Ctrl+D, V/P/B/E)
   useEffect(() => {
@@ -81,6 +95,8 @@ export default function SketchStudio() {
   const v = doc.views[ed.view];
   const g = v.garment;
   const layer = activeLayer(ed);
+  const avSex: 'f' | 'm' = (v.figure ?? 'female') === 'male' ? 'm' : 'f';
+  const avDefaults = { height: 165, bust: 88, waist: 72, hip: 98, shoulder: 38, ...defaultBodyFor(avSex) } as Record<string, number>;
 
   const save = async () => {
     setBusy(true);
@@ -129,6 +145,13 @@ export default function SketchStudio() {
         {(['front', 'back'] as const).map((k) => (
           <Pressable key={k} onPress={() => ed.setView(k)} style={[st.viewSegItem, ed.view === k && st.viewSegOn]}>
             <T v="labelMd" color={ed.view === k ? colors.white : colors.onSurfaceVariant}>{narrow ? (k === 'front' ? 'F' : 'B') : k === 'front' ? 'Front' : 'Back'}</T>
+          </Pressable>
+        ))}
+      </View>
+      <View style={st.viewSeg}>
+        {(wide ? (['2d', 'split', '3d'] as const) : (['2d', '3d'] as const)).map((k) => (
+          <Pressable key={k} onPress={() => setMode(k)} style={[st.viewSegItem, mode === k && st.viewSegOn]} accessibilityLabel={`${k} workspace`}>
+            <T v="labelMd" color={mode === k ? colors.white : colors.onSurfaceVariant}>{k === '2d' ? '2D' : k === '3d' ? '3D' : '2D+3D'}</T>
           </Pressable>
         ))}
       </View>
@@ -234,6 +257,19 @@ export default function SketchStudio() {
   const panels: Record<PanelKey, React.ReactNode> = {
     garment: (
       <>
+        <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Model</T>
+        <Row gap={8} style={{ marginBottom: 8 }}>
+          {([['female', 'Woman'], ['male', 'Man'], ['none', 'No model']] as const).map(([k, label]) => (
+            <Chip key={k} label={label} active={(v.figure ?? 'female') === k} onPress={() => ed.edit((d) => { d.views.front.figure = k; d.views.back.figure = k; })} />
+          ))}
+        </Row>
+        {(v.figure ?? 'female') !== 'none' ? (
+          <View style={[st.swatches, { marginBottom: 14 }]}>
+            {SKIN_TONES.map((c) => (
+              <Pressable key={c} onPress={() => ed.edit((d) => { d.views.front.skin = c; d.views.back.skin = c; })} style={[st.swatch, { backgroundColor: c }, (v.skin ?? DEFAULT_SKIN) === c && st.swatchOn]} accessibilityLabel={`Skin tone ${c}`} />
+            ))}
+          </View>
+        ) : null}
         <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>1 · Dress type</T>
         <View style={st.groupSeg}>
           {([['traditional', 'Traditional'], ['modern', 'Modern'], ['free', 'Free sketch']] as const).map(([k, label]) => (
@@ -404,6 +440,35 @@ export default function SketchStudio() {
         <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>The garment base sits under every layer. The eraser only cuts the active layer.</T>
       </>
     ),
+    avatar: (
+      <>
+        <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginBottom: 10 }}>Avatar used in the 3D window and as the 2D model. Change measurements to see the garment re-fit live.</T>
+        <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Body type</T>
+        <Row gap={8} style={{ marginBottom: 12 }}>
+          {([['female', 'Woman'], ['male', 'Man']] as const).map(([k, label]) => (
+            <Chip key={k} label={label} active={(v.figure ?? 'female') === k} onPress={() => { setAvBody({}); ed.edit((d) => { d.views.front.figure = k; d.views.back.figure = k; }); }} />
+          ))}
+        </Row>
+        <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Skin tone</T>
+        <View style={st.swatches}>
+          {SKIN_TONES.map((c) => (
+            <Pressable key={c} onPress={() => ed.edit((d) => { d.views.front.skin = c; d.views.back.skin = c; })} style={[st.swatch, { backgroundColor: c }, (v.skin ?? DEFAULT_SKIN) === c && st.swatchOn]} accessibilityLabel={`Skin ${c}`} />
+          ))}
+        </View>
+        <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Size presets</T>
+        <View style={st.partGrid}>
+          {(avSex === 'm' ? MALE_ARCHETYPES : BODY_ARCHETYPES).map((a) => (
+            <Chip key={a.id} label={a.label} active={false} onPress={() => setAvBody({ ...defaultBodyFor(avSex), ...a.body })} />
+          ))}
+        </View>
+        <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Measurements (cm)</T>
+        {([['height', 'Height', 140, 195], ['bust', avSex === 'm' ? 'Chest' : 'Bust', 76, 120], ['waist', 'Waist', 58, 110], ['hip', 'Hip', 80, 125], ['shoulder', 'Shoulder', 34, 54]] as const).map(([key, label, min, max]) => {
+          const cur = (avBody[key] ?? (avDefaults[key] as number)) as number;
+          return <LabeledSlider key={key} label={label} value={cur} display={`${Math.round(cur)} cm`} min={min} max={max} step={1} onChange={(n) => setAvBody((b) => ({ ...b, [key]: n }))} />;
+        })}
+        <Pressable onPress={() => setAvBody({})} style={st.linkBtn}><Icon name="restart_alt" size={18} color={colors.primary} /><T v="labelLg" color={colors.primary}>Reset measurements</T></Pressable>
+      </>
+    ),
     stroke: (
       <>
         <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Stroke colour</T>
@@ -423,7 +488,7 @@ export default function SketchStudio() {
 
   const panelTabs = (
     <View style={st.tabs}>
-      {([['garment', 'Parts', 'checkroom'], ['fabric', 'Fabric', 'texture'], ['decor', 'Decor', 'auto_awesome'], ['layers', 'Layers', 'layers'], ['stroke', 'Pen', 'edit']] as const).map(([k, label, icon]) => (
+      {([['garment', 'Parts', 'checkroom'], ['fabric', 'Fabric', 'texture'], ['decor', 'Decor', 'auto_awesome'], ['layers', 'Layers', 'layers'], ['stroke', 'Pen', 'edit'], ['avatar', 'Avatar', 'person']] as const).map(([k, label, icon]) => (
         <Pressable key={k} onPress={() => setPanel(k)} style={[st.tab, panel === k && st.tabOn]} testID={`panel-${k}`}>
           <Icon name={icon} size={18} color={panel === k ? colors.primary : colors.onSurfaceVariant} />
           <T v="labelSm" color={panel === k ? colors.primary : colors.onSurfaceVariant}>{label}</T>
@@ -449,15 +514,22 @@ export default function SketchStudio() {
     <View style={st.root}>
       {topBar}
       <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
-        <View style={{ flex: 1, flexDirection: 'row' }}>
-          {toolbar}
-          <View style={{ flex: 1 }}>
-            <SketchCanvas />
-            <View style={st.status} pointerEvents="none">
-              <T v="labelSm" color={colors.onSurfaceVariant}>{TOOLS.find((x) => x.t === ed.tool)?.label} • {layer ? layer.name : 'No layer'}{layer?.locked ? ' (locked)' : ''} • {Math.round(ed.zoom * 100)}%</T>
+        {mode !== '3d' && (
+          <View style={{ flex: mode === 'split' ? 1.15 : 1, flexDirection: 'row' }}>
+            {toolbar}
+            <View style={{ flex: 1 }}>
+              <SketchCanvas />
+              <View style={st.status} pointerEvents="none">
+                <T v="labelSm" color={colors.onSurfaceVariant}>{TOOLS.find((x) => x.t === ed.tool)?.label} • {layer ? layer.name : 'No layer'}{layer?.locked ? ' (locked)' : ''} • {Math.round(ed.zoom * 100)}%</T>
+              </View>
             </View>
           </View>
-        </View>
+        )}
+        {mode !== '2d' && (
+          <View style={{ flex: 1, borderLeftWidth: wide && mode === 'split' ? 1 : 0, borderLeftColor: colors.ghost }}>
+            <Window3D spec={g} sex={avSex} skin={v.skin ?? DEFAULT_SKIN} body={avBody} name={doc.name} />
+          </View>
+        )}
         {side}
       </View>
       <ExportHost />

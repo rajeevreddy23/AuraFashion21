@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "AURA Fashion",
+    "name": "Dressmate",
     "slug": "aurafashion",
     "scheme": "aurafashion",
     "version": "1.0.0",
@@ -12,8 +12,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.aurastudios.aurafashion",
       "infoPlist": {
-        "NSCameraUsageDescription": "AURA Fashion uses the camera so you can take a photo for virtual try-on.",
-        "NSPhotoLibraryUsageDescription": "AURA Fashion needs your photos to upload a picture for virtual try-on or a dress screenshot."
+        "NSCameraUsageDescription": "Dressmate uses the camera so you can take a photo for virtual try-on.",
+        "NSPhotoLibraryUsageDescription": "Dressmate needs your photos to upload a picture for virtual try-on or a dress screenshot."
       }
     },
     "android": {
@@ -30,7 +30,7 @@
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
       "output": "single",
-      "name": "AURA Fashion",
+      "name": "Dressmate",
       "themeColor": "#4B1D52"
     },
     "plugins": [
@@ -40,8 +40,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "AURA Fashion needs your photos to upload a picture for virtual try-on or a dress screenshot.",
-          "cameraPermission": "AURA Fashion uses the camera so you can take a photo for virtual try-on."
+          "photosPermission": "Dressmate needs your photos to upload a picture for virtual try-on or a dress screenshot.",
+          "cameraPermission": "Dressmate uses the camera so you can take a photo for virtual try-on."
         }
       ],
       "expo-secure-store",

@@ -1,19 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import { colors } from '@/theme';
+import { colors, GENZ } from '@/theme';
+import { inMode, SHOP_CATS } from '@/data/mock';
 import { Button, Chip, Row, Screen, T } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { ProductCard, SearchBar, TopBar } from '@/components/shop';
 import { useApp } from '@/store/useApp';
 
-const CATS = ['All', 'Sarees', 'Lehenga', 'Kurtis', 'Blouses', 'Gowns', 'Anarkali'];
+const CATS = SHOP_CATS[GENZ ? 'genz' : 'classic'];
 const SORTS = ['Popular', 'Price: Low', 'Price: High', 'Rating'] as const;
 
 export default function Shop() {
   const params = useLocalSearchParams<{ cat?: string }>();
-  const products = useApp((s) => s.products);
-  const [cat, setCat] = useState(params.cat ?? 'All');
+  const allProducts = useApp((s) => s.products);
+  const products = useMemo(() => allProducts.filter((p) => inMode(p, GENZ)), [allProducts]);
+  const [cat, setCat] = useState(params.cat && CATS.includes(params.cat) ? params.cat : 'All');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<(typeof SORTS)[number]>('Popular');
   const [showSort, setShowSort] = useState(false);
@@ -43,6 +45,9 @@ export default function Shop() {
           {SORTS.map((s) => <Chip key={s} label={s} active={sort === s} onPress={() => setSort(s)} icon="sort" />)}
         </Row>
       ) : null}
+      <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 10 }}>
+        {GENZ ? 'fresh mix ✦ co-ords, crop tops, bodycon & jumpsuits — plus festive fusion' : 'The regular collection — sarees, lehengas, kurtis, anarkalis & salwar suits'}
+      </T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 14 }}>
         {CATS.map((c) => <Chip key={c} label={c} active={cat === c} onPress={() => setCat(c)} />)}
       </ScrollView>

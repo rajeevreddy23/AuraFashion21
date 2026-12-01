@@ -55,10 +55,10 @@ export function TopNav({ area }: { area: Exclude<NavArea, 'none'> }) {
   return (
     <View style={st.top}>
       <View style={st.topIn}>
-        <Pressable onPress={() => go(area === 'boutique' ? '/boutique' : '/(tabs)')} style={st.brandRow} accessibilityLabel="AURA home">
-          <View style={st.mono}><Text style={st.monoT}>A</Text></View>
+        <Pressable onPress={() => go(area === 'boutique' ? '/boutique' : '/(tabs)')} style={st.brandRow} accessibilityLabel="Dressmate home">
+          <View style={st.mono}><Text style={st.monoT}>D</Text></View>
           <View>
-            <Text style={st.brand}>aura</Text>
+            <Text style={st.brand}>dressmate</Text>
             {area === 'boutique' ? <Text style={st.brandTag}>for boutiques</Text> : null}
           </View>
         </Pressable>
@@ -151,8 +151,8 @@ export function SiteFooter({ area }: { area: Exclude<NavArea, 'none'> }) {
     <View style={st.foot}>
       <View style={st.footIn}>
         <View style={{ flex: 1.3, minWidth: 220 }}>
-          <Text style={st.footBrand}>aura</Text>
-          <Text style={st.footTag}>{area === 'boutique' ? 'Your boutique, online. Bids, orders and escrow payouts in one place.' : 'build your aura with fashion ✦ try it, design it, get it stitched.'}</Text>
+          <Text style={st.footBrand}>dressmate</Text>
+          <Text style={st.footTag}>{area === 'boutique' ? 'Your boutique, online. Bids, orders and escrow payouts in one place.' : 'your fashion mate ✦ try it, design it, get it stitched.'}</Text>
           <View style={st.trust}>
             <Icon name="verified_user" size={16} color={colors.goldLight} />
             <Text style={st.trustT}>{area === 'boutique' ? 'Escrow-protected payouts' : 'Safe escrow payments for custom stitching'}</Text>
@@ -168,7 +168,7 @@ export function SiteFooter({ area }: { area: Exclude<NavArea, 'none'> }) {
         ))}
       </View>
       <View style={st.footBar}>
-        <Text style={st.footSmall}>© {new Date().getFullYear()} AURA Studios · Made in India</Text>
+        <Text style={st.footSmall}>© {new Date().getFullYear()} Dressmate · Made in India</Text>
         <Text style={st.footSmall}>Privacy · Terms · Help</Text>
       </View>
     </View>

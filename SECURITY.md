@@ -1,4 +1,4 @@
-# AURA Fashion: security
+# Dressmate: security
 
 The app is the **untrusted** side. Anyone can modify an APK or call the API directly, so every rule
 about money, roles and ownership MUST be enforced by the backend. The app only adds extra protection on the device.

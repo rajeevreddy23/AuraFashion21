@@ -69,6 +69,10 @@ export interface Design {
   trims: string[];
   motifs: MotifPlacement[]; // small designs (buttis) placed on the garment
   sourceProductId?: string; // when customising a shop dress
+  sex?: 'f' | 'm';
+  skin?: string;
+  pants?: 'straight' | 'palazzo' | 'churidar' | 'salwar' | 'none';
+  pantsColor?: string;
   hidden: string[]; // layer ids hidden in 3D
   locked: string[];
 }
@@ -86,6 +90,14 @@ export const BODY_ARCHETYPES = [
   { id: 'curvy', label: 'Curvy', body: { bust: 100, underbust: 84, waist: 84, hip: 112 } },
   { id: 'athletic', label: 'Athletic', body: { bust: 86, underbust: 76, waist: 74, hip: 92 } },
   { id: 'tall', label: 'Tall Statuesque', body: { height: 178, bust: 90, waist: 74, hip: 100 } },
+];
+
+export const MALE_BODY: Partial<Body> = { height: 175, bust: 98, underbust: 92, waist: 84, hip: 98, shoulder: 46, armLength: 50, bicep: 32, heel: 2 };
+export const MALE_ARCHETYPES = [
+  { id: 'm-regular', label: 'Regular', body: { bust: 98, waist: 84, hip: 98 } },
+  { id: 'm-slim', label: 'Slim', body: { bust: 90, waist: 74, hip: 92, shoulder: 43 } },
+  { id: 'm-athletic', label: 'Athletic', body: { bust: 104, waist: 80, hip: 98, shoulder: 49, bicep: 36 } },
+  { id: 'm-broad', label: 'Broad', body: { bust: 112, waist: 98, hip: 108, shoulder: 50, bicep: 38 } },
 ];
 
 export const FABRIC_PRESETS: Fabric[] = [

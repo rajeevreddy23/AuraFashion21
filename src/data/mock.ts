@@ -3,7 +3,12 @@
  * services/api.ts returns this data when EXPO_PUBLIC_API_URL is not set.
  */
 
-export type Category = 'Sarees' | 'Lehenga' | 'Kurtis' | 'Blouses' | 'Gowns' | 'Anarkali';
+export type Category =
+  | 'Sarees' | 'Lehenga' | 'Kurtis' | 'Blouses' | 'Gowns' | 'Anarkali' | 'Salwar'
+  | 'Co-ords' | 'Pant Sets' | 'Crop Tops' | 'Bodycon' | 'Jumpsuits' | 'Dresses';
+
+/** Which app look a product is shown in: 'genz' = modern mix, 'classic' = regular collection, 'both' = everywhere. */
+export type Collection = 'genz' | 'classic' | 'both';
 
 /** One design option of a boutique dress (colour / embroidery / neckline). Up to 8 per dress. */
 export interface Variant {
@@ -36,6 +41,7 @@ export interface Product {
   description: string;
   variants: Variant[];
   customizable: boolean; // shopper can add small designs and request stitching
+  collection?: Collection; // missing = shown in both looks (e.g. products from the live API)
 }
 
 const v = (id: string, name: string, color: string, extra = 0, note?: string, stock = 5): Variant => ({ id, name, color, image: `${id}`, extra, note, stock });
@@ -51,7 +57,27 @@ export const PRODUCTS: Product[] = ([
   { id: 'p8', title: 'Embroidered Lehenga', boutique: 'Ananya Atelier', boutiqueId: 'b5', price: 4999, category: 'Lehenga', fabric: 'Georgette', color: 'Sage', tags: ['Georgette', 'Mirror Work'], rating: 4.7, reviews: 143, image: 'embroidered-lehenga', sizes: ['S', 'M', 'L', 'XL'], tryOnReady: true, approvalRequired: true, description: 'Sage georgette lehenga with abhla mirror work.' },
   { id: 'p9', title: 'Anarkali Suit', boutique: 'Kavya Drapes', boutiqueId: 'b6', price: 1899, category: 'Kurtis', fabric: 'Cotton Silk', color: 'Teal', tags: ['Cotton Silk', 'Daily Wear'], rating: 4.4, reviews: 61, image: 'ivory-anarkali-set', sizes: ['S', 'M', 'L', 'XL', 'XXL'], tryOnReady: true, description: 'Everyday cotton-silk anarkali with block print.' },
   { id: 'p10', title: 'Royal Zari Bridal Lehenga Set', boutique: 'Shree Boutique Studio', boutiqueId: 'b1', price: 5999, mrp: 7999, category: 'Lehenga', fabric: 'Raw Silk', color: 'Dusty Rose', tags: ['Pure Raw Silk', 'Antique Zari', 'Custom Tailored', 'Dry Clean Only'], rating: 4.8, reviews: 1200, image: 'royal-zari-lehenga', sizes: ['S', 'M', 'L', 'XL', 'XXL', 'Custom'], tryOnReady: true, description: 'Royal zari bridal set with 8-kali skirt, sweetheart blouse and 2.6 m dupatta.' },
-] as Omit<Product, 'variants' | 'customizable'>[]) as Product[];
+  { id: 'p11', title: 'Lavender Polka Co-ord Set', boutique: 'Riya Couture', boutiqueId: 'b4', price: 1899, mrp: 2599, category: 'Co-ords', fabric: 'Cotton', color: 'Lavender', tags: ['Co-ord', 'Cotton', 'Brunch'], rating: 4.7, reviews: 318, image: 'art-p11', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, description: 'Matching crop top and A-line midi skirt in a soft polka print.' },
+  { id: 'p12', title: 'Butter Pleated Co-ord', boutique: 'Naina Luxe', boutiqueId: 'b3', price: 2199, category: 'Co-ords', fabric: 'Georgette', color: 'Butter', tags: ['Co-ord', 'Pleated', 'Party Wear'], rating: 4.6, reviews: 142, image: 'art-p12', sizes: ['XS', 'S', 'M', 'L'], tryOnReady: true, description: 'Pleated georgette skirt with a cropped square-neck top.' },
+  { id: 'p13', title: 'Black Wide-leg Pant Set', boutique: 'Ananya Atelier', boutiqueId: 'b5', price: 2499, mrp: 3299, category: 'Pant Sets', fabric: 'Linen', color: 'Black', tags: ['Pant Set', 'Linen', 'Office to Evening'], rating: 4.8, reviews: 264, image: 'art-p13', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, description: 'Relaxed linen top with matching palazzo pants.' },
+  { id: 'p14', title: 'Peach Linen Pant Co-ord', boutique: 'Riya Couture', boutiqueId: 'b4', price: 2299, category: 'Pant Sets', fabric: 'Linen', color: 'Peach', tags: ['Pant Set', 'Summer'], rating: 4.5, reviews: 89, image: 'art-p14', sizes: ['S', 'M', 'L', 'XL'], tryOnReady: true, description: 'Breezy v-neck top and straight pants in soft peach linen.' },
+  { id: 'p15', title: 'Coral Halter Crop Top', boutique: 'Kavya Drapes', boutiqueId: 'b6', price: 899, mrp: 1299, category: 'Crop Tops', fabric: 'Cotton', color: 'Coral', tags: ['Crop Top', 'Halter', 'Street'], rating: 4.4, reviews: 410, image: 'art-p15', sizes: ['XS', 'S', 'M', 'L'], tryOnReady: true, description: 'Tie-back halter crop top in stretch cotton.' },
+  { id: 'p16', title: 'Mint Floral Crop Top', boutique: 'Kavya Drapes', boutiqueId: 'b6', price: 799, category: 'Crop Tops', fabric: 'Cotton', color: 'Mint', tags: ['Crop Top', 'Floral'], rating: 4.3, reviews: 203, image: 'art-p16', sizes: ['XS', 'S', 'M', 'L'], tryOnReady: true, description: 'Square-neck cap-sleeve crop top with a small floral print.' },
+  { id: 'p17', title: 'Black Bodycon Dress', boutique: 'Naina Luxe', boutiqueId: 'b3', price: 1799, mrp: 2499, category: 'Bodycon', fabric: 'Stretch Crepe', color: 'Black', tags: ['Bodycon', 'Party Wear', 'Night Out'], rating: 4.7, reviews: 522, image: 'art-p17', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, description: 'Knee-length stretch crepe bodycon with a square neckline.' },
+  { id: 'p18', title: 'Wine Midi Bodycon', boutique: 'Riya Couture', boutiqueId: 'b4', price: 1999, category: 'Bodycon', fabric: 'Cotton Blend', color: 'Wine', tags: ['Bodycon', 'Midi'], rating: 4.5, reviews: 117, image: 'art-p18', sizes: ['XS', 'S', 'M', 'L'], tryOnReady: true, description: 'Midi-length ribbed bodycon in deep wine.' },
+  { id: 'p19', title: 'Sage Linen Jumpsuit', boutique: 'Ananya Atelier', boutiqueId: 'b5', price: 2699, mrp: 3499, category: 'Jumpsuits', fabric: 'Linen', color: 'Sage', tags: ['Jumpsuit', 'Linen', 'Casual'], rating: 4.6, reviews: 176, image: 'art-p19', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, description: 'V-neck jumpsuit with wide legs and a tie waist.' },
+  { id: 'p20', title: 'Denim Jumpsuit', boutique: 'Kavya Drapes', boutiqueId: 'b6', price: 2899, category: 'Jumpsuits', fabric: 'Denim', color: 'Denim', tags: ['Jumpsuit', 'Denim', 'Street'], rating: 4.4, reviews: 95, image: 'art-p20', sizes: ['S', 'M', 'L', 'XL'], tryOnReady: true, description: 'Utility denim jumpsuit with cap sleeves.' },
+  { id: 'p21', title: 'Hot Pink Tiered Maxi Dress', boutique: 'Naina Luxe', boutiqueId: 'b3', price: 2399, mrp: 3199, category: 'Dresses', fabric: 'Georgette', color: 'Hot Pink', tags: ['Maxi', 'Tiered', 'Party Wear'], rating: 4.6, reviews: 231, image: 'art-p21', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, description: 'Three-tier georgette maxi with short sleeves.' },
+  { id: 'p22', title: 'Sky Floral Sundress', boutique: 'Riya Couture', boutiqueId: 'b4', price: 1599, category: 'Dresses', fabric: 'Cotton', color: 'Sky', tags: ['Sundress', 'Floral', 'Daily Wear'], rating: 4.5, reviews: 340, image: 'art-p22', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, description: 'Sweetheart-neck cotton sundress with a floral print.' },
+  { id: 'p23', title: 'Peacock Salwar Suit', boutique: 'Kavya Drapes', boutiqueId: 'b6', price: 2199, mrp: 2899, category: 'Salwar', fabric: 'Cotton', color: 'Peacock', tags: ['Salwar', 'Cotton', 'Daily Wear'], rating: 4.6, reviews: 288, image: 'art-p23', sizes: ['S', 'M', 'L', 'XL', 'XXL'], tryOnReady: true, description: 'Floral cotton salwar suit with dupatta.' },
+  { id: 'p24', title: 'Mustard Cotton Kurti', boutique: 'Kavya Drapes', boutiqueId: 'b6', price: 1299, category: 'Kurtis', fabric: 'Cotton', color: 'Mustard', tags: ['Kurti', 'Cotton', 'Daily Wear'], rating: 4.4, reviews: 612, image: 'art-p24', sizes: ['S', 'M', 'L', 'XL', 'XXL'], tryOnReady: true, description: 'Straight-cut cotton kurti with three-quarter sleeves.' },
+  { id: 'p25', title: 'Navy Block-print Kurti Set', boutique: 'Ananya Atelier', boutiqueId: 'b5', price: 1699, mrp: 2199, category: 'Kurtis', fabric: 'Cotton', color: 'Navy', tags: ['Kurti', 'Block Print', 'Palazzo'], rating: 4.7, reviews: 197, image: 'art-p25', sizes: ['S', 'M', 'L', 'XL'], tryOnReady: true, description: 'Hand block-print kurti with matching palazzo.' },
+  { id: 'p26', title: 'Ivory Chikankari Kurti', boutique: 'Naina Luxe', boutiqueId: 'b3', price: 1999, category: 'Kurtis', fabric: 'Georgette', color: 'Ivory', tags: ['Chikankari', 'Festive'], rating: 4.8, reviews: 154, image: 'art-p26', sizes: ['S', 'M', 'L', 'XL'], tryOnReady: true, description: 'Mandarin-collar kurti with chikankari yoke.' },
+  { id: 'p27', title: 'Emerald Festive Anarkali', boutique: 'Shree Boutique Studio', boutiqueId: 'b1', price: 3499, mrp: 4599, category: 'Anarkali', fabric: 'Silk', color: 'Emerald', tags: ['Anarkali', 'Silk', 'Festive'], rating: 4.8, reviews: 233, image: 'art-p27', sizes: ['S', 'M', 'L', 'XL', 'XXL'], tryOnReady: true, description: 'Floor-length silk anarkali with embroidered yoke and dupatta.' },
+  { id: 'p28', title: 'Paithani Silk Saree', boutique: 'Kashi Heritage Loom', boutiqueId: 'b2', price: 4999, mrp: 6500, category: 'Sarees', fabric: 'Brocade', color: 'Peacock', tags: ['Paithani', 'Handwoven', 'Wedding'], rating: 4.9, reviews: 121, image: 'art-p28', sizes: ['Free'], tryOnReady: true, description: 'Peacock-blue paithani-style silk with a double border.' },
+  { id: 'p29', title: 'Cotton Handloom Saree', boutique: 'Kashi Heritage Loom', boutiqueId: 'b2', price: 1499, category: 'Sarees', fabric: 'Cotton', color: 'Sky', tags: ['Handloom', 'Daily Wear'], rating: 4.5, reviews: 376, image: 'art-p29', sizes: ['Free'], tryOnReady: true, description: 'Soft handloom cotton saree with a thin striped border.' },
+  { id: 'p30', title: 'Purple Bridal Lehenga', boutique: 'Shree Boutique Studio', boutiqueId: 'b1', price: 8999, mrp: 12999, category: 'Lehenga', fabric: 'Velvet', color: 'Purple', tags: ['Bridal', 'Velvet', 'Zardozi'], rating: 4.9, reviews: 64, image: 'art-p30', sizes: ['S', 'M', 'L', 'XL', 'XXL', 'Custom'], tryOnReady: true, description: 'Royal purple velvet lehenga with all-over zardozi.' },
+] as Omit<Product, 'variants' | 'customizable' | 'collection'>[]) as Product[];
 
 const VARIANTS: Record<string, Variant[]> = {
   p1: [v('p1-peach', 'Peach • Zari', '#F2B8A0'), v('p1-mint', 'Mint • Zari', '#A9D8C2'), v('p1-lilac', 'Lilac • Silver', '#C9B6E4', 0, 'Silver zari border')],
@@ -61,10 +87,26 @@ const VARIANTS: Record<string, Variant[]> = {
   p8: [v('p8-sage', 'Sage • Mirror', '#9DB39A'), v('p8-rani', 'Rani • Mirror', '#C2185B'), v('p8-mustard', 'Mustard • Mirror', '#D4A017')],
   p10: [v('p10-rose', 'Dusty Rose • Antique Zari', '#C98C8F'), v('p10-red', 'Bridal Red • Antique Zari', '#9E1B32'), v('p10-green', 'Emerald • Gold Zari', '#0B5D3F'), v('p10-peach', 'Peach • Pearl', '#F2B8A0', 1500, 'Pearl buttis'), v('p10-wine', 'Wine • Zardozi', '#6E1E2E', 2200, 'Heavy zardozi')],
 };
+/** Gen-Z look = modern mix (+ a few fusion pieces); Classic look = the regular traditional collection. */
+const GENZ_ONLY = new Set(['p11', 'p12', 'p13', 'p14', 'p15', 'p16', 'p17', 'p18', 'p19', 'p20', 'p21', 'p22']);
+const BOTH = new Set(['p1', 'p3', 'p4', 'p6', 'p8']);
 PRODUCTS.forEach((p) => {
   p.variants = VARIANTS[p.id] ?? [v(p.id + '-base', p.color, '#C98C8F')];
-  p.customizable = ['Lehenga', 'Blouses', 'Gowns', 'Anarkali', 'Sarees'].includes(p.category);
+  p.customizable = ['Lehenga', 'Blouses', 'Gowns', 'Anarkali', 'Sarees', 'Co-ords', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Kurtis', 'Salwar'].includes(p.category);
+  p.collection = GENZ_ONLY.has(p.id) ? 'genz' : BOTH.has(p.id) ? 'both' : 'classic';
 });
+
+/** Is this product part of the collection shown in the current look? */
+export const inMode = (p: Product, genz: boolean) => {
+  const c = p.collection ?? 'both';
+  return c === 'both' || c === (genz ? 'genz' : 'classic');
+};
+
+/** Shop filter chips for each look. */
+export const SHOP_CATS: Record<'genz' | 'classic', string[]> = {
+  genz: ['All', 'Co-ords', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Gowns', 'Lehenga', 'Sarees', 'Kurtis'],
+  classic: ['All', 'Sarees', 'Lehenga', 'Kurtis', 'Anarkali', 'Salwar', 'Gowns', 'Blouses'],
+};
 
 export const CATEGORIES: { name: Category; image: string }[] = [
   { name: 'Sarees', image: 'cat-sarees' },

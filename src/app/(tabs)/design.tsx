@@ -11,6 +11,7 @@ import { useApp } from '@/store/useApp';
 import { Design, GarmentType } from '@/studio/model';
 import { PLANS, rupee, STUDIO_UNLOCK_PRICE } from '@/config/pricing';
 import { SketchHome } from '@/sketch/SketchHome';
+import { DrawHome } from '@/sketch/DrawHome';
 
 const ago = (t: number) => {
   const h = (Date.now() - t) / 3600e3;
@@ -40,7 +41,7 @@ export default function DesignHome() {
   const startTryOn = useApp((s) => s.startTryOn);
   const price = useApp((s) => s.prices.design.price);
   const plan = useApp((s) => s.plan);
-  const [tab, setTab] = useState<'2d' | '3d' | 'ai'>('2d');
+  const [tab, setTab] = useState<'2d' | 'draw' | '3d' | 'ai'>('2d');
   const [prompt, setPrompt] = useState('');
 
   const openNew = (type: GarmentType, name: string) => {
@@ -66,6 +67,7 @@ export default function DesignHome() {
         onChange={setTab}
         items={[
           { key: '2d', label: '2D Design' },
+          { key: 'draw', label: 'Draw' },
           { key: '3d', label: '3D Modeling' },
           { key: 'ai', label: 'AI Assistant' },
         ]}
@@ -78,7 +80,7 @@ export default function DesignHome() {
         </View>
         <T style={{ fontFamily: fonts.serif, fontSize: 32, lineHeight: 36, color: '#FFFFFF', marginTop: 10 }}>Create Your Own Design</T>
         <T v="bodyMd" color="rgba(255,255,255,0.8)" style={{ marginTop: 4 }}>
-          {tab === 'ai' ? 'Describe it — AI drafts the 2D pattern & 3D drape for you' : tab === '2d' ? 'Draw it, style every component, then make it real' : 'Pattern pieces, drape physics and fit in 3D'}
+          {tab === 'ai' ? 'Describe it — AI drafts the 2D pattern & 3D drape for you' : tab === 'draw' ? 'Your own blank board — draw it freehand on a woman or man model' : tab === '2d' ? 'Draw it, style every component, then make it real' : 'Pattern pieces, drape physics and fit in 3D'}
         </T>
         {tab === 'ai' ? (
           <View style={{ marginTop: 14, gap: 10 }}>
@@ -106,11 +108,11 @@ export default function DesignHome() {
             <T v="labelSm" color="rgba(255,255,255,0.7)">Connect the AI design API later in services/api.ts — this demo parses colour, kali count and garment type.</T>
           </View>
         ) : (
-          <Button title="Start Designing" kind="gold" iconRight="arrow_forward" style={{ alignSelf: 'flex-start', marginTop: 16 }} onPress={() => (tab === '2d' ? router.push({ pathname: '/studio/sketch', params: { template: 'lehenga', t: Date.now() } }) : openNew('lehenga', 'Untitled Lehenga'))} />
+          <Button title={tab === 'draw' ? 'Start Drawing' : 'Start Designing'} kind="gold" iconRight="arrow_forward" style={{ alignSelf: 'flex-start', marginTop: 16 }} onPress={() => (tab === '2d' ? router.push({ pathname: '/studio/sketch', params: { template: 'lehenga', t: Date.now() } }) : tab === 'draw' ? router.push({ pathname: '/studio/sketch', params: { template: 'custom', figure: 'female', draw: '1', t: Date.now() } }) : openNew('lehenga', 'Untitled Lehenga'))} />
         )}
       </LinearGradient>
 
-      {tab === '2d' ? <SketchHome /> : (
+      {tab === 'draw' ? <DrawHome /> : tab === '2d' ? <SketchHome /> : (
         <>
       <SectionHeader title="Or Use Template" action="See All" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>

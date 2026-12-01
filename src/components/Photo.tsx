@@ -34,6 +34,7 @@ export function Photo({
   rounded = 0,
   children,
   contentFit = 'cover',
+  art,
 }: {
   src?: string;
   style?: StyleProp<ViewStyle>;
@@ -42,6 +43,8 @@ export function Photo({
   rounded?: number;
   children?: React.ReactNode;
   contentFit?: 'cover' | 'contain';
+  /** drawn stand-in shown when there is no photo yet (e.g. the dress on a model) */
+  art?: React.ReactNode;
 }) {
   let source: any;
   if (src) {
@@ -53,6 +56,8 @@ export function Photo({
     <View style={[{ overflow: 'hidden', borderRadius: rounded, backgroundColor: pal[0] }, style]}>
       {source ? (
         <Image source={source} style={StyleSheet.absoluteFill as StyleProp<ImageStyle>} resizeMode={contentFit} />
+      ) : art ? (
+        <LinearGradient colors={pal} style={StyleSheet.absoluteFill}>{art}</LinearGradient>
       ) : (
         <LinearGradient colors={pal} style={[StyleSheet.absoluteFill, styles.ph]}>
           <Icon name={icon} size={28} color="rgba(95,87,77,0.45)" />

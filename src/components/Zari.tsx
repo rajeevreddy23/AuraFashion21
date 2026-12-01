@@ -1,5 +1,5 @@
 /**
- * Stitch line — AURA's signature detail (kept under the old `Zari` name so every screen picks it up).
+ * Stitch line — Dressmate's signature detail (kept under the old `Zari` name so every screen picks it up).
  * A tailor's running stitch in champagne thread: even dashes with a tiny knot every few stitches,
  * over an optional hairline, like the seam guide on a pattern sheet.
  */

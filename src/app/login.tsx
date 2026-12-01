@@ -13,7 +13,7 @@ import { useApp, Role } from '@/store/useApp';
 import { auth, setAuthToken } from '@/services/api';
 import { isEmail, isIndianMobile } from '@/services/security';
 
-/* ---- AURA login: aubergine night, pearl sheet, champagne thread ---- */
+/* ---- Dressmate login: aubergine night, pearl sheet, champagne thread ---- */
 const NIGHT = colors.night;
 const EMERALD = colors.primary; // (name kept) brand aubergine
 const IVORY = colors.surface;
@@ -74,7 +74,7 @@ function Brocade() {
   );
 }
 
-/** Rounded action button in the AURA palette. */
+/** Rounded action button in the Dressmate palette. */
 function Cta({ title, onPress, loading, outline, icon }: { title: string; onPress: () => void; loading?: boolean; outline?: boolean; icon?: string }) {
   return (
     <PressScale onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={title} style={[st.cta, outline ? st.ctaOutline : st.ctaSolid]}>
@@ -153,7 +153,7 @@ export default function Login() {
 
         <View style={st.heroText}>
           <FadeInUp delay={60}>
-            <T style={st.brand}>Aura</T>
+            <T style={st.brand}>Dressmate</T>
             <T style={st.brandSub}>ATELIER  ·  TRY  ·  TAILOR</T>
           </FadeInUp>
           <FadeInUp delay={200}>
@@ -224,7 +224,7 @@ export default function Login() {
         )}
 
         <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 14 }}>
-          By continuing, you agree to AURA's <T v="bodySm" color={EMERALD}>Terms of Use</T> and <T v="bodySm" color={EMERALD}>Privacy Policy</T>.
+          By continuing, you agree to Dressmate's <T v="bodySm" color={EMERALD}>Terms of Use</T> and <T v="bodySm" color={EMERALD}>Privacy Policy</T>.
         </T>
         <View style={{ marginTop: 14 }}>
           <Cta title={otpMode ? (otpSent ? 'Verify & Continue' : 'Request OTP') : 'Login'} onPress={submit} loading={busy} />
@@ -241,7 +241,7 @@ export default function Login() {
         <Cta title="Continue with Google" icon="account_circle" outline onPress={submit} />
 
         <Pressable onPress={() => toast('Sign up uses the same form — enter your phone to get an OTP')} style={st.create}>
-          <T v="labelLg" color={EMERALD}>New to AURA? Create an account</T>
+          <T v="labelLg" color={EMERALD}>New to Dressmate? Create an account</T>
         </Pressable>
         <Pressable onPress={() => setStaff(!staff)} style={{ alignSelf: 'center', marginTop: 14 }}>
           <T v="labelMd" color={staff ? colors.maroon : colors.outline}>{staff ? 'Staff sign-in ON (admin accounts only)' : 'Staff sign-in'}</T>

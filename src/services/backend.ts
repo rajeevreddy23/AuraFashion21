@@ -1,5 +1,5 @@
 /**
- * Client for the AURA FastAPI backend in /server (designs, uploads, jobs, wallet, payments, real-dress orders).
+ * Client for the Dressmate FastAPI backend in /server (designs, uploads, jobs, wallet, payments, real-dress orders).
  * Every call has a DEMO fallback so the app still runs before the server is deployed.
  * Security model (enforced by the server, not by this file):
  *   - the app never sends a price; the server decides every amount
@@ -154,7 +154,7 @@ export async function payOnce(purpose: 'wallet_topup' | 'job' | 'studio_unlock' 
   await loadCheckoutJs();
   return new Promise((resolve, reject) => {
     const rz = new window.Razorpay!({
-      key: order.key_id, order_id: order.gateway_order_id, amount: order.amount, currency: 'INR', name: 'AURA Fashion', description: label,
+      key: order.key_id, order_id: order.gateway_order_id, amount: order.amount, currency: 'INR', name: 'Dressmate', description: label,
       handler: async (r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
         try {
           const v = await http<{ status: string }>('/payments/verify', { method: 'POST', body: JSON.stringify({ gateway_order_id: r.razorpay_order_id, gateway_payment_id: r.razorpay_payment_id, signature: r.razorpay_signature }) });

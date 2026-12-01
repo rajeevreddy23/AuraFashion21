@@ -1,6 +1,6 @@
-# AURA Fashion — cross-platform app (Android · iOS · Web)
+# Dressmate — cross-platform app (Android · iOS · Web)
 
-One Expo / React Native codebase built from the AuraStudios Stitch designs
+One Expo / React Native codebase built from the Dressmate Studios Stitch designs
 (Emerald Ivory design system: Plus Jakarta Sans + DM Sans, emerald / gold / ivory).
 
 ## Run it
@@ -40,7 +40,7 @@ DRAW (`/studio/sketch`) → CUSTOMIZE (components, fabric, layers, front/back) �
 
 ## Dresses from outside the app (Try Any Dress — `/tryon/share`)
 
-- **Share sheet:** in Instagram, Myntra, Ajio, Meesho or Photos tap **Share → AURA Fashion** (needs a development/production build: `npx expo run:android` or EAS; Expo Go cannot receive shares). Uses `expo-share-intent`.
+- **Share sheet:** in Instagram, Myntra, Ajio, Meesho or Photos tap **Share → Dressmate** (needs a development/production build: `npx expo run:android` or EAS; Expo Go cannot receive shares). Uses `expo-share-intent`.
 - **Paste a link:** the server opens the product page safely (https only, public addresses only, re-checked redirects, size/time limits) and reads the product image, title and price.
 - **Gallery screenshot:** uploaded, cleaned (EXIF/GPS removed) and checked.
 - **Free dress check before paying:** image quality (resolution, darkness, blur), main colours, detail level; heavy zari/sequins suggests the HD engine.
@@ -134,7 +134,7 @@ Corrections made to the Stitch mockups for a real launch:
   "99.4% scan precision", "0% commission") — replace only with claims that are true.
 - Prices are no longer hard-coded (₹5 / ₹10 / ₹25 in the mockups) — all read from config / admin, and raised to profitable levels.
 - Fixed copy bugs (checkout header showing "Dispute Center", private-share page titled "Product Detail").
-- Merged the 3 login and 3 home variants into one clean "AURA Fashion" style.
+- Merged the 3 login and 3 home variants into one clean "Dressmate" style.
 - Confirm GST treatment of platform fees with your CA (`gstOnPlatformFeePct` placeholder).
 
 ## The 2D / 3D studio — what is real

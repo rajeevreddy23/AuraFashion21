@@ -40,7 +40,7 @@ export default function BoutiqueDashboard() {
         <Row style={st.top}>
           <View style={st.logo}><Icon name="styler" size={20} color="#fff" /></View>
           <View style={{ flex: 1 }}>
-            <T v="titleLg">AuraFashion</T>
+            <T v="titleLg">Dressmate</T>
             <Row gap={4}><Icon name="verified" size={12} color={colors.secondary} /><T v="labelSm" color={colors.secondary}>STUDIO PARTNER</T></Row>
           </View>
           <IconBtn name="notifications_none" badge={5} onPress={() => router.push('/notifications')} />
