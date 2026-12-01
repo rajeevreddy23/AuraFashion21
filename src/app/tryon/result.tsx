@@ -47,7 +47,7 @@ export default function Result() {
     if (Platform.OS === 'web' && t.resultUri && /^(https?:|blob:|data:)/.test(t.resultUri)) {
       const a = document.createElement('a');
       a.href = t.resultUri;
-      a.download = 'aura-tryon.jpg';
+      a.download = 'dressmate-tryon.jpg';
       a.click();
     } else toast('Saved to your device gallery');
   };

@@ -1,4 +1,4 @@
-# Render Blueprint for the AURA Fashion API (FastAPI). In Render: New > Blueprint > pick this repo.
+# Render Blueprint for the Dressmate API (FastAPI). In Render: New > Blueprint > pick this repo.
 # This starts in TEST mode (mock AI, dev OTP 123456, SQLite). Before real users:
 # set APP_ENV=prod, AUTH_MODE=firebase, a Postgres DATABASE_URL, Razorpay keys and PROVIDER_MODE=live.
 services:

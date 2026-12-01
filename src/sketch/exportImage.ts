@@ -41,7 +41,7 @@ export async function exportPng(key: 'front' | 'back', scale = 3): Promise<strin
 
 /** Save / share the PNG with the user (download on web, share sheet on phones). */
 export async function downloadPng(base64: string, name: string) {
-  const safe = name.replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\s+/g, '-') || 'aura-design';
+  const safe = name.replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\s+/g, '-') || 'dressmate-design';
   if (Platform.OS === 'web') {
     const a = document.createElement('a');
     a.href = 'data:image/png;base64,' + base64;
@@ -59,7 +59,7 @@ export async function downloadPng(base64: string, name: string) {
 /** Download a generated image (signed link or data URI) to the user's device. */
 export async function downloadUri(uri: string, name: string) {
   if (uri.startsWith('data:image/png;base64,')) return downloadPng(uri.split(',')[1], name);
-  const safe = name.replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\s+/g, '-') || 'aura-design';
+  const safe = name.replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\s+/g, '-') || 'dressmate-design';
   if (Platform.OS === 'web') {
     const blob = await (await fetch(uri)).blob();
     const a = document.createElement('a');

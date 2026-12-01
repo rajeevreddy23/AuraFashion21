@@ -1,4 +1,4 @@
-"""AURA Fashion API. Run: uvicorn app.main:app --reload  (from the server/ folder)."""
+"""Dressmate API. Run: uvicorn app.main:app --reload  (from the server/ folder)."""
 import asyncio
 import json
 from contextlib import asynccontextmanager
@@ -36,7 +36,7 @@ async def lifespan(_app: FastAPI):
         await task
 
 
-app = FastAPI(title="AURA Fashion API", lifespan=lifespan,
+app = FastAPI(title="Dressmate API", lifespan=lifespan,
               docs_url=None if settings.env == "prod" else "/docs", redoc_url=None, openapi_url=None if settings.env == "prod" else "/openapi.json")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST", "PUT", "DELETE"],
                    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"], allow_credentials=False)
@@ -96,7 +96,7 @@ def dev_login(body: DevLogin, db: Session = Depends(get_db)):
     hit_or_429("otp_phone", body.phone)  # 5 tries per phone per 15 min, whatever the IP
     if body.otp != "123456":
         raise HTTPException(401, "Wrong code")
-    u = db.scalar(select(User).where(User.phone == body.phone)) or User(phone=body.phone, name="AURA user")
+    u = db.scalar(select(User).where(User.phone == body.phone)) or User(phone=body.phone, name="Dressmate user")
     db.add(u)
     db.commit()
     return {"token": issue_token(u), "user": me_dict(u)}

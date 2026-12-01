@@ -120,7 +120,7 @@ export default function HeritageLibrary() {
             tone="gold"
             icon="layers"
             title="Heritage images not downloaded yet"
-            text="Run  python tools/fetch_cc0_motifs.py  inside the aurafashion folder, then restart the app. Meanwhile you can upload your own design above."
+            text="Run  python tools/fetch_cc0_motifs.py  inside the Dressmate project folder, then restart the app. Meanwhile you can upload your own design above."
           />
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP, marginTop: 14 }}>
