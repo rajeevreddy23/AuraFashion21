@@ -13,6 +13,33 @@ import { PLACE_PHOTOS, unsplash } from './photos';
  * Product images loaded from your API (a https:// url) are used automatically.
  */
 export const IMAGES: Record<string, ImageSourcePropType | undefined> = {
+  // Aura Studios — Blossom Collection (Design Series)
+  'blossom-aur-001': require('../../assets/images/blossom/aur-001.jpg'),
+  'blossom-aur-002': require('../../assets/images/blossom/aur-002.jpg'),
+  'blossom-aur-003': require('../../assets/images/blossom/aur-003.jpg'),
+  'blossom-aur-004': require('../../assets/images/blossom/aur-004.jpg'),
+  'blossom-aur-005': require('../../assets/images/blossom/aur-005.jpg'),
+  'blossom-aur-006': require('../../assets/images/blossom/aur-006.jpg'),
+  'blossom-aur-007': require('../../assets/images/blossom/aur-007.jpg'),
+  'blossom-aur-008': require('../../assets/images/blossom/aur-008.jpg'),
+  'blossom-aur-009': require('../../assets/images/blossom/aur-009.jpg'),
+  'blossom-aur-010': require('../../assets/images/blossom/aur-010.jpg'),
+  'blossom-view-front': require('../../assets/images/blossom/view-front.jpg'),
+  'blossom-view-side': require('../../assets/images/blossom/view-side.jpg'),
+  'blossom-view-back': require('../../assets/images/blossom/view-back.jpg'),
+  'blossom-view-34': require('../../assets/images/blossom/view-34.jpg'),
+  'blossom-sw-001': require('../../assets/images/blossom/sw-001.jpg'),
+  'blossom-sw-002': require('../../assets/images/blossom/sw-002.jpg'),
+  'blossom-sw-003': require('../../assets/images/blossom/sw-003.jpg'),
+  'blossom-sw-004': require('../../assets/images/blossom/sw-004.jpg'),
+  'blossom-sw-005': require('../../assets/images/blossom/sw-005.jpg'),
+  'blossom-sw-006': require('../../assets/images/blossom/sw-006.jpg'),
+  'blossom-detail-neckline': require('../../assets/images/blossom/detail-neckline.jpg'),
+  'blossom-detail-sleeve': require('../../assets/images/blossom/detail-sleeve.jpg'),
+  'blossom-detail-border': require('../../assets/images/blossom/detail-border.jpg'),
+  'blossom-detail-pallu': require('../../assets/images/blossom/detail-pallu.jpg'),
+  'blossom-seasons': require('../../assets/images/blossom/seasons.jpg'),
+
   // brand
   logo: undefined,
   'hero-bridal': undefined,

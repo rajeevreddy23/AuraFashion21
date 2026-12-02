@@ -44,6 +44,9 @@ export interface Product {
   variants: Variant[];
   customizable: boolean; // shopper can add small designs and request stitching
   collection?: Collection; // missing = shown in both looks (e.g. products from the live API)
+  /** extra photos shown on the product page after the main one */
+  gallery?: string[];
+  series?: string;
 }
 
 const v = (id: string, name: string, color: string, extra = 0, note?: string, stock = 5): Variant => ({ id, name, color, image: `${id}`, extra, note, stock });
@@ -78,7 +81,17 @@ export const PRODUCTS: Product[] = ([
   { id: 'p27', title: 'Emerald Festive Anarkali', boutique: 'Shree Boutique Studio', boutiqueId: 'b1', price: 3499, mrp: 4599, category: 'Anarkali', fabric: 'Silk', color: 'Emerald', tags: ['Anarkali', 'Silk', 'Festive'], rating: 4.8, reviews: 233, image: 'art-p27', sizes: ['S', 'M', 'L', 'XL', 'XXL'], tryOnReady: true, description: 'Floor-length silk anarkali with embroidered yoke and dupatta.' },
   { id: 'p28', title: 'Multicolour Silk Saree', boutique: 'Kashi Heritage Loom', boutiqueId: 'b2', price: 4999, mrp: 6500, category: 'Sarees', fabric: 'Brocade', color: 'Multicolour', tags: ['Paithani', 'Handwoven', 'Wedding'], rating: 4.9, reviews: 121, image: 'art-p28', sizes: ['Free'], tryOnReady: true, description: 'Peacock-blue paithani-style silk with a double border.' },
   { id: 'p29', title: 'White Handloom Saree', boutique: 'Kashi Heritage Loom', boutiqueId: 'b2', price: 1499, category: 'Sarees', fabric: 'Cotton', color: 'White', tags: ['Handloom', 'Daily Wear'], rating: 4.5, reviews: 376, image: 'art-p29', sizes: ['Free'], tryOnReady: true, description: 'Soft handloom cotton saree with a thin striped border.' },
-  { id: 'p30', title: 'Rose Pink Bridal Lehenga', boutique: 'Shree Boutique Studio', boutiqueId: 'b1', price: 8999, mrp: 12999, category: 'Lehenga', fabric: 'Velvet', color: 'Pink', tags: ['Bridal', 'Velvet', 'Zardozi'], rating: 4.9, reviews: 64, image: 'art-p30', sizes: ['S', 'M', 'L', 'XL', 'XXL', 'Custom'], tryOnReady: true, description: 'Royal purple velvet lehenga with all-over zardozi.' },
+  { id: 'p30', title: 'Rose Pink Bridal Lehenga', boutique: 'Shree Boutique Studio', boutiqueId: 'b1', price: 8999, mrp: 12999, category: 'Lehenga', fabric: 'Velvet', color: 'Pink', tags: ['Bridal', 'Velvet', 'Zardozi'], rating: 4.9, reviews: 64, image: 'art-p30', sizes: ['S', 'M', 'L', 'XL', 'XXL', 'Custom'], tryOnReady: true, description: 'Rose pink bridal lehenga with all-over zardozi and a sheer veil dupatta.' },
+  { id: 'aur001', title: 'Royal Maroon Organza Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 10999, mrp: 14999, category: 'Sarees', fabric: 'Organza', color: 'Maroon', tags: ['Blossom Collection', 'Organza', 'Floral Embroidery'], rating: 4.9, reviews: 137, image: 'blossom-aur-001', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'AUR-001', gallery: ['blossom-view-side', 'blossom-view-back', 'blossom-view-34', 'blossom-sw-001', 'blossom-detail-neckline', 'blossom-detail-sleeve', 'blossom-detail-border', 'blossom-detail-pallu', 'blossom-seasons'], description: 'Deep maroon organza saree with gold zardozi florals, a scalloped embroidered border and a sheer floral pallu.' },
+  { id: 'aur002', title: 'Blush Blossom Organza Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 9499, mrp: 12999, category: 'Sarees', fabric: 'Organza', color: 'Blush Pink', tags: ['Blossom Collection', 'Organza', 'Floral Embroidery'], rating: 4.9, reviews: 154, image: 'blossom-aur-002', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'AUR-002', gallery: ['blossom-sw-002', 'blossom-detail-neckline', 'blossom-detail-sleeve', 'blossom-detail-border', 'blossom-detail-pallu', 'blossom-seasons'], description: 'Soft blush organza with 3D thread-work roses, pastel sequins and a delicate gold border.' },
+  { id: 'aur003', title: 'Midnight Grace Organza Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 10499, mrp: 13999, category: 'Sarees', fabric: 'Organza', color: 'Navy', tags: ['Blossom Collection', 'Organza', 'Floral Embroidery'], rating: 4.9, reviews: 171, image: 'blossom-aur-003', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'AUR-003', gallery: ['blossom-sw-003', 'blossom-detail-neckline', 'blossom-detail-sleeve', 'blossom-detail-border', 'blossom-detail-pallu', 'blossom-seasons'], description: 'Midnight navy organza with ivory and silver floral embroidery and a shimmering zari border.' },
+  { id: 'aur004', title: 'Verdant Dream Organza Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 9999, mrp: 13499, category: 'Sarees', fabric: 'Organza', color: 'Sage Green', tags: ['Blossom Collection', 'Organza', 'Floral Embroidery'], rating: 4.9, reviews: 188, image: 'blossom-aur-004', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'AUR-004', gallery: ['blossom-sw-004', 'blossom-detail-neckline', 'blossom-detail-sleeve', 'blossom-detail-border', 'blossom-detail-pallu', 'blossom-seasons'], description: 'Sage green organza scattered with pink blossoms, gold leaf vines and a fine scalloped hem.' },
+  { id: 'aur005', title: 'Lavender Luxe Organza Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 9999, mrp: 13499, category: 'Sarees', fabric: 'Organza', color: 'Lavender', tags: ['Blossom Collection', 'Organza', 'Floral Embroidery'], rating: 4.9, reviews: 205, image: 'blossom-aur-005', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'AUR-005', gallery: ['blossom-sw-005', 'blossom-detail-neckline', 'blossom-detail-sleeve', 'blossom-detail-border', 'blossom-detail-pallu', 'blossom-seasons'], description: 'Lavender organza with pearl-centred flowers, gold tendrils and a lightweight sheer pallu.' },
+  { id: 'aur006', title: 'Eternal Black Organza Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 11499, mrp: 15499, category: 'Sarees', fabric: 'Organza', color: 'Black', tags: ['Blossom Collection', 'Organza', 'Floral Embroidery'], rating: 4.9, reviews: 222, image: 'blossom-aur-006', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'AUR-006', gallery: ['blossom-sw-006', 'blossom-detail-neckline', 'blossom-detail-sleeve', 'blossom-detail-border', 'blossom-detail-pallu', 'blossom-seasons'], description: 'Classic black organza with antique-gold florals, sequin buttis and a rich embroidered border.' },
+  { id: 'aur007', title: 'Classic Ivory Organza Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 9499, mrp: 12999, category: 'Sarees', fabric: 'Organza', color: 'Ivory', tags: ['Blossom Collection', 'Organza', 'Floral Embroidery'], rating: 4.9, reviews: 239, image: 'blossom-aur-007', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'AUR-007', gallery: ['blossom-detail-neckline', 'blossom-detail-sleeve', 'blossom-detail-border', 'blossom-detail-pallu', 'blossom-seasons'], description: 'Ivory organza with pastel floral embroidery and a champagne zari border — timeless for day events.' },
+  { id: 'aur008', title: 'Ocean Breeze Organza Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 9499, mrp: 12999, category: 'Sarees', fabric: 'Organza', color: 'Teal Blue', tags: ['Blossom Collection', 'Organza', 'Floral Embroidery'], rating: 4.9, reviews: 256, image: 'blossom-aur-008', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'AUR-008', gallery: ['blossom-detail-neckline', 'blossom-detail-sleeve', 'blossom-detail-border', 'blossom-detail-pallu', 'blossom-seasons'], description: 'Ocean teal organza with silver-gold florals and a breezy, lightweight drape.' },
+  { id: 'aur009', title: 'Sunset Glow Organza Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 8999, mrp: 11999, category: 'Sarees', fabric: 'Organza', color: 'Peach', tags: ['Blossom Collection', 'Organza', 'Floral Embroidery'], rating: 4.9, reviews: 273, image: 'blossom-aur-009', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'AUR-009', gallery: ['blossom-detail-neckline', 'blossom-detail-sleeve', 'blossom-detail-border', 'blossom-detail-pallu', 'blossom-seasons'], description: 'Sunset peach organza with tonal blossoms and a soft gold border.' },
+  { id: 'aur010', title: 'Emerald Charm Organza Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 10499, mrp: 13999, category: 'Sarees', fabric: 'Organza', color: 'Emerald', tags: ['Blossom Collection', 'Organza', 'Floral Embroidery'], rating: 4.9, reviews: 290, image: 'blossom-aur-010', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'AUR-010', gallery: ['blossom-detail-neckline', 'blossom-detail-sleeve', 'blossom-detail-border', 'blossom-detail-pallu', 'blossom-seasons'], description: 'Emerald green organza with gold floral embroidery and a regal embroidered pallu.' },
 ] as Omit<Product, 'variants' | 'customizable' | 'collection'>[]) as Product[];
 
 const VARIANTS: Record<string, Variant[]> = {
@@ -90,16 +103,19 @@ const VARIANTS: Record<string, Variant[]> = {
   p10: [v('p10-rose', 'Dusty Rose • Antique Zari', '#C98C8F'), v('p10-red', 'Bridal Red • Antique Zari', '#9E1B32'), v('p10-green', 'Emerald • Gold Zari', '#0B5D3F'), v('p10-peach', 'Peach • Pearl', '#F2B8A0', 1500, 'Pearl buttis'), v('p10-wine', 'Wine • Zardozi', '#6E1E2E', 2200, 'Heavy zardozi')],
 };
 /** Gen-Z look = modern mix (+ a few fusion pieces); Classic look = the regular traditional collection. */
+const SWATCH: Record<string, string> = { aur001: '#7A1430', aur002: '#E8A0B4', aur003: '#1F2B57', aur004: '#9DB48C', aur005: '#A98BC9', aur006: '#141414', aur007: '#EFE6D2', aur008: '#2E8FA3', aur009: '#F2A98A', aur010: '#0F5A47' };
 const GENZ_ONLY = new Set(['p11', 'p12', 'p13', 'p14', 'p15', 'p16', 'p17', 'p18', 'p19', 'p20', 'p21', 'p22']);
-const BOTH = new Set(['p1', 'p3', 'p4', 'p6', 'p8']);
+const BOTH = new Set(['p1', 'p3', 'p4', 'p6', 'p8', 'aur002', 'aur005', 'aur008', 'aur009']);
 PRODUCTS.forEach((p) => {
-  p.variants = VARIANTS[p.id] ?? [v(p.id + '-base', p.color, '#C98C8F')];
+  p.variants = VARIANTS[p.id] ?? [v(p.id + '-base', p.color, SWATCH[p.id] ?? '#C98C8F')];
   // real product photography (data/photos.ts); a boutique's own photo in data/images.ts still wins
   const photo = PRODUCT_PHOTOS[p.id];
   if (photo && !IMAGES[p.image]) {
     p.image = unsplash(photo);
     p.variants.forEach((x) => { if (!IMAGES[x.image]) x.image = p.image; });
   }
+  // a variant without its own photo shows the product photo
+  p.variants.forEach((x) => { if (!IMAGES[x.image] && !/^https?:/.test(x.image)) x.image = p.image; });
   p.customizable = ['Lehenga', 'Blouses', 'Gowns', 'Anarkali', 'Sarees', 'Co-ords', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Kurtis', 'Salwar'].includes(p.category);
   p.collection = GENZ_ONLY.has(p.id) ? 'genz' : BOTH.has(p.id) ? 'both' : 'classic';
 });
@@ -193,3 +209,6 @@ export const KANBAN = [
   { key: 'trial', label: 'Trial & Fit', icon: 'checkroom', jobs: [{ id: 'AF-8990', title: 'Anarkali Set', who: 'Tara M.', due: '2d', urgent: true }] },
   { key: 'qa', label: 'QA & Courier', icon: 'verified', jobs: [{ id: 'AF-8871', title: 'Banarasi Saree Fall-Pico', who: 'Naina K.', due: 'Today', urgent: false }] },
 ];
+
+// newest collection first (stable: everything else keeps its order)
+PRODUCTS.sort((a, b) => Number(b.tags.includes('Blossom Collection')) - Number(a.tags.includes('Blossom Collection')));

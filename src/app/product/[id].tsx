@@ -32,6 +32,7 @@ export default function ProductDetail() {
 
   if (!p) return <Screen header={<BackHeader title="Product Detail" />}><T>Product not found</T></Screen>;
   const variant = p.variants[Math.min(vi, p.variants.length - 1)];
+  const shots = [variant.image, ...(p.gallery ?? [])];
   const price = p.price + variant.extra;
   const mrp = p.mrp ? p.mrp + variant.extra : undefined;
   const off = mrp ? Math.round((1 - price / mrp) * 100) : 0;
@@ -75,17 +76,30 @@ export default function ProductDetail() {
       }
     >
       <View>
-        <Photo src={variant.image} label={`${p.title} — ${variant.name}`} style={{ width: '100%', aspectRatio: 4 / 5 }}>
-          <View style={st.aiTag}>
-            <Icon name="auto_awesome" size={14} color={colors.primary} />
-            <T v="labelMd" color={colors.primary}>AI Try-On Ready</T>
-          </View>
-          <Row gap={6} style={st.dots}>
-            {[0, 1, 2, 3].map((i) => (
-              <Pressable key={i} onPress={() => setImg(i)} style={[st.dot, img === i && { width: 18, backgroundColor: colors.primary }]} />
+        <Pressable onPress={() => setImg((i) => (i + 1) % shots.length)} accessibilityLabel="Next photo">
+          <Photo src={shots[Math.min(img, shots.length - 1)]} label={`${p.title} — ${variant.name}`} style={{ width: '100%', aspectRatio: 4 / 5 }}>
+            <View style={st.aiTag}>
+              <Icon name="auto_awesome" size={14} color={colors.primary} />
+              <T v="labelMd" color={colors.primary}>AI Try-On Ready</T>
+            </View>
+            {shots.length > 1 ? (
+              <Row gap={6} style={st.dots}>
+                {shots.map((_, i) => (
+                  <Pressable key={i} onPress={() => setImg(i)} style={[st.dot, img === i && { width: 18, backgroundColor: colors.primary }]} />
+                ))}
+              </Row>
+            ) : null}
+          </Photo>
+        </Pressable>
+        {shots.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 10 }}>
+            {shots.map((src, i) => (
+              <Pressable key={src + i} onPress={() => setImg(i)} style={{ borderRadius: radius.base, borderWidth: 2, borderColor: img === i ? colors.primary : 'transparent' }}>
+                <Photo src={src} label="" rounded={radius.base - 2} style={{ width: 56, height: 70 }} />
+              </Pressable>
             ))}
-          </Row>
-        </Photo>
+          </ScrollView>
+        ) : null}
       </View>
 
       <View style={{ padding: 16, gap: 10 }}>

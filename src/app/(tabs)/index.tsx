@@ -178,6 +178,7 @@ export default function Home() {
   const prices = useApp((s) => s.prices);
   const user = useApp((s) => s.user);
   const [hh, mm, ss] = useCountdown();
+  const blossom = useMemo(() => products.filter((p) => p.tags.includes('Blossom Collection')), [products]);
   const deals = useMemo(() => [...products].filter((p) => p.mrp).sort((a, b) => b.mrp! / b.price - a.mrp! / a.price).slice(0, 8), [products]);
   const boutiques = useMemo(() => Array.from(new Map(products.map((p) => [p.boutiqueId, p.boutique])).entries()).slice(0, 6), [products]);
   const pad = wide ? 32 : 16;
@@ -245,6 +246,25 @@ export default function Home() {
             </View>
           </View>
         </FadeInUp>
+
+        {/* Aura Studios — Blossom Collection */}
+        {blossom.length > 0 && (
+          <FadeInUp delay={220} style={st.sec}>
+            <Title k="AURA STUDIOS · DESIGN SERIES" title={GENZ ? 'blossom collection ✿' : 'The Blossom Collection'} more={() => router.push({ pathname: '/(tabs)/shop', params: { cat: 'Sarees' } })} />
+            <Text style={[st.body, { marginTop: -6, marginBottom: 12 }]}>{GENZ ? 'sheer organza sarees, hand-embroidered florals' : 'Timeless elegance in every drape — embroidered organza sarees'}</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 8, paddingRight: 8 }}>
+              {blossom.map((p, k) => (
+                <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)}>
+                  <View style={[st.drop, sticker(3), { transform: [{ rotate: GENZ ? (k % 2 ? '1.2deg' : '-1.2deg') : '0deg' }] }]}>
+                    <Photo src={p.image} label={p.title} style={st.dropImg} />
+                    <Text style={st.dropT} numberOfLines={1}>{p.title.replace(' Organza Saree', '')}</Text>
+                    <Row gap={6}><Text style={st.dropP}>{rupee(p.price)}</Text>{p.series ? <Text style={[st.mrp, { textDecorationLine: 'none' }]}>{p.series}</Text> : null}</Row>
+                  </View>
+                </PressScale>
+              ))}
+            </ScrollView>
+          </FadeInUp>
+        )}
 
         {/* today's drops */}
         <FadeInUp delay={240} style={st.sec}>
