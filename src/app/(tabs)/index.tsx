@@ -17,14 +17,13 @@ import { ThemeSwitch, useWide } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
 import { inMode } from '@/data/mock';
 import { rupee } from '@/config/pricing';
-import { SketchArt } from '@/sketch/SketchArt';
-import { templateSpec } from '@/sketch/garment';
-import { GarmentSpec, TemplateId } from '@/sketch/types';
+import { Image } from 'react-native';
+import { stylePhoto } from '@/data/photos';
+import { TemplateId } from '@/sketch/types';
 
 /* playful palette comes from the theme: pastel stickers in Gen-Z, soft couture tones in Classic */
 const INK = '#24131F';
 const P = pal;
-const art = (t: TemplateId, patch: Partial<GarmentSpec> = {}) => ({ garment: { ...templateSpec(t), ...patch }, showGarment: true, layers: [] });
 const shop = (cat?: string) => () => router.push(cat ? { pathname: '/(tabs)/shop', params: { cat } } : '/(tabs)/shop');
 
 const VIBES_GENZ: { label: string; t: TemplateId; bg: string; colour: string; go: () => void }[] = [
@@ -117,13 +116,13 @@ function Hero({ wide, from }: { wide: boolean; from: string }) {
       {/* sticker collage */}
       <View style={[st.collage, wide && st.collageWide]}>
         <Float distance={8} duration={2100} style={[st.card, st.c1, sticker(5), { backgroundColor: P.lilac }]}>
-          <SketchArt view={art('lehenga', { colour: '#C0466F', colour2: '#FFD84D', accent: '#FFD84D' })} uid="h1" showGuide={false} background="transparent" />
+          <Image source={{ uri: stylePhoto('lehenga', 0) }} style={st.cardPhoto} resizeMode="cover" />
         </Float>
         <Float distance={6} duration={1700} style={[st.card, st.c2, sticker(5), { backgroundColor: P.butter }]}>
-          <SketchArt view={art('coord', { colour: '#6C3BD1', colour2: '#6C3BD1' })} uid="h2" showGuide={false} background="transparent" />
+          <Image source={{ uri: stylePhoto(GENZ ? 'coord' : 'saree', 0) }} style={st.cardPhoto} resizeMode="cover" />
         </Float>
         <Float distance={7} duration={2400} style={[st.card, st.c3, sticker(5), { backgroundColor: P.mint }]}>
-          <SketchArt view={art('jumpsuit', { colour: '#FF4F9A', colour2: '#FF4F9A' })} uid="h3" showGuide={false} background="transparent" />
+          <Image source={{ uri: stylePhoto(GENZ ? 'bodycon' : 'anarkali', 0) }} style={st.cardPhoto} resizeMode="cover" />
         </Float>
         <Wiggle deg={6} base={-8} style={[st.badge, sticker(3)]}>
           <Text style={st.badgeSmall}>try-ons from</Text>
@@ -209,8 +208,8 @@ export default function Home() {
               <View key={c.label} style={{ width: `${100 / vibeCols}%`, padding: 5 }}>
                 <PressScale onPress={c.go}>
                   <View style={[st.vibe, sticker(3), { backgroundColor: c.bg }]}>
-                    <View style={{ width: '78%', aspectRatio: 0.78 }}>
-                      <SketchArt view={art(c.t, { colour: c.colour, colour2: c.t === 'coord' || c.t === 'jumpsuit' ? c.colour : GENZ ? '#FFD84D' : '#C9A24D' })} uid={`v-${k}`} showGuide={false} background="transparent" />
+                    <View style={st.vibePhoto}>
+                      <Image source={{ uri: stylePhoto(c.t, k) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                     </View>
                     <Text style={st.vibeT} numberOfLines={1}>{c.label}</Text>
                   </View>
@@ -299,7 +298,7 @@ export default function Home() {
               <Row gap={10} style={{ marginTop: wide ? 0 : 18, justifyContent: 'center' }}>
                 {(['coord_pants', 'anarkali', 'bodycon'] as TemplateId[]).map((t, i) => (
                   <Float key={t} distance={5} duration={1600 + i * 300} style={[st.mini, { transform: [{ rotate: `${(i - 1) * 6}deg` }] }]}>
-                    <SketchArt view={art(t, { colour: ['#FFD84D', '#FF4F9A', '#C6F1DC'][i], colour2: ['#FFD84D', '#FFD84D', '#C6F1DC'][i] })} uid={`s-${t}`} showGuide={false} background="transparent" />
+                    <Image source={{ uri: stylePhoto(t, i) }} style={{ width: '100%', height: '100%', borderRadius: 14 }} resizeMode="cover" />
                   </Float>
                 ))}
               </Row>
@@ -400,7 +399,9 @@ const st = StyleSheet.create({
   moreT: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: INK },
 
   vibes: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
-  vibe: { borderWidth: BW, borderColor: EDGE, borderRadius: 22, alignItems: 'center', paddingTop: 8, paddingBottom: 10 },
+  vibe: { borderWidth: BW, borderColor: EDGE, borderRadius: 22, alignItems: 'center', paddingTop: 8, paddingBottom: 10, paddingHorizontal: 8 },
+  vibePhoto: { width: '100%', aspectRatio: 0.8, borderRadius: 16, overflow: 'hidden', borderWidth: BW, borderColor: EDGE, marginBottom: 4, backgroundColor: '#00000010' },
+  cardPhoto: { width: '100%', height: '100%', borderRadius: 18 },
   vibeT: { fontFamily: fonts.display, fontSize: 13.5, color: INK, letterSpacing: -0.3, marginTop: 2 },
 
   tryBox: { backgroundColor: P.lilac, borderWidth: BW, borderColor: EDGE, borderRadius: 28, padding: 18 },

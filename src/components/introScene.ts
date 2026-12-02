@@ -175,11 +175,18 @@ const SPARKS = Array.from({ length: 9 }, (_, i) => ({ x: 40 + rand(i + 1, 9.1) *
 const star = (x: number, y: number, s: number) => `M${r1(x)},${r1(y - s)} Q${r1(x + s * 0.18)},${r1(y - s * 0.18)} ${r1(x + s)},${r1(y)} Q${r1(x + s * 0.18)},${r1(y + s * 0.18)} ${r1(x)},${r1(y + s)} Q${r1(x - s * 0.18)},${r1(y + s * 0.18)} ${r1(x - s)},${r1(y)} Q${r1(x - s * 0.18)},${r1(y - s * 0.18)} ${r1(x)},${r1(y - s)} Z`;
 
 const TAG = 'Imagine It. Sketch It. Wear It.';
+const CARD = { x: 72, y: 150, w: 216, h: 288 };
+/** 0..1 visibility of the real photo for look i */
+const photoAlpha = (t: number, i: number, n: number) => {
+  const inT = i === 0 ? 3.75 : 4.0 + (i - 1) * 0.55;
+  const outT = i === n - 1 ? 5.5 : 4.0 + i * 0.55;
+  return seg(t, inT, inT + 0.3) * (1 - seg(t, outT, outT + 0.3));
+};
 /** start of the morph into look i (i ≥ 1) */
 const LOOK_T = [3.3, 4.0, 4.55, 5.1];
 const MORPH = 0.32;
 
-export function scene(t: number, theme: IntroTheme = 'classic'): El[] {
+export function scene(t: number, theme: IntroTheme = 'classic', photos: string[] = []): El[] {
   const L = LOOKS[theme];
   const looks = OUTFITS[theme];
   const z = L.sticker;
@@ -223,6 +230,7 @@ export function scene(t: number, theme: IntroTheme = 'classic'): El[] {
       { tag: 'stop', props: { offset: 0.65, stopColor: L.wave[1], stopOpacity: 0.6 } },
       { tag: 'stop', props: { offset: 1, stopColor: L.wave[2], stopOpacity: 0 } },
     ] },
+    { tag: 'clipPath', props: { id: 'card' }, children: [{ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx: z ? 20 : 4 } }] },
     { tag: 'clipPath', props: { id: 'rise' }, children: [{ tag: 'rect', props: { x: 0, y: lerp(470, 160, ease(seg(t, 3.3, 3.9))), width: 360, height: 640 } }] },
   ] });
 
@@ -288,7 +296,25 @@ export function scene(t: number, theme: IntroTheme = 'classic'): El[] {
       dress.push({ tag: 'polyline', props: { points: pts(part.pts), fill: 'none', stroke: L.ink, strokeWidth: i < 2 ? L.inkW + 0.3 : L.inkW, strokeOpacity: r2(sketchFade * 0.9), strokeLinecap: 'round', strokeLinejoin: 'round' } });
     });
   }
-  out.push({ tag: 'g', props: { transform: dressTf }, children: dress });
+  const realA = photos.length ? Math.max(...photos.map((_, i) => photoAlpha(t, i, photos.length))) : 0;
+  out.push({ tag: 'g', props: { transform: dressTf, opacity: r2(1 - realA) }, children: dress });
+
+  // ---------- sketch → reality: real photos of each collection look
+  photos.forEach((href, i) => {
+    const a = photoAlpha(t, i, photos.length);
+    if (a <= 0) return;
+    const start = i === 0 ? 3.75 : 4.0 + (i - 1) * 0.55;
+    const zoom = lerp(1.08, 1, easeOut(seg(t, start, start + 0.9)));
+    const zw = CARD.w * zoom, zh = CARD.h * zoom;
+    const rot = z ? (i % 2 ? 3 : -3) : 0;
+    const kids: El[] = [];
+    if (z) kids.push({ tag: 'rect', props: { x: CARD.x + 7, y: CARD.y + 7, width: CARD.w, height: CARD.h, rx: 20, fill: '#0B0B0B' } });
+    else kids.push({ tag: 'rect', props: { x: CARD.x - 6, y: CARD.y - 6, width: CARD.w + 12, height: CARD.h + 12, rx: 6, fill: 'none', stroke: '#D8B878', strokeWidth: 0.8, strokeOpacity: 0.7 } });
+    kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx: z ? 20 : 4, fill: z ? '#2A0C48' : '#14110C' } });
+    kids.push({ tag: 'image', props: { href, x: r1(180 - zw / 2), y: r1(CARD.y + CARD.h / 2 - zh / 2), width: r1(zw), height: r1(zh), preserveAspectRatio: 'xMidYMid slice', clipPath: 'url(#card)' } });
+    kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx: z ? 20 : 4, fill: 'none', stroke: z ? '#0B0B0B' : '#F7EFE0', strokeWidth: z ? 3 : 0.6, strokeOpacity: z ? 1 : 0.5 } });
+    out.push({ tag: 'g', props: { opacity: r2(a), transform: `rotate(${rot} 180 294)` }, children: kids });
+  });
 
   const pencilA = sk > 0 && sk < 1 ? 1 : sk >= 1 ? 1 - seg(t, 3.4, 3.7) : 0;
   if (pencilA > 0) {

@@ -4,16 +4,21 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
+import { Image as RNImage } from 'react-native';
+import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Path, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
+import { INTRO_PHOTOS } from '@/data/photos';
 import { GENZ } from '@/theme';
 import { DURATION, El, H, scene, W } from './introScene';
 
 const THEME = GENZ ? 'genz' : 'classic';
+const PHOTOS = INTRO_PHOTOS[THEME];
+// start downloading the photos as soon as the app loads
+PHOTOS.forEach((u) => { RNImage.prefetch(u).catch(() => undefined); });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAGS: Record<string, React.ComponentType<any>> = {
   defs: Defs, linearGradient: LinearGradient, radialGradient: RadialGradient, stop: Stop, clipPath: ClipPath,
-  rect: Rect, circle: Circle, path: Path, polyline: Polyline, g: G, text: Text, tspan: TSpan,
+  rect: Rect, circle: Circle, image: Image, path: Path, polyline: Polyline, g: G, text: Text, tspan: TSpan,
 };
 
 function render(e: El | string, key: number): React.ReactNode {
@@ -58,7 +63,7 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
   return (
     <Pressable onPress={finish} style={st.root} accessibilityLabel="Dressmate intro, tap to skip">
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
-        {scene(t, THEME).map(render)}
+        {scene(t, THEME, PHOTOS).map(render)}
       </Svg>
     </Pressable>
   );

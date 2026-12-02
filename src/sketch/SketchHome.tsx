@@ -1,6 +1,6 @@
 /** Design tab — 2D section: garment templates and the user's saved (private) sketches. */
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, Image } from 'react-native';
 import { router } from 'expo-router';
 import { colors, GENZ, radius } from '@/theme';
 import { Chip, Row, SectionHeader, T, Tag, toast } from '@/components/ui';
@@ -10,7 +10,9 @@ import { SketchArt } from './SketchArt';
 import { useLibrary } from './store';
 import { TemplateId } from './types';
 import { DESIGN_GROUPS, designsFor, DesignGroup } from './designLibrary';
-import { GarmentArt } from './DesignTile';
+import { stylePhoto } from '@/data/photos';
+
+const idx = (id: string) => { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; return Math.abs(h); };
 
 const ago = (t: number) => {
   const h = (Date.now() - t) / 3600e3;
@@ -34,7 +36,13 @@ export function DesignLibrary({ open = 'edit' }: { open?: 'edit' | 'draw' }) {
       <View style={st.libGrid}>
         {shown.map((d) => (
           <Pressable key={d.id} style={st.libCard} onPress={() => router.push({ pathname: '/studio/sketch', params: { preset: d.id, draw: open === 'draw' ? '1' : undefined, t: Date.now() } })} testID={`design-${d.id}`}>
-            <View style={st.libArt}><GarmentArt template={d.template} spec={d.spec} uid={`lib-${d.id}`} /></View>
+            <View style={st.libArt}>
+              <Image source={{ uri: stylePhoto(d.template, idx(d.id)) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              <View style={st.libSwatch}>
+                <View style={[st.libDot, { backgroundColor: d.spec.colour ?? '#999' }]} />
+                {d.spec.colour2 ? <View style={[st.libDot, { backgroundColor: d.spec.colour2, marginLeft: -5 }]} /> : null}
+              </View>
+            </View>
             <T v="labelMd" numberOfLines={2} style={{ marginTop: 6 }}>{d.name}</T>
             <T v="labelSm" color={colors.onSurfaceVariant}>{d.group}</T>
           </Pressable>
@@ -101,6 +109,8 @@ export function SketchHome() {
 const st = StyleSheet.create({
   libGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   libCard: { width: '31%', flexGrow: 1, minWidth: 96, maxWidth: 190 },
+  libSwatch: { position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 12, padding: 3 },
+  libDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: '#fff' },
   libArt: { aspectRatio: 3 / 4, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surfaceLowest, borderWidth: 1, borderColor: colors.hairline },
   more: { alignItems: 'center', paddingVertical: 12 },
   tpl: { width: 112 },

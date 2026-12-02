@@ -1,4 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
+import { PLACE_PHOTOS, unsplash } from './photos';
 
 /**
  * IMAGE REGISTRY — add your images here.
@@ -88,5 +89,8 @@ export const IMAGES: Record<string, ImageSourcePropType | undefined> = {
   'post-6': undefined,
   'creator-ananya': undefined,
 };
+
+// fill every empty slot that has a real photo
+for (const [k, id] of Object.entries(PLACE_PHOTOS)) if (!IMAGES[k]) IMAGES[k] = { uri: unsplash(id, k.startsWith('cat-') ? 400 : 720, k.startsWith('cat-') ? 400 : undefined) };
 
 export type ImageKey = keyof typeof IMAGES | string;

@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, DimensionValue, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, DimensionValue, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { router } from 'expo-router';
-import { colors, fonts, gradients } from '@/theme';
+import { colors, fonts, gradients, GENZ } from '@/theme';
 import { Field, Row, Screen, T, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { FadeInUp, Float, Glow, PressScale, Sheen } from '@/components/anim';
-import { SketchArt } from '@/sketch/SketchArt';
-import { templateSpec } from '@/sketch/garment';
+import { FadeInUp, Glow, PressScale, Sheen } from '@/components/anim';
+import { PRODUCT_PHOTOS, unsplash } from '@/data/photos';
 import { useApp, Role } from '@/store/useApp';
 import { auth, setAuthToken } from '@/services/api';
 import { isEmail, isIndianMobile } from '@/services/security';
@@ -165,10 +164,7 @@ export default function Login() {
         <FadeInUp delay={320} style={st.archWrap}>
           <View style={st.archOuter}>
             <View style={st.archInner}>
-              <Float style={st.art} distance={5}>
-                <View style={st.artBack}><SketchArt view={{ garment: { ...templateSpec('saree'), colour: '#C0466F', colour2: GOLD }, showGarment: true, layers: [] }} uid="lg-a" showGuide={false} background="transparent" /></View>
-                <View style={st.artFront}><SketchArt view={{ garment: { ...templateSpec('lehenga'), colour: '#F4E2C8', colour2: '#B6843F', accent: '#B6843F' }, showGarment: true, layers: [] }} uid="lg-b" showGuide={false} background="transparent" /></View>
-              </Float>
+              <Image source={{ uri: unsplash(GENZ ? PRODUCT_PHOTOS.p11 : PRODUCT_PHOTOS.p5, 400) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
             </View>
           </View>
         </FadeInUp>
@@ -265,9 +261,6 @@ const st = StyleSheet.create({
   archWrap: { width: 150, marginTop: 18 },
   archOuter: { width: 150, height: 262, borderTopLeftRadius: 75, borderTopRightRadius: 75, borderWidth: 1.5, borderColor: GOLD, borderStyle: 'dashed', padding: 5, backgroundColor: 'rgba(235,203,158,0.06)' },
   archInner: { flex: 1, borderTopLeftRadius: 70, borderTopRightRadius: 70, borderWidth: 1, borderColor: 'rgba(235,203,158,0.45)', overflow: 'hidden', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
-  art: { width: 138, height: 240, marginTop: 6 },
-  artBack: { position: 'absolute', left: -8, top: 24, width: 92, height: 134, opacity: 0.85 },
-  artFront: { position: 'absolute', right: -6, top: 52, width: 104, height: 156 },
   sheet: { flexGrow: 1, backgroundColor: IVORY, paddingHorizontal: 22, paddingTop: 22, paddingBottom: 30, marginTop: -26, borderTopLeftRadius: 30, borderTopRightRadius: 30 },
   seg: { flexDirection: 'row', backgroundColor: colors.surfaceContainer, borderRadius: 999, padding: 4 },
   segBtn: { flex: 1, paddingVertical: 11, borderRadius: 999 },
