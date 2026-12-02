@@ -20,7 +20,7 @@ services:
       - key: PROVIDER_MODE
         value: mock
       - key: CORS_ORIGINS
-        value: https://aura-fashion.vercel.app,http://localhost:8081
+        value: https://aura-fashion-hazel.vercel.app,https://aura-fashion-rajeev-s-projects3.vercel.app,http://localhost:8081
       - key: JWT_SECRET
         generateValue: true
       - key: URL_SIGNING_SECRET

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, ImageStyle, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { IMAGES } from '@/data/images';
@@ -51,11 +51,13 @@ export function Photo({
     if (/^(https?:|file:|data:|blob:|content:|ph:)/.test(src)) source = { uri: src };
     else source = IMAGES[src];
   }
+  const [failed, setFailed] = useState<string | null>(null);
+  if (failed && failed === src) source = undefined;
   const pal = PALETTES[hash(src || label || 'x') % PALETTES.length];
   return (
     <View style={[{ overflow: 'hidden', borderRadius: rounded, backgroundColor: pal[0] }, style]}>
       {source ? (
-        <Image source={source} style={StyleSheet.absoluteFill as StyleProp<ImageStyle>} resizeMode={contentFit} />
+        <Image source={source} style={StyleSheet.absoluteFill as StyleProp<ImageStyle>} resizeMode={contentFit} onError={() => setFailed(src ?? null)} />
       ) : art ? (
         <LinearGradient colors={pal} style={StyleSheet.absoluteFill}>{art}</LinearGradient>
       ) : (
