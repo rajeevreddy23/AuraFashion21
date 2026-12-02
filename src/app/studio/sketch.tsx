@@ -21,6 +21,7 @@ import { ExportHost } from '@/sketch/ExportHost';
 import { activeLayer, newLayer, newSketch, useEditor, useLibrary } from '@/sketch/store';
 import { saveSketch } from '@/services/designSync';
 import Window3D from '@/studio/Window3D';
+import PatternView from '@/studio/PatternView';
 import { MALE_ARCHETYPES, BODY_ARCHETYPES, Body } from '@/studio/model';
 import { defaultBodyFor } from '@/studio/fromSketch';
 import { GarmentSpec, PartKey, PartLook, TemplateId, Tool } from '@/sketch/types';
@@ -38,7 +39,7 @@ const TOOLS: { t: Tool; icon: string; label: string }[] = [
 ];
 
 type PanelKey = 'garment' | 'fabric' | 'decor' | 'layers' | 'stroke' | 'avatar';
-type Mode = '2d' | 'split' | '3d';
+type Mode = '2d' | 'pattern' | 'split' | '3d';
 
 export default function SketchStudio() {
   const { id, template, preset, figure, draw, t: stamp } = useLocalSearchParams<{ id?: string; template?: string; preset?: string; figure?: string; draw?: string; t?: string }>();
@@ -52,6 +53,7 @@ export default function SketchStudio() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<Mode>(() => (width >= 900 ? 'split' : '2d'));
   const [avBody, setAvBody] = useState<Partial<Body>>({});
+  const [avStyle, setAvStyle] = useState<'mannequin' | 'human'>('mannequin');
 
   // open existing design or start from a template
   useEffect(() => {
@@ -149,9 +151,9 @@ export default function SketchStudio() {
         ))}
       </View>
       <View style={st.viewSeg}>
-        {(wide ? (['2d', 'split', '3d'] as const) : (['2d', '3d'] as const)).map((k) => (
+        {(wide ? (['2d', 'pattern', 'split', '3d'] as const) : (['2d', 'pattern', '3d'] as const)).map((k) => (
           <Pressable key={k} onPress={() => setMode(k)} style={[st.viewSegItem, mode === k && st.viewSegOn]} accessibilityLabel={`${k} workspace`}>
-            <T v="labelMd" color={mode === k ? colors.white : colors.onSurfaceVariant}>{k === '2d' ? '2D' : k === '3d' ? '3D' : '2D+3D'}</T>
+            <T v="labelMd" color={mode === k ? colors.white : colors.onSurfaceVariant}>{k === '2d' ? '2D' : k === '3d' ? '3D' : k === 'pattern' ? 'Pattern' : '2D+3D'}</T>
           </Pressable>
         ))}
       </View>
@@ -449,7 +451,13 @@ export default function SketchStudio() {
             <Chip key={k} label={label} active={(v.figure ?? 'female') === k} onPress={() => { setAvBody({}); ed.edit((d) => { d.views.front.figure = k; d.views.back.figure = k; }); }} />
           ))}
         </Row>
-        <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Skin tone</T>
+        <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>3D avatar style</T>
+        <Row gap={8} style={{ marginBottom: 12 }}>
+          {([['mannequin', 'Mannequin'], ['human', 'Realistic']] as const).map(([k, label]) => (
+            <Chip key={k} label={label} active={avStyle === k} onPress={() => setAvStyle(k)} />
+          ))}
+        </Row>
+        <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Skin tone (2D model{avStyle === 'human' ? ' and realistic 3D' : ''})</T>
         <View style={st.swatches}>
           {SKIN_TONES.map((c) => (
             <Pressable key={c} onPress={() => ed.edit((d) => { d.views.front.skin = c; d.views.back.skin = c; })} style={[st.swatch, { backgroundColor: c }, (v.skin ?? DEFAULT_SKIN) === c && st.swatchOn]} accessibilityLabel={`Skin ${c}`} />
@@ -514,7 +522,7 @@ export default function SketchStudio() {
     <View style={st.root}>
       {topBar}
       <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
-        {mode !== '3d' && (
+        {(mode === '2d' || mode === 'split') && (
           <View style={{ flex: mode === 'split' ? 1.15 : 1, flexDirection: 'row' }}>
             {toolbar}
             <View style={{ flex: 1 }}>
@@ -525,9 +533,14 @@ export default function SketchStudio() {
             </View>
           </View>
         )}
-        {mode !== '2d' && (
+        {mode === 'pattern' && (
+          <View style={{ flex: 1 }}>
+            <PatternView spec={g} sex={avSex} skin={v.skin ?? DEFAULT_SKIN} body={avBody} />
+          </View>
+        )}
+        {(mode === 'split' || mode === '3d') && (
           <View style={{ flex: 1, borderLeftWidth: wide && mode === 'split' ? 1 : 0, borderLeftColor: colors.ghost }}>
-            <Window3D spec={g} sex={avSex} skin={v.skin ?? DEFAULT_SKIN} body={avBody} name={doc.name} />
+            <Window3D spec={g} sex={avSex} skin={v.skin ?? DEFAULT_SKIN} body={avBody} name={doc.name} avatarStyle={avStyle} />
           </View>
         )}
         {side}

@@ -71,6 +71,7 @@ export interface Design {
   sourceProductId?: string; // when customising a shop dress
   sex?: 'f' | 'm';
   skin?: string;
+  avatarStyle?: 'mannequin' | 'human';
   pants?: 'straight' | 'palazzo' | 'churidar' | 'salwar' | 'none';
   pantsColor?: string;
   hidden: string[]; // layer ids hidden in 3D

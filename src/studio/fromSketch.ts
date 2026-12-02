@@ -20,6 +20,7 @@ export interface AvatarSetup {
   sex: 'f' | 'm';
   skin?: string;
   body?: Partial<Body>;
+  style?: 'mannequin' | 'human';
 }
 
 function typeFor(t: GarmentSpec['template']): { type: GarmentType; hasSkirt: boolean; hasPants: boolean; hasTop: boolean; blouseLen: number } {
@@ -50,6 +51,7 @@ export function designFromSketch(spec: GarmentSpec, av: AvatarSetup, name = 'Ske
   d.sourceProductId = undefined;
   d.sex = av.sex;
   d.skin = av.skin ?? DEFAULT_SKIN;
+  d.avatarStyle = av.style ?? 'mannequin';
   d.body = { ...d.body, ...defaultBodyFor(av.sex), ...av.body };
 
   const look = spec.looks ?? {};

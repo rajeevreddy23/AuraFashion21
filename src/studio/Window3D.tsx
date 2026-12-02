@@ -25,7 +25,7 @@ const MOTIONS: { k: Motion; l: string }[] = [
   { k: 'twirl', l: 'Twirl' },
 ];
 
-export default function Window3D({ spec, sex, skin, body, name }: { spec: GarmentSpec; sex: 'f' | 'm'; skin: string; body: Partial<Body>; name: string }) {
+export default function Window3D({ spec, sex, skin, body, name, avatarStyle = 'mannequin' }: { spec: GarmentSpec; sex: 'f' | 'm'; skin: string; body: Partial<Body>; name: string; avatarStyle?: 'mannequin' | 'human' }) {
   const [view, setView] = useState<View3D>('front');
   const [motion, setMotion] = useState<Motion>('drape');
   const [playing, setPlaying] = useState(true);
@@ -33,12 +33,12 @@ export default function Window3D({ spec, sex, skin, body, name }: { spec: Garmen
   const [wire, setWire] = useState(false);
 
   // debounce 2D edits so dragging a slider never stalls the 3D window
-  const [live, setLive] = useState({ spec, sex, skin, body });
+  const [live, setLive] = useState({ spec, sex, skin, body, avatarStyle });
   useEffect(() => {
-    const t = setTimeout(() => setLive({ spec, sex, skin, body }), 220);
+    const t = setTimeout(() => setLive({ spec, sex, skin, body, avatarStyle }), 220);
     return () => clearTimeout(t);
-  }, [spec, sex, skin, body]);
-  const design = useMemo(() => designFromSketch(live.spec, { sex: live.sex, skin: live.skin, body: live.body }, name), [live, name]);
+  }, [spec, sex, skin, body, avatarStyle]);
+  const design = useMemo(() => designFromSketch(live.spec, { sex: live.sex, skin: live.skin, body: live.body, style: live.avatarStyle }, name), [live, name]);
 
   // drape settles for ~3 s then rests (saves battery); walk / twirl keep going until paused
   useEffect(() => {
@@ -50,8 +50,8 @@ export default function Window3D({ spec, sex, skin, body, name }: { spec: Garmen
   }, [design, motion]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#EDEBE6' }}>
-      <Viewport3D style={{ flex: 1 }} design={design} motion={motion} playing={playing} view={view} wireframe={wire} restartKey={restartKey} wind={1.2} />
+    <View style={{ flex: 1, backgroundColor: '#E6E8EC' }}>
+      <Viewport3D style={{ flex: 1 }} background="#E6E8EC" design={design} motion={motion} playing={playing} view={view} wireframe={wire} restartKey={restartKey} wind={1.2} />
       <View style={st.views} pointerEvents="box-none">
         {VIEWS.map((x) => (
           <Pressable key={x.k} onPress={() => setView(x.k)} style={[st.pill, view === x.k && st.pillOn]} accessibilityLabel={`${x.l} view`}>
