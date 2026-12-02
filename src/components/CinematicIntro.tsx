@@ -1,0 +1,64 @@
+/**
+ * Dressmate launch intro (≈7 s, portrait). Renders the scene from introScene.ts every frame
+ * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
+ */
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
+import { DURATION, El, H, scene, W } from './introScene';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const TAGS: Record<string, React.ComponentType<any>> = {
+  defs: Defs, linearGradient: LinearGradient, radialGradient: RadialGradient, stop: Stop, clipPath: ClipPath,
+  rect: Rect, circle: Circle, path: Path, polyline: Polyline, g: G, text: Text, tspan: TSpan,
+};
+
+function render(e: El | string, key: number): React.ReactNode {
+  if (typeof e === 'string') return e;
+  const C = TAGS[e.tag];
+  if (!C) return null;
+  return <C key={key} {...e.props}>{e.children?.map(render)}</C>;
+}
+
+let shown = false;
+export function introAlreadyShown(): boolean {
+  if (shown) return true;
+  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro')) return true; } catch { /* private mode */ }
+  return false;
+}
+
+export default function CinematicIntro({ onDone }: { onDone: () => void }) {
+  const [t, setT] = useState(0);
+  const done = useRef(false);
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    shown = true;
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro', '1'); } catch { /* ignore */ }
+    onDone();
+  };
+  useEffect(() => {
+    let raf = 0;
+    let t0 = 0;
+    const tick = (now: number) => {
+      if (!t0) t0 = now;
+      const s = (now - t0) / 1000;
+      setT(s);
+      if (s >= DURATION) finish();
+      else raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <Pressable onPress={finish} style={st.root} accessibilityLabel="Dressmate intro, tap to skip">
+      <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
+        {scene(t).map(render)}
+      </Svg>
+    </Pressable>
+  );
+}
+
+const st = StyleSheet.create({ root: { flex: 1, backgroundColor: '#050505' } });

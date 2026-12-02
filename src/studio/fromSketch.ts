@@ -76,6 +76,15 @@ export function designFromSketch(spec: GarmentSpec, av: AvatarSetup, name = 'Ske
   p.dupattaLength = spec.template === 'saree' ? 550 : 240;
   if (spec.template === 'saree') p.flare = Math.min(p.flare, 0.35);
 
+  const adj = spec.patternAdj ?? {};
+  if (adj.bodiceLen != null) p.blouseLength = adj.bodiceLen;
+  if (adj.sleeveLen != null) p.sleeveLength = adj.sleeveLen;
+  if (adj.skirtLen != null && info.hasSkirt) p.skirtLength = adj.skirtLen;
+  if (adj.flare != null) p.flare = adj.flare;
+  if (adj.panels != null) p.kaliCount = adj.panels;
+  if (adj.ease != null) p.ease = adj.ease;
+  if (adj.dupattaLen != null) p.dupattaLength = adj.dupattaLen;
+
   d.trims = spec.border === 'none' ? [] : ['zari'];
   d.hidden = [];
   if (!info.hasTop) d.hidden.push('blouse');

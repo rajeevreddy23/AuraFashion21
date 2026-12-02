@@ -21,7 +21,8 @@ import { ExportHost } from '@/sketch/ExportHost';
 import { activeLayer, newLayer, newSketch, useEditor, useLibrary } from '@/sketch/store';
 import { saveSketch } from '@/services/designSync';
 import Window3D from '@/studio/Window3D';
-import PatternView from '@/studio/PatternView';
+import PatternEditor from '@/studio/PatternEditor';
+import PiecePanel from '@/studio/PiecePanel';
 import { MALE_ARCHETYPES, BODY_ARCHETYPES, Body } from '@/studio/model';
 import { defaultBodyFor } from '@/studio/fromSketch';
 import { GarmentSpec, PartKey, PartLook, TemplateId, Tool } from '@/sketch/types';
@@ -38,8 +39,8 @@ const TOOLS: { t: Tool; icon: string; label: string }[] = [
   { t: 'pan', icon: 'hand-back-right-outline', label: 'Pan' },
 ];
 
-type PanelKey = 'garment' | 'fabric' | 'decor' | 'layers' | 'stroke' | 'avatar';
-type Mode = '2d' | 'pattern' | 'split' | '3d';
+type PanelKey = 'garment' | 'fabric' | 'decor' | 'layers' | 'stroke' | 'avatar' | 'pieces';
+type Mode = '2d' | 'pattern' | 'split' | 'pat3d' | '3d';
 
 export default function SketchStudio() {
   const { id, template, preset, figure, draw, t: stamp } = useLocalSearchParams<{ id?: string; template?: string; preset?: string; figure?: string; draw?: string; t?: string }>();
@@ -54,6 +55,10 @@ export default function SketchStudio() {
   const [mode, setMode] = useState<Mode>(() => (width >= 900 ? 'split' : '2d'));
   const [avBody, setAvBody] = useState<Partial<Body>>({});
   const [avStyle, setAvStyle] = useState<'mannequin' | 'human'>('mannequin');
+  const [pieceSel, setPieceSel] = useState<string | null>(null);
+  const patternMode = mode === 'pattern' || mode === 'pat3d';
+  const choosePiece = (id: string | null) => { setPieceSel(id); if (id) setPanel('pieces'); };
+  const switchMode = (m: Mode) => { setMode(m); if (m === 'pattern' || m === 'pat3d') setPanel('pieces'); else if (panel === 'pieces') setPanel('garment'); };
 
   // open existing design or start from a template
   useEffect(() => {
@@ -151,9 +156,9 @@ export default function SketchStudio() {
         ))}
       </View>
       <View style={st.viewSeg}>
-        {(wide ? (['2d', 'pattern', 'split', '3d'] as const) : (['2d', 'pattern', '3d'] as const)).map((k) => (
-          <Pressable key={k} onPress={() => setMode(k)} style={[st.viewSegItem, mode === k && st.viewSegOn]} accessibilityLabel={`${k} workspace`}>
-            <T v="labelMd" color={mode === k ? colors.white : colors.onSurfaceVariant}>{k === '2d' ? '2D' : k === '3d' ? '3D' : k === 'pattern' ? 'Pattern' : '2D+3D'}</T>
+        {(wide ? (['2d', 'pattern', 'split', 'pat3d', '3d'] as const) : (['2d', 'pattern', '3d'] as const)).map((k) => (
+          <Pressable key={k} onPress={() => switchMode(k)} style={[st.viewSegItem, mode === k && st.viewSegOn]} accessibilityLabel={`${k} workspace`}>
+            <T v="labelMd" color={mode === k ? colors.white : colors.onSurfaceVariant}>{k === '2d' ? '2D' : k === '3d' ? '3D' : k === 'pattern' ? 'Pattern' : k === 'pat3d' ? 'Pattern+3D' : '2D+3D'}</T>
           </Pressable>
         ))}
       </View>
@@ -257,6 +262,7 @@ export default function SketchStudio() {
   };
 
   const panels: Record<PanelKey, React.ReactNode> = {
+    pieces: <PiecePanel spec={g} sex={avSex} skin={v.skin ?? DEFAULT_SKIN} body={avBody} selected={pieceSel} onSelect={setPieceSel} />,
     garment: (
       <>
         <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Model</T>
@@ -496,7 +502,7 @@ export default function SketchStudio() {
 
   const panelTabs = (
     <View style={st.tabs}>
-      {([['garment', 'Parts', 'checkroom'], ['fabric', 'Fabric', 'texture'], ['decor', 'Decor', 'auto_awesome'], ['layers', 'Layers', 'layers'], ['stroke', 'Pen', 'edit'], ['avatar', 'Avatar', 'person']] as const).map(([k, label, icon]) => (
+      {(patternMode ? ([['pieces', 'Pieces', 'content_cut'], ['garment', 'Parts', 'checkroom'], ['stroke', 'Pen', 'edit'], ['avatar', 'Avatar', 'person']] as const) : ([['garment', 'Parts', 'checkroom'], ['fabric', 'Fabric', 'texture'], ['decor', 'Decor', 'auto_awesome'], ['layers', 'Layers', 'layers'], ['stroke', 'Pen', 'edit'], ['avatar', 'Avatar', 'person']] as const)).map(([k, label, icon]) => (
         <Pressable key={k} onPress={() => setPanel(k)} style={[st.tab, panel === k && st.tabOn]} testID={`panel-${k}`}>
           <Icon name={icon} size={18} color={panel === k ? colors.primary : colors.onSurfaceVariant} />
           <T v="labelSm" color={panel === k ? colors.primary : colors.onSurfaceVariant}>{label}</T>
@@ -533,13 +539,13 @@ export default function SketchStudio() {
             </View>
           </View>
         )}
-        {mode === 'pattern' && (
-          <View style={{ flex: 1 }}>
-            <PatternView spec={g} sex={avSex} skin={v.skin ?? DEFAULT_SKIN} body={avBody} />
+        {patternMode && (
+          <View style={{ flex: mode === 'pat3d' ? 1.15 : 1 }}>
+            <PatternEditor spec={g} sex={avSex} skin={v.skin ?? DEFAULT_SKIN} body={avBody} selected={pieceSel} onSelect={choosePiece} />
           </View>
         )}
-        {(mode === 'split' || mode === '3d') && (
-          <View style={{ flex: 1, borderLeftWidth: wide && mode === 'split' ? 1 : 0, borderLeftColor: colors.ghost }}>
+        {(mode === 'split' || mode === '3d' || mode === 'pat3d') && (
+          <View style={{ flex: 1, borderLeftWidth: wide && mode !== '3d' ? 1 : 0, borderLeftColor: colors.ghost }}>
             <Window3D spec={g} sex={avSex} skin={v.skin ?? DEFAULT_SKIN} body={avBody} name={doc.name} avatarStyle={avStyle} />
           </View>
         )}

@@ -50,7 +50,30 @@ export interface GarmentSpec {
   dupatta: boolean;
   /** per-part looks (top, sleeves, bottom, dupatta, border, collar) — falls back to the garment-wide values */
   looks?: Partial<Record<PartKey, PartLook>>;
+  /** CLO-style pattern data: numeric adjustments (cm), per-piece looks, piece placement and internal lines */
+  patternAdj?: PatternAdj;
+  pieceLooks?: Record<string, PartLook>;
+  piecePlace?: Record<string, PiecePlace>;
+  pieceHidden?: string[];
+  patternLines?: PatternLine[];
+  fabricWidth?: number; // cm, cutting layout width
 }
+
+export interface PatternAdj {
+  bodiceLen?: number;
+  sleeveLen?: number;
+  skirtLen?: number;
+  pantsLen?: number;
+  flare?: number; // 0..1
+  panels?: number;
+  ease?: number;
+  dupattaLen?: number;
+}
+/** placement on the cutting sheet, in cm; r = rotation in degrees */
+export interface PiecePlace { x: number; y: number; r: 0 | 90 | 180 | 270 }
+export type PatternLineKind = 'line' | 'stitch' | 'fold';
+/** internal line drawn on a piece, points in the piece's own cm coordinates */
+export interface PatternLine { id: string; piece: string; pts: number[]; colour: string; kind: PatternLineKind }
 
 export interface Xform { tx: number; ty: number; sx: number; sy: number; rot: number }
 export const IDENTITY: Xform = { tx: 0, ty: 0, sx: 1, sy: 1, rot: 0 };
