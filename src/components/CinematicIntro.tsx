@@ -5,7 +5,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
+import { GENZ } from '@/theme';
 import { DURATION, El, H, scene, W } from './introScene';
+
+const THEME = GENZ ? 'genz' : 'classic';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAGS: Record<string, React.ComponentType<any>> = {
@@ -55,10 +58,10 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
   return (
     <Pressable onPress={finish} style={st.root} accessibilityLabel="Dressmate intro, tap to skip">
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
-        {scene(t).map(render)}
+        {scene(t, THEME).map(render)}
       </Svg>
     </Pressable>
   );
 }
 
-const st = StyleSheet.create({ root: { flex: 1, backgroundColor: '#050505' } });
+const st = StyleSheet.create({ root: { flex: 1, backgroundColor: GENZ ? '#14082A' : '#050505' } });
