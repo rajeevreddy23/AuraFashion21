@@ -16,7 +16,7 @@ import { SLOT_IMAGES } from './images.slots';
 /**
  * INTRO PHOTOS — the four looks shown in the launch film, in order.
  * Swap a file here to change the intro (keep tall, full-length shots; the card is about 1 : 2.3).
- * Their names and collection tags live in src/components/introScene.ts (OUTFITS).
+ * The film itself is src/components/introFilm.ts (one column per photo; the 2nd photo opens to full screen).
  */
 export const INTRO_IMAGES: Record<'classic' | 'genz', number[]> = {
   classic: [

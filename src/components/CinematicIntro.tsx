@@ -1,5 +1,5 @@
 /**
- * Dressmate launch intro (≈7 s, portrait). Renders the scene from introScene.ts every frame
+ * Dressmate launch intro (≈6.8 s, portrait, "lookbook"). Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -7,13 +7,13 @@ import { Pressable, StyleSheet } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
 import { INTRO_IMAGES } from '@/data/images';
 import { GENZ } from '@/theme';
-import { DURATION, El, H, scene, W } from './introScene';
+import { DURATION, El, H, scene, W } from './introFilm';
 
 const THEME = GENZ ? 'genz' : 'classic';
 // the boutique's own photos, bundled with the app (no download, no network wait)
 const PHOTOS = INTRO_IMAGES[THEME];
 // start just as the light opens (skips the empty dark first beat): about 6.5 s in all
-const START = 0.8;
+const START = 0;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAGS: Record<string, React.ComponentType<any>> = {
