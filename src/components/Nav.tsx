@@ -105,11 +105,11 @@ export function ThemeSwitch({ style, compact }: { style?: object; compact?: bool
     <Pressable
       onPress={() => switchMode(GENZ ? 'classic' : 'genz')}
       accessibilityRole="button"
-      accessibilityLabel={GENZ ? 'Switch to the classic theme' : 'Switch to the Gen-Z theme'}
-      style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: compact ? 0 : 12, width: compact ? 40 : undefined, justifyContent: 'center', borderRadius: 20, backgroundColor: GENZ ? '#FFD84D' : colors.primarySoft, borderWidth: BW, borderColor: GENZ ? EDGE : colors.primaryFixed }, GENZ ? sticker(2) : null, style]}
+      accessibilityLabel={GENZ ? 'Switch to the Classic look' : 'Switch to the Gen-Z look'}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: compact ? 0 : 12, width: compact ? 40 : undefined, justifyContent: 'center', borderRadius: 20, backgroundColor: GENZ ? '#FFFFFF' : colors.primarySoft, borderWidth: BW, borderColor: GENZ ? EDGE : colors.primaryFixed }, style]}
     >
-      <Icon name={GENZ ? 'auto_awesome' : 'diamond'} size={17} color={GENZ ? '#24131F' : colors.primary} />
-      {compact ? null : <Text style={{ fontSize: 12.5, fontFamily: fonts.bodyBold, color: GENZ ? '#24131F' : colors.primary }}>{GENZ ? 'gen-z' : 'classic'}</Text>}
+      <Icon name={GENZ ? 'diamond' : 'auto_awesome'} size={17} color={GENZ ? '#FF3E7F' : colors.primary} />
+      {compact ? null : <Text style={{ fontSize: 12.5, fontFamily: fonts.bodyBold, color: colors.primary }}>{GENZ ? 'Classic' : 'Gen-Z'}</Text>}
     </Pressable>
   );
 }

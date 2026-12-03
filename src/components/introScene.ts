@@ -159,11 +159,11 @@ const LOOKS: Record<IntroTheme, Look> = {
     labelFont: 'DMSans_500Medium', chips: ['#D8B878'],
   },
   genz: {
-    bgA: '#14082A', bgB: '#2A0C48', glow: '#FF7BC2', silk: ['#FF8FC8', '#FF4FA3', '#B98CFF', '#7FF5D2', '#FFE27A'], sheen: '#FFFFFF',
-    ink: '#FFFFFF', inkW: 2, pencil: '#FF4FA3', pencilCap: '#FFE27A',
+    bgA: '#0E0D0F', bgB: '#1E1820', glow: '#FF6E9C', silk: ['#FFD0DF', '#FF3E7F', '#FF8DB5', '#FFFFFF', '#FFC2D6'], sheen: '#FFFFFF',
+    ink: '#FFFFFF', inkW: 1.6, pencil: '#FF3E7F', pencilCap: '#FFFFFF',
     sticker: true, word: 'dressmate', wordFont: 'PlusJakartaSans_800ExtraBold', wordSize: 46, adv: [29, 20, 26, 23, 23, 40, 26, 18, 26],
-    wordFill: '#FFFFFF', wordShadow: '#FF4FA3', tagColour: '#FFE27A', tagFont: 'DMSans_600SemiBold', wave: ['#FF4FA3', '#B98CFF', '#7FF5D2'],
-    labelFont: 'PlusJakartaSans_800ExtraBold', chips: ['#FFE27A', '#7FF5D2', '#FF8FC8', '#B98CFF', '#FFFFFF'],
+    wordFill: '#FFFFFF', wordShadow: '#FF3E7F', tagColour: '#FF8DB5', tagFont: 'DMSans_600SemiBold', wave: ['#FF3E7F', '#FF8DB5', '#FFFFFF'],
+    labelFont: 'PlusJakartaSans_800ExtraBold', chips: ['#FFFFFF', '#FFC2D6', '#FF8DB5', '#FFE4EE', '#FFFFFF'],
   },
 };
 
@@ -222,7 +222,7 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc
     { tag: 'linearGradient', props: { id: 'bg', x1: 0, y1: 0, x2: 0, y2: 640, gradientUnits: 'userSpaceOnUse' }, children: stops([L.bgA, L.bgB, L.bgA]) },
     { tag: 'radialGradient', props: { id: 'light', cx: 180, cy: 300, r: 300, gradientUnits: 'userSpaceOnUse' }, children: [
       { tag: 'stop', props: { offset: 0, stopColor: L.glow, stopOpacity: z ? 0.42 : 0.55 } },
-      { tag: 'stop', props: { offset: 0.45, stopColor: z ? '#7A3CFF' : '#8C6E46', stopOpacity: z ? 0.22 : 0.16 } },
+      { tag: 'stop', props: { offset: 0.45, stopColor: z ? '#5A2A40' : '#8C6E46', stopOpacity: z ? 0.22 : 0.16 } },
       { tag: 'stop', props: { offset: 1, stopColor: '#000000', stopOpacity: 0 } },
     ] },
     { tag: 'linearGradient', props: { id: 'silk', x1: 60 + shimmer, y1: 0, x2: 300 + shimmer, y2: 640, gradientUnits: 'userSpaceOnUse' }, children: stops(L.silk) },
@@ -251,7 +251,7 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc
     // soft neon spotlights drifting in the background
     for (let i = 0; i < 3; i++) {
       const a = seg(t, 0.2 + i * 0.2, 1.4 + i * 0.2) * (1 - seg(t, 6.9, 7.3));
-      out.push({ tag: 'circle', props: { cx: r1(60 + i * 120 + Math.sin(t * 0.9 + i) * 30), cy: r1(120 + i * 170 + Math.cos(t * 0.7 + i) * 20), r: 80, fill: ['#FF4FA3', '#7A3CFF', '#3EE0B0'][i], opacity: r2(a * 0.12) } });
+      out.push({ tag: 'circle', props: { cx: r1(60 + i * 120 + Math.sin(t * 0.9 + i) * 30), cy: r1(120 + i * 170 + Math.cos(t * 0.7 + i) * 20), r: 80, fill: ['#FF3E7F', '#5A2A40', '#FF8DB5'][i], opacity: r2(a * 0.08) } });
     }
   }
 

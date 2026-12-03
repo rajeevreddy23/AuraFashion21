@@ -69,4 +69,4 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
   );
 }
 
-const st = StyleSheet.create({ root: { flex: 1, backgroundColor: GENZ ? '#14082A' : '#050505' } });
+const st = StyleSheet.create({ root: { flex: 1, backgroundColor: GENZ ? '#0E0D0F' : '#050505' } });
