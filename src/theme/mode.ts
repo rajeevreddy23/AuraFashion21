@@ -11,9 +11,9 @@ export const KEY = 'aura.theme';
 export function readMode(): ThemeMode {
   try {
     const v = Platform.OS === 'web' ? (typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null) : SecureStore.getItem(KEY);
-    return v === 'classic' ? 'classic' : 'genz';
+    return v === 'genz' ? 'genz' : 'classic'; // everyone starts in Classic; Gen-Z is a choice
   } catch {
-    return 'genz';
+    return 'classic';
   }
 }
 

@@ -57,7 +57,7 @@ export function Photo({
   return (
     <View style={[{ overflow: 'hidden', borderRadius: rounded, backgroundColor: pal[0] }, style]}>
       {source ? (
-        <Image source={source} style={StyleSheet.absoluteFill as StyleProp<ImageStyle>} resizeMode={contentFit} onError={() => setFailed(src ?? null)} />
+        <Image source={source} style={styles.fill} resizeMode={contentFit} onError={() => setFailed(src ?? null)} />
       ) : art ? (
         <LinearGradient colors={pal} style={StyleSheet.absoluteFill}>{art}</LinearGradient>
       ) : (
@@ -76,6 +76,8 @@ export function Photo({
 }
 
 const styles = StyleSheet.create({
+  // explicit size: on web a bundled image otherwise keeps its own pixel size and shows only a zoomed corner
+  fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle,
   ph: { alignItems: 'center', justifyContent: 'center', padding: 8 },
   phText: { fontFamily: fonts.bodyMedium, fontSize: 10, color: 'rgba(27,28,26,0.45)', textAlign: 'center', marginTop: 4 },
 });

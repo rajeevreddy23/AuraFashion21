@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, DimensionValue, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, DimensionValue, Easing, Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { router } from 'expo-router';
@@ -8,6 +8,7 @@ import { Field, Row, Screen, T, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { FadeInUp, Glow, PressScale, Sheen } from '@/components/anim';
 import { PRODUCT_PHOTOS, unsplash } from '@/data/photos';
+import { IMAGES } from '@/data/images';
 import { useApp, Role } from '@/store/useApp';
 import { auth, setAuthToken } from '@/services/api';
 import { isEmail, isIndianMobile } from '@/services/security';
@@ -91,6 +92,7 @@ function Cta({ title, onPress, loading, outline, icon }: { title: string; onPres
 }
 
 export default function Login() {
+  const win = useWindowDimensions();
   const login = useApp((s) => s.login);
   const [role, setRole] = useState<Role>('shopper');
   const [id, setId] = useState('');
@@ -137,6 +139,12 @@ export default function Login() {
   };
 
   const active = ROLES.find((r) => r.key === role)!;
+  // sizes follow the screen so the brand never breaks onto two lines
+  const vw = Math.min(win.width, 600);
+  const archW = Math.round(Math.min(150, Math.max(104, vw * 0.32)));
+  const textW = vw - 44 - archW - 12;
+  const brandSize = Math.round(Math.min(44, textW / (GENZ ? 5.7 : 4.6)));
+  const titleSize = Math.round(Math.min(36, textW / (GENZ ? 4.4 : 3.6)));
   return (
     <Screen bg={NIGHT} pad={false} contentStyle={{ flexGrow: 1, paddingBottom: 0 }}>
       {/* ---- hero: emerald night with brocade, twinkling zari and an arched window ---- */}
@@ -152,19 +160,19 @@ export default function Login() {
 
         <View style={st.heroText}>
           <FadeInUp delay={60}>
-            <T style={st.brand}>Dressmate</T>
+            <T style={[st.brand, { fontSize: brandSize, lineHeight: brandSize + 4 }]} numberOfLines={1}>Dressmate</T>
             <T style={st.brandSub}>ATELIER  ·  TRY  ·  TAILOR</T>
           </FadeInUp>
           <FadeInUp delay={200}>
-            <T style={st.title}>{role === 'boutique' ? 'Boutique\nlogin' : 'Welcome\nback'}</T>
-            <T style={st.sub}>{role === 'boutique' ? 'Manage orders, quotes, models and payouts' : 'Your orders, wishlist, designs and try-ons'}</T>
+            <T style={[st.title, { fontSize: titleSize, lineHeight: titleSize + 4 }]}>{role === 'boutique' ? 'Boutique\nlogin' : 'Welcome\nback'}</T>
+            <T style={[st.sub, { maxWidth: textW }]} numberOfLines={2}>{role === 'boutique' ? 'Manage orders, quotes, models and payouts' : 'Your orders, wishlist, designs and try-ons'}</T>
           </FadeInUp>
         </View>
 
-        <FadeInUp delay={320} style={st.archWrap}>
-          <View style={st.archOuter}>
-            <View style={st.archInner}>
-              <Image source={{ uri: unsplash(GENZ ? PRODUCT_PHOTOS.p11 : PRODUCT_PHOTOS.p5, 400) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        <FadeInUp delay={320} style={[st.archWrap, { width: archW }]}>
+          <View style={[st.archOuter, { width: archW, height: archW * 1.72, borderTopLeftRadius: archW / 2, borderTopRightRadius: archW / 2 }]}>
+            <View style={[st.archInner, { borderTopLeftRadius: archW / 2 - 5, borderTopRightRadius: archW / 2 - 5 }]}>
+              <Image source={GENZ ? (IMAGES['ruffle-lilac-front'] ?? { uri: unsplash(PRODUCT_PHOTOS.p11, 400) }) : (IMAGES['emerald-zardozi-front'] ?? { uri: unsplash(PRODUCT_PHOTOS.p5, 400) })} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
             </View>
           </View>
         </FadeInUp>
@@ -252,11 +260,11 @@ export default function Login() {
 }
 
 const st = StyleSheet.create({
-  hero: { height: 300, paddingHorizontal: 22, paddingTop: 20, flexDirection: 'row', overflow: 'hidden' },
+  hero: { height: 318, paddingHorizontal: 22, paddingTop: 20, flexDirection: 'row', overflow: 'hidden' },
   heroText: { flex: 1, paddingTop: 4 },
   brand: { fontFamily: fonts.serif, fontSize: 44, lineHeight: 46, color: '#FFFFFF' },
   brandSub: { fontFamily: fonts.bodySemi, fontSize: 8.5, letterSpacing: 2.4, color: GOLD, marginTop: 2 },
-  title: { fontFamily: fonts.serif, fontSize: 36, lineHeight: 39, color: '#FFFFFF', marginTop: 26 },
+  title: { fontFamily: fonts.serif, fontSize: 36, lineHeight: 39, color: '#FFFFFF', marginTop: 20 },
   sub: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.78)', marginTop: 8, maxWidth: 170 },
   archWrap: { width: 150, marginTop: 18 },
   archOuter: { width: 150, height: 262, borderTopLeftRadius: 75, borderTopRightRadius: 75, borderWidth: 1.5, borderColor: GOLD, borderStyle: 'dashed', padding: 5, backgroundColor: 'rgba(235,203,158,0.06)' },

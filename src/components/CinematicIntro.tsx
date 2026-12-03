@@ -12,6 +12,8 @@ import { DURATION, El, H, scene, W } from './introScene';
 const THEME = GENZ ? 'genz' : 'classic';
 // the boutique's own photos, bundled with the app (no download, no network wait)
 const PHOTOS = INTRO_IMAGES[THEME];
+// start just as the light opens (skips the empty dark first beat): about 6.5 s in all
+const START = 0.8;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAGS: Record<string, React.ComponentType<any>> = {
@@ -34,7 +36,7 @@ export function introAlreadyShown(): boolean {
 }
 
 export default function CinematicIntro({ onDone }: { onDone: () => void }) {
-  const [t, setT] = useState(0);
+  const [t, setT] = useState(START);
   const done = useRef(false);
   const finish = () => {
     if (done.current) return;
@@ -48,7 +50,7 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
     let t0 = 0;
     const tick = (now: number) => {
       if (!t0) t0 = now;
-      const s = (now - t0) / 1000;
+      const s = START + (now - t0) / 1000;
       setT(s);
       if (s >= DURATION) finish();
       else raf = requestAnimationFrame(tick);

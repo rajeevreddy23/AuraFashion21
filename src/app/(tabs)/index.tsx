@@ -1,5 +1,6 @@
 /**
- * Home — Gen-Z playful: pastel colour blocks, sticker cards with ink outlines + offset shadows,
+ * Home. Classic (default) lives in components/home/ClassicHome.tsx; this file is the Gen-Z home —
+ * Gen-Z playful: pastel colour blocks, sticker cards with ink outlines + offset shadows,
  * chunky lowercase type, a scrolling vibe ticker and little wiggles/floats.
  * Responsive: phone = one column with its own header; laptop = wide two-column hero (site footer comes from the layout).
  * Garment drawings come from the sketch engine, so the page looks finished before real photos are added.
@@ -20,6 +21,7 @@ import { inMode } from '@/data/mock';
 import { rupee } from '@/config/pricing';
 import { Image } from 'react-native';
 import { TemplateId } from '@/sketch/types';
+import ClassicHome from '@/components/home/ClassicHome';
 
 /* playful palette comes from the theme: pastel stickers in Gen-Z, soft couture tones in Classic */
 const INK = '#24131F';
@@ -61,15 +63,16 @@ function useCountdown() {
 /* ------------------------------------------------------------------ phone header */
 function PhoneHeader() {
   const cart = useApp((s) => s.cart.reduce((n, c) => n + c.qty, 0));
+  const narrow = useWindowDimensions().width < 390;
   return (
     <View style={st.ph}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={8}>
           <View style={[st.mono, sticker(2)]}><Text style={st.monoT}>D</Text></View>
-          <Text style={st.word}>dressmate</Text>
+          <Text style={[st.word, narrow && { fontSize: 23 }]} numberOfLines={1}>dressmate</Text>
         </Row>
         <Row gap={8}>
-          <ThemeSwitch />
+          <ThemeSwitch compact={narrow} />
           <Pressable onPress={() => router.push('/notifications')} style={[st.hBtn, sticker(2)]} accessibilityLabel="Notifications"><Icon name="notifications_none" size={20} color={INK} /></Pressable>
           <Pressable onPress={() => router.push('/cart')} style={[st.hBtn, sticker(2), { backgroundColor: P.sun }]} accessibilityLabel="Cart">
             <Icon name="shopping_bag" size={20} color={INK} />
@@ -89,11 +92,13 @@ function PhoneHeader() {
 /* ------------------------------------------------------------------ hero */
 function Hero({ wide, from }: { wide: boolean; from: string }) {
   const user = useApp((s) => s.user);
+  const { width } = useWindowDimensions();
+  const h1 = Math.round(Math.min(48, Math.max(36, width * 0.125)));
   return (
     <View style={[st.hero, wide && st.heroWide]}>
       <View style={{ flex: wide ? 1.1 : undefined, justifyContent: 'center' }}>
         <View style={[st.hi, sticker(2)]}><Text style={st.hiT}>{user ? `hey ${user.name.split(' ')[0].toLowerCase()} 👋` : 'hey bestie 👋'}</Text></View>
-        <Text style={[st.h1, wide && st.h1Wide]}>
+        <Text style={[st.h1, { fontSize: h1, lineHeight: h1 + 2 }, wide && st.h1Wide]}>
           dress your{'\n'}<Text style={st.h1Pop}>vibe</Text> ✦
         </Text>
         <Text style={[st.lead, wide && { fontSize: 18, lineHeight: 27, maxWidth: 460 }]}>try any dress on your own photo, sketch your dream fit, and get it stitched by a real boutique.</Text>
@@ -171,6 +176,10 @@ function Title({ k, title, more }: { k: string; title: string; more?: () => void
 }
 
 export default function Home() {
+  return GENZ ? <GenZHome /> : <ClassicHome />;
+}
+
+function GenZHome() {
   const wide = useWide();
   const { width } = useWindowDimensions();
   const allProducts = useApp((s) => s.products);

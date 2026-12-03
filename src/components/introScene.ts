@@ -381,8 +381,8 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc
     ] });
   }
 
-  // design call-outs while sketching
-  CALLOUTS.forEach((c, i) => {
+  // design call-outs while sketching (Gen-Z only: Classic stays calm and uncluttered)
+  if (z) CALLOUTS.forEach((c, i) => {
     const a = seg(t, c.t0, c.t0 + 0.2) * (1 - seg(t, c.t0 + 0.55, c.t0 + 0.75));
     if (a <= 0) return;
     if (z) {
