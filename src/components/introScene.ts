@@ -9,8 +9,8 @@
  *  1.6–2.3  the silk folds itself into a dress silhouette
  *  2.2–3.4  a designer's pencil sketches the dress (call-outs: neckline, sleeves, pleats, embroidery, fabric)
  *  3.3–3.9  sketch becomes the finished dress (fill rises from the hem, particles)
- *  3.7–5.8  collections: the boutique's own saree photos (classic: glide up + gold light sweep;
- *           genz: dealt like stickers onto a fanned stack), each with its collection tag
+ *  3.7–5.8  collections: the boutique's own saree photos rise out of the sketch in the same place,
+ *           edges dissolving into the stage, and cross-fade from look to look with their collection tag
  *  5.6–6.2  the last look turns and settles into the brand mark
  *  5.9–7.0  wordmark, silk wave, tagline letter by letter, light sweep / sparkles
  *  7.0–7.3  fade into the app
@@ -180,7 +180,8 @@ const SPARKS = Array.from({ length: 9 }, (_, i) => ({ x: 40 + rand(i + 1, 9.1) *
 const star = (x: number, y: number, s: number) => `M${r1(x)},${r1(y - s)} Q${r1(x + s * 0.18)},${r1(y - s * 0.18)} ${r1(x + s)},${r1(y)} Q${r1(x + s * 0.18)},${r1(y + s * 0.18)} ${r1(x)},${r1(y + s)} Q${r1(x - s * 0.18)},${r1(y + s * 0.18)} ${r1(x - s)},${r1(y)} Q${r1(x - s * 0.18)},${r1(y - s * 0.18)} ${r1(x)},${r1(y - s)} Z`;
 
 const TAG = 'Imagine It. Sketch It. Wear It.';
-const CARD = { x: 94, y: 92, w: 172, h: 400 };
+/** where the real photos appear: the same place the dress was sketched */
+const PHOTO = { y: 96, w: 230, h: 420 };
 /** when photo i arrives */
 const photoIn = (i: number) => (i === 0 ? 3.75 : 4.0 + (i - 1) * 0.55);
 /** 0..1 visibility of the real photo for look i (Gen-Z keeps dealt cards on the stack) */
@@ -304,69 +305,39 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc
       dress.push({ tag: 'polyline', props: { points: pts(part.pts), fill: 'none', stroke: L.ink, strokeWidth: i < 2 ? L.inkW + 0.3 : L.inkW, strokeOpacity: r2(sketchFade * 0.9), strokeLinecap: 'round', strokeLinejoin: 'round' } });
     });
   }
-  const realA = photos.length ? Math.max(...photos.map((_, i) => photoAlpha(t, i, photos.length, z))) : 0;
+  const realA = photos.length ? Math.max(...photos.map((_, i) => photoAlpha(t, i, photos.length))) : 0;
   out.push({ tag: 'g', props: { transform: dressTf, opacity: r2(1 - realA) }, children: dress });
 
-  // ---------- sketch → reality: the boutique's own photos, one per collection look
-  const rx = z ? 20 : 3;
-  const dealt = photos.map((_, i) => t >= photoIn(i));
+  // ---------- sketch → reality: each look rises softly out of the sketch, in the same place,
+  // its edges dissolving into the dark stage (no frames, cards or labels), then fades into the next.
+  if (photos.length) {
+    const x0 = 180 - PHOTO.w / 2, x1 = 180 + PHOTO.w / 2, y0 = PHOTO.y, y1 = PHOTO.y + PHOTO.h;
+    const fade = (id: string, horiz: boolean, stops: [number, number][]): El => ({
+      tag: 'linearGradient', props: { id, gradientUnits: 'userSpaceOnUse', x1: horiz ? x0 : 0, y1: horiz ? 0 : y0, x2: horiz ? x1 : 0, y2: horiz ? 0 : y1 },
+      children: stops.map(([o, v]) => ({ tag: 'stop', props: { offset: o, stopColor: '#FFFFFF', stopOpacity: v } })),
+    });
+    const maskOf = (id: string, grad: string): El => ({ tag: 'mask', props: { id, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H }, children: [
+      { tag: 'rect', props: { x: 0, y: 0, width: W, height: H, fill: `url(#${grad})` } },
+    ] });
+    out.push({ tag: 'defs', children: [
+      // sides melt away around the model; the head stays crisp, the hem dissolves into the floor
+      fade('fadeH', true, [[0, 0], [0.2, 0.55], [0.34, 1], [0.66, 1], [0.8, 0.55], [1, 0]]),
+      fade('fadeV', false, [[0, 0], [0.085, 1], [0.78, 1], [1, 0]]),
+      maskOf('softH', 'fadeH'),
+      maskOf('softV', 'fadeV'),
+    ] });
+  }
   photos.forEach((href, i) => {
-    const a = photoAlpha(t, i, photos.length, z);
+    const a = photoAlpha(t, i, photos.length);
     if (a <= 0) return;
     const start = photoIn(i);
-    const land = easeOut(seg(t, start, start + 0.45));
-    const zoom = lerp(1.14, 1, easeOut(seg(t, start, start + 1.4)));   // slow push-in
-    const zw = CARD.w * zoom, zh = CARD.h * zoom;
-    const cid = `card${i}`;
-    const kids: El[] = [];
-    const defs: El[] = [{ tag: 'clipPath', props: { id: cid }, children: [{ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx } }] }];
-    let tf: string;
-    if (z) {
-      // dealt like stickers: newest on top, older cards fan out behind it
-      const behind = dealt.filter((d, j) => d && j > i).length;
-      const rot = [-4, 5, -3, 4][i % 4] - behind * 4;
-      const fx = lerp(150, 0, land) - behind * 14, fy = lerp(70, 0, land) + behind * 8;
-      tf = `translate(${r1(fx)} ${r1(fy)}) rotate(${r1(lerp(18, rot, land))} 180 292) translate(180 292) scale(${r2(1 - behind * 0.05)}) translate(-180 -292)`;
-      kids.push({ tag: 'rect', props: { x: CARD.x + 7, y: CARD.y + 7, width: CARD.w, height: CARD.h, rx, fill: '#0B0B0B' } });
-    } else {
-      // glides up into place inside a gold frame
-      tf = `translate(0 ${r1(lerp(36, 0, land))})`;
-      const g = '#D8B878', o = 8, c = 16;
-      for (const [cx, cy, dx, dy] of [[CARD.x - o, CARD.y - o, 1, 1], [CARD.x + CARD.w + o, CARD.y - o, -1, 1], [CARD.x - o, CARD.y + CARD.h + o, 1, -1], [CARD.x + CARD.w + o, CARD.y + CARD.h + o, -1, -1]]) {
-        kids.push({ tag: 'polyline', props: { points: pts([[cx, cy + dy * c], [cx, cy], [cx + dx * c, cy]]), fill: 'none', stroke: g, strokeWidth: 1, strokeOpacity: 0.85 } });
-      }
-    }
-    kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx, fill: z ? '#2A0C48' : '#14110C' } });
-    kids.push({ tag: 'image', props: { href: href as string, x: r1(180 - zw / 2), y: r1(CARD.y), width: r1(zw), height: r1(zh), preserveAspectRatio: 'xMidYMin slice', clipPath: `url(#${cid})` } });
-    // soft shade at the foot of the card, with the boutique and design code
-    defs.push({ tag: 'linearGradient', props: { id: `scrim${i}`, x1: 0, y1: CARD.y + CARD.h - 90, x2: 0, y2: CARD.y + CARD.h, gradientUnits: 'userSpaceOnUse' }, children: [
-      { tag: 'stop', props: { offset: 0, stopColor: '#000000', stopOpacity: 0 } },
-      { tag: 'stop', props: { offset: 1, stopColor: '#000000', stopOpacity: 0.62 } },
-    ] });
-    kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y + CARD.h - 90, width: CARD.w, height: 90, fill: `url(#scrim${i})`, clipPath: `url(#${cid})` } });
-    kids.push({ tag: 'text', props: { x: CARD.x + 12, y: CARD.y + CARD.h - 14, fill: '#FFFFFF', fontSize: 7.5, letterSpacing: 2, fontFamily: z ? L.labelFont : 'DMSans_500Medium', opacity: 0.9 }, children: [`AURA\u00A0STUDIOS\u00A0\u00B7\u00A0${looks[i]?.code ?? ''}`] });
-    // a light sweep across the fabric as the card lands (classic)
-    const sw = seg(t, start + 0.15, start + 0.85);
-    if (!z && sw > 0 && sw < 1) {
-      const sx2 = lerp(CARD.x - 80, CARD.x + CARD.w + 80, ease(sw));
-      defs.push({ tag: 'linearGradient', props: { id: `shine${i}`, x1: sx2 - 40, y1: CARD.y, x2: sx2 + 40, y2: CARD.y + 60, gradientUnits: 'userSpaceOnUse' }, children: [
-        { tag: 'stop', props: { offset: 0, stopColor: '#FFF6DE', stopOpacity: 0 } },
-        { tag: 'stop', props: { offset: 0.5, stopColor: '#FFF6DE', stopOpacity: 0.32 } },
-        { tag: 'stop', props: { offset: 1, stopColor: '#FFF6DE', stopOpacity: 0 } },
-      ] });
-      kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, fill: `url(#shine${i})`, clipPath: `url(#${cid})` } });
-    }
-    kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx, fill: 'none', stroke: z ? '#0B0B0B' : '#F7EFE0', strokeWidth: z ? 3 : 0.5, strokeOpacity: z ? 1 : 0.35 } });
-    // Gen-Z: sticker on the newest card
-    const top = z && !dealt.some((d, j) => d && j > i);
-    if (top) {
-      const pop = easeBack(seg(t, start + 0.25, start + 0.5));
-      if (pop > 0) kids.push({ tag: 'g', props: { transform: `translate(${CARD.x + CARD.w - 6} ${CARD.y + 18}) rotate(12) scale(${r2(Math.max(0.01, pop))})` }, children: [
-        { tag: 'rect', props: { x: -30, y: -11, width: 60, height: 22, rx: 11, fill: L.chips[i % L.chips.length], stroke: '#0B0B0B', strokeWidth: 2 } },
-        { tag: 'text', props: { x: 0, y: 3.5, fill: '#0B0B0B', fontSize: 9, textAnchor: 'middle', fontFamily: L.labelFont }, children: ['NEW\u00A0DROP'] },
-      ] });
-    }
-    out.push({ tag: 'g', props: { opacity: r2(a), transform: tf }, children: [{ tag: 'defs', children: defs }, ...kids] });
+    const k = easeOut(seg(t, start, start + 0.9));
+    const zoom = lerp(1.06, 1, k);                      // a slow settle, like a camera easing in
+    const rise = lerp(14, 0, k);                        // drifts up into place from the sketch
+    const w = PHOTO.w * zoom, h = PHOTO.h * zoom;
+    out.push({ tag: 'g', props: { opacity: r2(ease(a)), mask: 'url(#softH)' }, children: [{ tag: 'g', props: { mask: 'url(#softV)' }, children: [
+      { tag: 'image', props: { href: href as string, x: r1(180 - w / 2), y: r1(PHOTO.y + rise - (h - PHOTO.h) * 0.15), width: r1(w), height: r1(h), preserveAspectRatio: 'xMidYMin slice' } },
+    ] }] });
   });
 
   const pencilA = sk > 0 && sk < 1 ? 1 : sk >= 1 ? 1 - seg(t, 3.4, 3.7) : 0;

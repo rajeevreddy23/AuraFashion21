@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Path, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
 import { INTRO_IMAGES } from '@/data/images';
 import { GENZ } from '@/theme';
 import { DURATION, El, H, scene, W } from './introScene';
@@ -18,7 +18,7 @@ const START = 0.8;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAGS: Record<string, React.ComponentType<any>> = {
   defs: Defs, linearGradient: LinearGradient, radialGradient: RadialGradient, stop: Stop, clipPath: ClipPath,
-  rect: Rect, circle: Circle, image: Image, path: Path, polyline: Polyline, g: G, text: Text, tspan: TSpan,
+  mask: Mask, rect: Rect, circle: Circle, image: Image, path: Path, polyline: Polyline, g: G, text: Text, tspan: TSpan,
 };
 
 function render(e: El | string, key: number): React.ReactNode {
