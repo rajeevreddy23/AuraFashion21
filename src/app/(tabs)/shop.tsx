@@ -46,7 +46,7 @@ export default function Shop() {
         </Row>
       ) : null}
       <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 10 }}>
-        {GENZ ? 'New in: co-ords, crop tops, dresses, ruffle sarees and easy everyday fits' : 'The regular collection — sarees, lehengas, kurtis, anarkalis & salwar suits'}
+        {GENZ ? 'fresh mix ✦ co-ords, crop tops, bodycon & jumpsuits — plus festive fusion' : 'The regular collection — sarees, lehengas, kurtis, anarkalis & salwar suits'}
       </T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 14 }}>
         {CATS.map((c) => <Chip key={c} label={c} active={cat === c} onPress={() => setCat(c)} />)}
