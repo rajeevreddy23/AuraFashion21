@@ -69,6 +69,27 @@ export function FillDefs({ id, g }: { id: string; g: GarmentSpec }) {
         <Line x1={0} y1={2.5} x2={5} y2={2.5} stroke="#000" strokeWidth={0.4} opacity={0.12} />
         <Line x1={2.5} y1={0} x2={2.5} y2={5} stroke="#000" strokeWidth={0.4} opacity={0.1} />
       </Pattern>
+      {/* form shading: the cloth wraps round the body, so edges fall into shadow and the middle catches light */}
+      <LinearGradient id={`${id}-form`} x1="0" y1="0" x2="1" y2="0">
+        <Stop offset="0" stopColor="#000000" stopOpacity={0.3} />
+        <Stop offset="0.16" stopColor="#000000" stopOpacity={0.06} />
+        <Stop offset="0.42" stopColor="#ffffff" stopOpacity={0.12} />
+        <Stop offset="0.6" stopColor="#ffffff" stopOpacity={0.04} />
+        <Stop offset="0.86" stopColor="#000000" stopOpacity={0.1} />
+        <Stop offset="1" stopColor="#000000" stopOpacity={0.34} />
+      </LinearGradient>
+      {/* soft vertical drape folds for flowing pieces (skirts, dupattas) */}
+      <LinearGradient id={`${id}-folds`} x1="0" y1="0" x2="1" y2="0">
+        {Array.from({ length: 15 }, (_, i) => (
+          <Stop key={i} offset={i / 14} stopColor={i % 2 ? '#ffffff' : '#000000'} stopOpacity={i % 2 ? (g.fabric === 'silk' || g.fabric === 'georgette' ? 0.14 : 0.08) : (g.fabric === 'velvet' ? 0.22 : 0.14)} />
+        ))}
+      </LinearGradient>
+      {/* the hem sits further from the light than the waist */}
+      <LinearGradient id={`${id}-fall`} x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor="#000000" stopOpacity={0.1} />
+        <Stop offset="0.25" stopColor="#000000" stopOpacity={0} />
+        <Stop offset="1" stopColor="#000000" stopOpacity={0.14} />
+      </LinearGradient>
       <Pattern id={`${id}-brocade`} width={16} height={16} patternUnits="userSpaceOnUse">
         <Path d="M8 1 L15 8 L8 15 L1 8 Z" stroke={a} strokeWidth={0.8} fill="none" opacity={0.45} />
       </Pattern>
@@ -77,8 +98,9 @@ export function FillDefs({ id, g }: { id: string; g: GarmentSpec }) {
 }
 
 /** Pattern + texture overlays for one fabric part (drawn on top of the base colour). */
-export function FabricOverlay({ id, g, d }: { id: string; g: GarmentSpec; d: string }) {
+export function FabricOverlay({ id, g, d, part }: { id: string; g: GarmentSpec; d: string; part?: string }) {
   const layers: React.ReactNode[] = [];
+  const flowing = part === 'bottom' || part === 'dupatta';
   if (g.pattern !== 'solid') layers.push(<Path key="p" d={d} fill={`url(#${id}-${g.pattern === 'butti' ? 'butti' : 'pat'})`} />);
   if (g.embroidery === 'butti' || g.embroidery === 'all_over') layers.push(<Path key="e" d={d} fill={`url(#${id}-butti)`} />);
   const tex: Record<string, string | null> = {
@@ -87,6 +109,12 @@ export function FabricOverlay({ id, g, d }: { id: string; g: GarmentSpec; d: str
   const t = tex[g.fabric];
   if (t) layers.push(<Path key="t" d={d} fill={`url(#${id}-${t})`} />);
   if (g.fabric === 'brocade') layers.push(<Path key="t2" d={d} fill={`url(#${id}-sheen)`} />);
+  // volume: drape folds on flowing pieces, then form + fall shading on every piece
+  if (flowing) layers.push(<Path key="f" d={d} fill={`url(#${id}-folds)`} />);
+  if (part && part !== 'border' && part !== 'collar') {
+    layers.push(<Path key="v" d={d} fill={`url(#${id}-form)`} />);
+    layers.push(<Path key="h" d={d} fill={`url(#${id}-fall)`} />);
+  }
   return <G>{layers}</G>;
 }
 

@@ -479,3 +479,56 @@ def test_saved_model_is_reused_not_deleted_and_private(c):
     topup(c, thief, "pack50")
     g2 = upload(c, thief, "garment")
     assert c.post("/jobs", headers=thief, json={"kind": "tryon_normal", "person_asset_id": m["id"], "garment_asset_id": g2}).status_code == 404
+
+
+def test_auth_limit_not_bypassed_by_rotating_tokens(c):
+    # a made-up Authorization header per request must not give a fresh rate-limit bucket
+    codes = [c.post("/auth/login", headers={"Authorization": f"Bearer junk{i}"},
+                    json={"phone": f"90000001{i:02d}", "otp": "000000"}).status_code for i in range(25)]
+    assert 429 in codes
+
+
+def test_global_per_ip_ceiling(c, monkeypatch):
+    from app import security
+    monkeypatch.setitem(security.LIMITS, "global", (5, 60))
+    codes = [c.get("/pricing").status_code for _ in range(8)]
+    assert codes[:5] == [200] * 5 and codes[-1] == 429
+
+
+def test_chunked_body_without_length_rejected(c):
+    def gen():
+        yield b'{"phone": "9000000001", "otp": "123456"}'
+    r = c.post("/auth/login", content=gen(), headers={"Content-Type": "application/json", "Transfer-Encoding": "chunked"})
+    assert r.status_code == 411
+
+
+def test_new_security_headers(c):
+    r = c.get("/pricing")
+    assert "camera=()" in r.headers["Permissions-Policy"] and r.headers["Cross-Origin-Opener-Policy"] == "same-origin"
+
+
+def test_prod_config_rejects_weak_settings(monkeypatch):
+    from app.config import Settings
+    base = dict(APP_ENV="prod", AUTH_MODE="firebase", DATABASE_URL="postgresql://x", DATA_ENCRYPTION_KEY="k",
+                RAZORPAY_KEY_ID="a", RAZORPAY_KEY_SECRET="b", RAZORPAY_WEBHOOK_SECRET="c",
+                JWT_SECRET="j" * 40, URL_SIGNING_SECRET="u" * 40, CORS_ORIGINS="https://aura-fashion-hazel.vercel.app")
+    for k, v in base.items():
+        monkeypatch.setenv(k, v)
+    Settings().validate()  # good config passes
+    for bad in ({"JWT_SECRET": "short"}, {"URL_SIGNING_SECRET": "j" * 40}, {"CORS_ORIGINS": "http://localhost:8081"}, {"CORS_ORIGINS": "*"}):
+        for k, v in bad.items():
+            monkeypatch.setenv(k, v)
+        with pytest.raises(RuntimeError):
+            Settings().validate()
+        for k in bad:
+            monkeypatch.setenv(k, base[k])
+
+
+def test_proxy_ip_only_trusted_when_enabled(monkeypatch):
+    from starlette.requests import Request
+    from app import security
+    req = Request({"type": "http", "headers": [(b"x-forwarded-for", b"203.0.113.9, 10.0.0.1")], "client": ("10.0.0.1", 1)})
+    monkeypatch.setattr(security.settings, "trust_proxy", False)
+    assert security.client_ip(req) == "10.0.0.1"
+    monkeypatch.setattr(security.settings, "trust_proxy", True)
+    assert security.client_ip(req) == "203.0.113.9"

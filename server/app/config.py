@@ -31,6 +31,8 @@ class Settings:
         self.provider_mode = _env("PROVIDER_MODE", "mock")  # mock | live
         self.fal_key = _env("FAL_KEY")
         self.pixelapi_key = _env("PIXELAPI_KEY")
+        # behind Render/Vercel the client IP is in X-Forwarded-For; only trust it when we know a proxy sets it
+        self.trust_proxy = _env("TRUST_PROXY", "0") == "1"
         self.cors_origins = [o for o in _env("CORS_ORIGINS", "http://localhost:8081").split(",") if o]
         self.max_upload_bytes = int(_env("MAX_UPLOAD_BYTES", str(8 * 1024 * 1024)))
         self.job_timeout_seconds = int(_env("JOB_TIMEOUT_SECONDS", "120"))
@@ -49,6 +51,14 @@ class Settings:
                 raise RuntimeError("AUTH_MODE must be 'firebase' in prod (dev OTP is disabled)")
             if self.database_url.startswith("sqlite"):
                 raise RuntimeError("Use PostgreSQL in prod")
+            weak = [n for n, v in {"JWT_SECRET": self.jwt_secret, "URL_SIGNING_SECRET": self.url_signing_secret}.items() if len(v) < 32]
+            if weak:
+                raise RuntimeError(f"Secrets too short (need 32+ random characters): {', '.join(weak)}")
+            if self.jwt_secret == self.url_signing_secret:
+                raise RuntimeError("JWT_SECRET and URL_SIGNING_SECRET must be different")
+            bad = [o for o in self.cors_origins if o == "*" or not o.startswith("https://")]
+            if bad:
+                raise RuntimeError(f"CORS_ORIGINS in prod must be https:// sites, not: {', '.join(bad)}")
 
 
 settings = Settings()

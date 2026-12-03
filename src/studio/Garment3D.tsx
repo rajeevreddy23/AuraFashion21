@@ -13,7 +13,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Design, StrainPoint, strainColor } from './model';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { Design, Fabric, StrainPoint, strainColor } from './model';
 import { partTexture } from './motifs';
 
 export type Motion = 'drape' | 'walk' | 'twirl';
@@ -35,6 +36,44 @@ export interface Garment3DProps {
   background?: string;
 }
 
+
+/* ---------------------------------------------------------------- cloth shading */
+/**
+ * Physically based cloth: three.js "sheen" is the microfibre highlight real fabric shows at grazing angles
+ * (velvet glow, silk lustre). Smooth fabrics get a tight bright sheen, matte cotton a broad soft one.
+ */
+function clothProps(f: Fabric, heat: boolean) {
+  if (heat) return { roughness: 0.85, metalness: 0, sheen: 0, sheenRoughness: 1, sheenColor: '#ffffff', clearcoat: 0 } as const;
+  const smooth = 1 - Math.min(1, Math.max(0, f.roughness));
+  return {
+    roughness: Math.min(1, f.roughness + 0.08),
+    metalness: f.metallic * 0.45,
+    sheen: 0.35 + smooth * 0.55,
+    sheenRoughness: 0.85 - smooth * 0.5,
+    sheenColor: new THREE.Color(f.color).lerp(new THREE.Color('#ffffff'), 0.55),
+    clearcoat: smooth > 0.6 ? 0.12 : 0, // satin / silk surface gloss
+    clearcoatRoughness: 0.6,
+  };
+}
+
+/** Soft studio light from every side, so metallic zari and silk reflect something real (no image files needed). */
+function StudioEnvironment({ intensity = 0.55 }: { intensity?: number }) {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    let tex: THREE.Texture | null = null;
+    let pmrem: THREE.PMREMGenerator | null = null;
+    try {
+      pmrem = new THREE.PMREMGenerator(gl);
+      tex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environment = tex;
+      scene.environmentIntensity = intensity;
+    } catch {
+      // some mobile GPUs cannot build the environment map: the direct lights still light the scene
+    }
+    return () => { scene.environment = null; tex?.dispose(); pmrem?.dispose(); };
+  }, [gl, scene, intensity]);
+  return null;
+}
 
 /* ---------------------------------------------------------------- helpers */
 function lathe(profile: [number, number][], segs = 48) {
@@ -302,14 +341,14 @@ function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire
   return (
     <group>
       <mesh geometry={geo} castShadow>
-        <meshStandardMaterial map={tex ?? undefined} color={tex ? '#ffffff' : color} roughness={heat ? 0.8 : f.roughness} metalness={heat ? 0 : f.metallic * 0.6} side={THREE.DoubleSide} wireframe={wire} />
+        <meshPhysicalMaterial map={tex ?? undefined} color={tex ? '#ffffff' : color} {...clothProps(f, !!heat)} side={THREE.DoubleSide} wireframe={wire} />
       </mesh>
       {sleeveLen > 0.01 &&
         [-1, 1].map((sgn) => (
           <group key={sgn} position={[sgn * sh * 0.95, waistY + 0.36 * k, 0]} rotation={[0, 0, sgn * ARM_ANGLE]}>
-            <mesh position={[0, -sleeveLen / 2 + 0.02, 0]}>
+            <mesh position={[0, -sleeveLen / 2 + 0.02, 0]} castShadow>
               <cylinderGeometry args={[cm(b.bicep) / (2 * Math.PI) * 1.18, cm(b.bicep) / (2 * Math.PI) * 1.12, sleeveLen, 24, 1, true]} />
-              <meshStandardMaterial map={sleeveTex ?? undefined} color={armpitHeat ? strainColor(armpitHeat.kpa) : sleeveTex ? '#ffffff' : color} roughness={f.roughness} metalness={heat ? 0 : f.metallic * 0.6} side={THREE.DoubleSide} wireframe={wire} />
+              <meshPhysicalMaterial map={sleeveTex ?? undefined} color={armpitHeat ? strainColor(armpitHeat.kpa) : sleeveTex ? '#ffffff' : color} {...clothProps(f, !!heat)} side={THREE.DoubleSide} wireframe={wire} />
             </mesh>
           </group>
         ))}
@@ -317,7 +356,7 @@ function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire
       {!heat && d.trims.length > 0 && (
         <mesh position={[0, waistY + 0.385 * k, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.072, 0.006, 8, 48]} />
-          <meshStandardMaterial color={f.zari} metalness={0.9} roughness={0.25} />
+          <meshPhysicalMaterial color={f.zari} metalness={1} roughness={0.32} clearcoat={0.4} />
         </mesh>
       )}
     </group>
@@ -418,20 +457,28 @@ function Skirt({ d, motion, timeRef, heat, wire }: { d: Design; motion: Motion; 
         const fold = Math.sin(th * p.kaliCount * 2) * foldAmp + Math.sin(th * p.kaliCount * 4 + v * 3) * foldAmp * 0.3;
         const rr = rad + fold;
         const swing = sway * v * v * 0.07;
+        if (!heat) {
+          // ambient occlusion in the folds: valleys between kalis are darker, crests catch the light;
+          // the cloth just under the waistband sits in the blouse's shadow
+          const crest = foldAmp > 0 ? fold / (foldAmp * 1.3) : 0;
+          const ao = Math.min(1, 0.9 + crest * 0.1) * (1 - 0.12 * Math.max(0, 1 - v / 0.12));
+          colorsArr[i * 3] = colorsArr[i * 3 + 1] = colorsArr[i * 3 + 2] = ao;
+        }
         base[i * 3] = Math.sin(th) * rr + swing * 0.3;
         base[i * 3 + 1] = y + lift - Math.abs(Math.cos(th)) * 0.004 * v;
         base[i * 3 + 2] = Math.cos(th) * rr + swing;
       }
     }
     (geo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    if (!heat) (geo.attributes.color as THREE.BufferAttribute).needsUpdate = true;
     geo.computeVertexNormals();
     if (meshRef.current) meshRef.current.rotation.y = motion === 'twirl' ? meshRef.current.rotation.y + w * dt * 0.12 : 0;
   });
 
   const tex = useMemo(() => (heat ? null : partTexture(d, 'skirt')), [d, heat]);
   return (
-    <mesh ref={meshRef} geometry={geo} castShadow>
-      <meshStandardMaterial vertexColors map={tex ?? undefined} roughness={heat ? 0.85 : f.roughness} metalness={heat ? 0 : f.metallic * 0.5} side={THREE.DoubleSide} wireframe={wire} />
+    <mesh ref={meshRef} geometry={geo} castShadow receiveShadow>
+      <meshPhysicalMaterial vertexColors map={tex ?? undefined} {...clothProps(f, !!heat)} side={THREE.DoubleSide} wireframe={wire} />
     </mesh>
   );
 }
@@ -553,7 +600,7 @@ function Dupatta({ d, motion, wind, timeRef, wire, restartKey }: { d: Design; mo
   const tex = useMemo(() => partTexture(d, 'dupatta'), [d]);
   return (
     <mesh geometry={sim.g} castShadow>
-      <meshStandardMaterial map={tex} color="#ffffff" roughness={f.roughness} metalness={f.metallic * 0.4} transparent opacity={Math.max(0.35, f.opacity / 100)} side={THREE.DoubleSide} wireframe={wire} />
+      <meshPhysicalMaterial map={tex} color="#ffffff" {...clothProps(f, false)} transparent opacity={Math.max(0.35, f.opacity / 100)} depthWrite={false} side={THREE.DoubleSide} wireframe={wire} />
     </mesh>
   );
 }
@@ -604,6 +651,9 @@ function Stage(props: Garment3DProps) {
   });
 
   const hide = (id: string) => d.hidden.includes(id);
+  useEffect(() => {
+    group.current?.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+  });
   return (
     <group ref={group}>
       {showAvatar && <Avatar d={d} wire={wireframe} />}
@@ -620,21 +670,28 @@ function Stage(props: Garment3DProps) {
 export default function Garment3D(props: Garment3DProps) {
   return (
     <Canvas
-      shadows
+      shadows="soft"
       dpr={[1, 1.5]}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       camera={{ position: [0, 1.0, 3.4], fov: 36 }}
       style={{ flex: 1, backgroundColor: props.background ?? '#EDEBE6' }}
     >
       <color attach="background" args={[props.background ?? '#EDEBE6']} />
-      <hemisphereLight args={['#fffaf0', '#cfc6b8', 0.7]} />
-      <directionalLight position={[2.5, 4, 3]} intensity={1.6} castShadow />
-      <directionalLight position={[-3, 2, -2]} intensity={0.5} color="#e8f0ff" />
-      <directionalLight position={[0, 3, -4]} intensity={0.45} color="#ffe9d6" />
-      <gridHelper args={[6, 30, '#c9c3b8', '#dcd7ce']} position={[0, 0, 0]} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
-        <circleGeometry args={[0.9, 48]} />
-        <meshStandardMaterial color="#d9d3c8" transparent opacity={0.6} />
+      <StudioEnvironment />
+      <hemisphereLight args={['#fffaf0', '#cfc6b8', 0.45]} />
+      {/* key light: warm, high front-right, soft shadows */}
+      <directionalLight
+        position={[2.2, 4.2, 3]} intensity={1.7} color="#fff4e6" castShadow
+        shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-bias={-0.0004} shadow-normalBias={0.02} shadow-radius={4}
+        shadow-camera-left={-1.4} shadow-camera-right={1.4} shadow-camera-top={2.2} shadow-camera-bottom={-0.2} shadow-camera-near={0.5} shadow-camera-far={12}
+      />
+      {/* fill (cool, left) and rim (warm, behind) lights separate the figure from the background */}
+      <directionalLight position={[-3, 2, 1.5]} intensity={0.45} color="#e6eeff" />
+      <directionalLight position={[0, 3, -4]} intensity={0.8} color="#ffe2c6" />
+      <gridHelper args={[6, 30, '#cdc7bc', '#e0dbd3']} position={[0, 0, 0]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
+        <circleGeometry args={[1.4, 64]} />
+        <shadowMaterial opacity={0.22} />
       </mesh>
       <Stage {...props} />
     </Canvas>

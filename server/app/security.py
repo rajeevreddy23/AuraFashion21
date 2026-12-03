@@ -30,7 +30,8 @@ def current_user(authorization: str = Header(default=""), db: Session = Depends(
     if not authorization.startswith("Bearer "):
         raise HTTPException(401, "Not signed in")
     try:
-        claims = jwt.decode(authorization[7:], settings.jwt_secret, algorithms=[ALGO], issuer="aura")
+        claims = jwt.decode(authorization[7:4096], settings.jwt_secret, algorithms=[ALGO], issuer="aura",
+                            options={"require": ["exp", "sub", "iss"]})
     except jwt.PyJWTError:
         raise HTTPException(401, "Session expired")
     user = db.get(User, claims["sub"])
@@ -75,32 +76,57 @@ def verify_firebase_token(id_token: str) -> dict:
 # ------------------------------------------------------------------ rate limiting
 # In-memory sliding window. With several server instances use Redis instead (same interface).
 _hits: dict[str, deque] = defaultdict(deque)
-LIMITS = {"auth": (20, 60), "otp_phone": (5, 900), "write": (30, 60), "job": (10, 60), "upload": (20, 60), "read": (120, 60)}
+LIMITS = {"auth": (20, 60), "otp_phone": (5, 900), "write": (30, 60), "job": (10, 60), "upload": (20, 60), "read": (120, 60),
+          "global": (600, 60)}
+_MAX_KEYS = 50_000
+
+
+def client_ip(request: Request) -> str:
+    """Real caller IP. Behind Render/Vercel the TCP peer is the proxy, so use the first X-Forwarded-For hop
+    only when TRUST_PROXY is set (otherwise a client could forge the header)."""
+    if settings.trust_proxy:
+        fwd = request.headers.get("x-forwarded-for", "")
+        if fwd:
+            return fwd.split(",")[0].strip()[:64]
+    return request.client.host if request.client else "anon"
+
+
+def _check(key: str, limit: int, window: int, message: str = "Too many requests") -> None:
+    if len(_hits) > _MAX_KEYS:  # memory guard: drop idle buckets
+        t0 = time.monotonic()
+        for k in [k for k, q in _hits.items() if not q or q[-1] < t0 - 900]:
+            _hits.pop(k, None)
+    q, t = _hits[key], time.monotonic()
+    while q and q[0] < t - window:
+        q.popleft()
+    if len(q) >= limit:
+        raise HTTPException(429, message, headers={"Retry-After": str(window)})
+    q.append(t)
 
 
 def rate_limit(bucket: str):
     def dep(request: Request, authorization: str = Header(default="")):
         limit, window = LIMITS[bucket]
-        who = authorization[-24:] if authorization else (request.client.host if request.client else "anon")
-        key = f"{bucket}:{who}"
-        q, t = _hits[key], time.monotonic()
-        while q and q[0] < t - window:
-            q.popleft()
-        if len(q) >= limit:
-            raise HTTPException(429, "Too many requests")
-        q.append(t)
+        ip = client_ip(request)
+        # Sign-in is limited per IP only: sending a different made-up token each time must not reset the count.
+        if bucket == "auth" or not authorization:
+            who = ip
+        else:
+            who = ip + "|" + hashlib.sha256(authorization.encode()).hexdigest()[:20]
+        _check(f"{bucket}:{who}", limit, window)
     return dep
+
+
+def global_limit(request: Request) -> None:
+    """Coarse per-IP ceiling across every endpoint (scraping / flooding guard)."""
+    limit, window = LIMITS["global"]
+    _check(f"global:{client_ip(request)}", limit, window)
 
 
 def hit_or_429(bucket: str, who: str) -> None:
     """Rate limit on an arbitrary key (e.g. per phone number for OTP guessing)."""
     limit, window = LIMITS[bucket]
-    q, t = _hits[f"{bucket}:{who}"], time.monotonic()
-    while q and q[0] < t - window:
-        q.popleft()
-    if len(q) >= limit:
-        raise HTTPException(429, "Too many attempts — try again later")
-    q.append(t)
+    _check(f"{bucket}:{who}", limit, window, "Too many attempts — try again later")
 
 
 def reset_rate_limits() -> None:

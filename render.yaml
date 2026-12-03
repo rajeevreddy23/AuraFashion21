@@ -19,6 +19,9 @@ services:
         value: dev
       - key: PROVIDER_MODE
         value: mock
+      - key: TRUST_PROXY   # Render's proxy puts the real client IP in X-Forwarded-For (used for rate limits)
+        value: "1"
+      # In prod (APP_ENV=prod) drop http://localhost:8081: prod only accepts https:// origins.
       - key: CORS_ORIGINS
         value: https://aura-fashion-hazel.vercel.app,https://aura-fashion-rajeev-s-projects3.vercel.app,http://localhost:8081
       - key: JWT_SECRET

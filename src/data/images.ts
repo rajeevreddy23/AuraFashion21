@@ -1,5 +1,6 @@
 import type { ImageSourcePropType } from 'react-native';
-import { PLACE_PHOTOS, unsplash } from './photos';
+import { PLACE_PHOTOS, stylePhoto, unsplash } from './photos';
+import { SLOT_IMAGES } from './images.slots';
 
 /**
  * IMAGE REGISTRY — add your images here.
@@ -12,6 +13,26 @@ import { PLACE_PHOTOS, unsplash } from './photos';
  * aspect ratio as the Stitch design, so layouts never break.
  * Product images loaded from your API (a https:// url) are used automatically.
  */
+/**
+ * INTRO PHOTOS — the four looks shown in the launch film, in order.
+ * Swap a file here to change the intro (keep tall, full-length shots; the card is about 1 : 2.3).
+ * Their names and collection tags live in src/components/introScene.ts (OUTFITS).
+ */
+export const INTRO_IMAGES: Record<'classic' | 'genz', number[]> = {
+  classic: [
+    require('../../assets/images/collection/purple-silk-front.jpg'),
+    require('../../assets/images/collection/emerald-zardozi-front.jpg'),
+    require('../../assets/images/collection/rosegold-crystal-front.jpg'),
+    require('../../assets/images/collection/black-sequin-front.jpg'),
+  ],
+  genz: [
+    require('../../assets/images/collection/ruffle-lilac-front.jpg'),
+    require('../../assets/images/collection/ruffle-champagne-front.jpg'),
+    require('../../assets/images/collection/ruffle-blue-front.jpg'),
+    require('../../assets/images/collection/ruffle-ivory-front.jpg'),
+  ],
+};
+
 export const IMAGES: Record<string, ImageSourcePropType | undefined> = {
   // Aura Studios — Blossom Collection (Design Series)
   'blossom-aur-001': require('../../assets/images/blossom/aur-001.jpg'),
@@ -159,7 +180,15 @@ export const IMAGES: Record<string, ImageSourcePropType | undefined> = {
   'creator-ananya': undefined,
 };
 
-// fill every empty slot that has a real photo
+// 1) your own photos dropped in assets/images/slots/ (npm run images) win over everything
+for (const [k, src] of Object.entries(SLOT_IMAGES)) if (!k.startsWith('style-')) IMAGES[k] = src;
+// 2) every slot still empty gets a stock photo
 for (const [k, id] of Object.entries(PLACE_PHOTOS)) if (!IMAGES[k]) IMAGES[k] = { uri: unsplash(id, k.startsWith('cat-') ? 400 : 720, k.startsWith('cat-') ? 400 : undefined) };
+
+/** Photo for a dress style (design library, home tiles): your style-<type>-<n> slots first, stock otherwise. */
+export function styleSource(template: string, i = 0): ImageSourcePropType {
+  const own = Object.keys(SLOT_IMAGES).filter((k) => k.startsWith(`style-${template}-`)).sort();
+  return own.length ? SLOT_IMAGES[own[i % own.length]] : { uri: stylePhoto(template, i) };
+}
 
 export type ImageKey = keyof typeof IMAGES | string;

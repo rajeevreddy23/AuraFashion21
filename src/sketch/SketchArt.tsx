@@ -63,7 +63,7 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
         return (
           <G key={p.id} opacity={(p.opacity ?? 1) * (fabric ? fabricOpacity(lg) : 1)}>
             <Path d={p.d} fill={fill} stroke={stroke ?? 'none'} strokeWidth={p.width ?? 1.4} strokeLinejoin="round" strokeLinecap="round" />
-            {fabric && <FabricOverlay id={own ? `${uid}-${p.part}` : uid} g={lg} d={p.d} />}
+            {fabric && <FabricOverlay id={own ? `${uid}-${p.part}` : uid} g={lg} d={p.d} part={p.part} />}
             {hl ? <Path d={p.d} fill="none" stroke="#C0466F" strokeWidth={3.5} strokeDasharray="10 7" strokeLinejoin="round" /> : null}
           </G>
         );

@@ -4,6 +4,7 @@
  * Responsive: phone = one column with its own header; laptop = wide two-column hero (site footer comes from the layout).
  * Garment drawings come from the sketch engine, so the page looks finished before real photos are added.
  */
+import { styleSource } from '@/data/images';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { router } from 'expo-router';
@@ -18,7 +19,6 @@ import { useApp } from '@/store/useApp';
 import { inMode } from '@/data/mock';
 import { rupee } from '@/config/pricing';
 import { Image } from 'react-native';
-import { stylePhoto } from '@/data/photos';
 import { TemplateId } from '@/sketch/types';
 
 /* playful palette comes from the theme: pastel stickers in Gen-Z, soft couture tones in Classic */
@@ -116,13 +116,13 @@ function Hero({ wide, from }: { wide: boolean; from: string }) {
       {/* sticker collage */}
       <View style={[st.collage, wide && st.collageWide]}>
         <Float distance={8} duration={2100} style={[st.card, st.c1, sticker(5), { backgroundColor: P.lilac }]}>
-          <Image source={{ uri: stylePhoto('lehenga', 0) }} style={st.cardPhoto} resizeMode="cover" />
+          <Image source={styleSource('lehenga', 0)} style={st.cardPhoto} resizeMode="cover" />
         </Float>
         <Float distance={6} duration={1700} style={[st.card, st.c2, sticker(5), { backgroundColor: P.butter }]}>
-          <Image source={{ uri: stylePhoto(GENZ ? 'coord' : 'saree', 0) }} style={st.cardPhoto} resizeMode="cover" />
+          <Image source={styleSource(GENZ ? 'coord' : 'saree', 0)} style={st.cardPhoto} resizeMode="cover" />
         </Float>
         <Float distance={7} duration={2400} style={[st.card, st.c3, sticker(5), { backgroundColor: P.mint }]}>
-          <Image source={{ uri: stylePhoto(GENZ ? 'bodycon' : 'anarkali', 0) }} style={st.cardPhoto} resizeMode="cover" />
+          <Image source={styleSource(GENZ ? 'bodycon' : 'anarkali', 0)} style={st.cardPhoto} resizeMode="cover" />
         </Float>
         <Wiggle deg={6} base={-8} style={[st.badge, sticker(3)]}>
           <Text style={st.badgeSmall}>try-ons from</Text>
@@ -210,7 +210,7 @@ export default function Home() {
                 <PressScale onPress={c.go}>
                   <View style={[st.vibe, sticker(3), { backgroundColor: c.bg }]}>
                     <View style={st.vibePhoto}>
-                      <Image source={{ uri: stylePhoto(c.t, k) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                      <Image source={styleSource(c.t, k)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                     </View>
                     <Text style={st.vibeT} numberOfLines={1}>{c.label}</Text>
                   </View>
@@ -318,7 +318,7 @@ export default function Home() {
               <Row gap={10} style={{ marginTop: wide ? 0 : 18, justifyContent: 'center' }}>
                 {(['coord_pants', 'anarkali', 'bodycon'] as TemplateId[]).map((t, i) => (
                   <Float key={t} distance={5} duration={1600 + i * 300} style={[st.mini, { transform: [{ rotate: `${(i - 1) * 6}deg` }] }]}>
-                    <Image source={{ uri: stylePhoto(t, i) }} style={{ width: '100%', height: '100%', borderRadius: 14 }} resizeMode="cover" />
+                    <Image source={styleSource(t, i)} style={{ width: '100%', height: '100%', borderRadius: 14 }} resizeMode="cover" />
                   </Float>
                 ))}
               </Row>

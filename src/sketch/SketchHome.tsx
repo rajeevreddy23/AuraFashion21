@@ -1,4 +1,5 @@
 /** Design tab — 2D section: garment templates and the user's saved (private) sketches. */
+import { styleSource } from '@/data/images';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, Image } from 'react-native';
 import { router } from 'expo-router';
@@ -10,7 +11,6 @@ import { SketchArt } from './SketchArt';
 import { useLibrary } from './store';
 import { TemplateId } from './types';
 import { DESIGN_GROUPS, designsFor, DesignGroup } from './designLibrary';
-import { stylePhoto } from '@/data/photos';
 
 const idx = (id: string) => { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; return Math.abs(h); };
 
@@ -37,7 +37,7 @@ export function DesignLibrary({ open = 'edit' }: { open?: 'edit' | 'draw' }) {
         {shown.map((d) => (
           <Pressable key={d.id} style={st.libCard} onPress={() => router.push({ pathname: '/studio/sketch', params: { preset: d.id, draw: open === 'draw' ? '1' : undefined, t: Date.now() } })} testID={`design-${d.id}`}>
             <View style={st.libArt}>
-              <Image source={{ uri: stylePhoto(d.template, idx(d.id)) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              <Image source={styleSource(d.template, idx(d.id))} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
               <View style={st.libSwatch}>
                 <View style={[st.libDot, { backgroundColor: d.spec.colour ?? '#999' }]} />
                 {d.spec.colour2 ? <View style={[st.libDot, { backgroundColor: d.spec.colour2, marginLeft: -5 }]} /> : null}

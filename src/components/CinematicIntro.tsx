@@ -4,16 +4,14 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { Image as RNImage } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Path, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
-import { INTRO_PHOTOS } from '@/data/photos';
+import { INTRO_IMAGES } from '@/data/images';
 import { GENZ } from '@/theme';
 import { DURATION, El, H, scene, W } from './introScene';
 
 const THEME = GENZ ? 'genz' : 'classic';
-const PHOTOS = INTRO_PHOTOS[THEME];
-// start downloading the photos as soon as the app loads
-PHOTOS.forEach((u) => { RNImage.prefetch(u).catch(() => undefined); });
+// the boutique's own photos, bundled with the app (no download, no network wait)
+const PHOTOS = INTRO_IMAGES[THEME];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAGS: Record<string, React.ComponentType<any>> = {

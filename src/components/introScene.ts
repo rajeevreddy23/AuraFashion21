@@ -9,7 +9,8 @@
  *  1.6–2.3  the silk folds itself into a dress silhouette
  *  2.2–3.4  a designer's pencil sketches the dress (call-outs: neckline, sleeves, pleats, embroidery, fabric)
  *  3.3–3.9  sketch becomes the finished dress (fill rises from the hem, particles)
- *  3.9–5.7  collections: the dress morphs through four looks, each with its collection tag
+ *  3.7–5.8  collections: the boutique's own saree photos (classic: glide up + gold light sweep;
+ *           genz: dealt like stickers onto a fanned stack), each with its collection tag
  *  5.6–6.2  the last look turns and settles into the brand mark
  *  5.9–7.0  wordmark, silk wave, tagline letter by letter, light sweep / sparkles
  *  7.0–7.3  fade into the app
@@ -61,19 +62,23 @@ const RIGHT = spline(RIGHT_CTRL, N);
 const LEFT: Pt[] = RIGHT.map(([x, y]) => [360 - x, y] as Pt);
 const FLARE: Pt[] = outline(RIGHT_CTRL);
 
-interface Outfit { tag: string; name: string; shape: Pt[]; colour: string }
+interface Outfit { tag: string; name: string; shape: Pt[]; colour: string; code: string }
+const SAREE: Pt[] = outline([[192, 176], [212, 180], [221, 196], [215, 228], [204, 262], [213, 292], [215, 380], [222, 462]]);
+const DRAPE: Pt[] = outline([[192, 176], [214, 181], [225, 200], [222, 220], [204, 236], [236, 300], [270, 380], [292, 462]]);
+const GOWN: Pt[] = outline([[190, 182], [226, 186], [222, 206], [206, 250], [214, 300], [208, 372], [232, 430], [264, 462]]);
+/** One entry per intro photo (src/data/images.ts INTRO_IMAGES), same order. */
 const OUTFITS: Record<IntroTheme, Outfit[]> = {
   classic: [
-    { tag: 'BRIDAL', name: 'Lehenga', shape: FLARE, colour: '#C9A25E' },
-    { tag: 'FESTIVE', name: 'Silk Saree', shape: outline([[192, 176], [212, 180], [221, 196], [215, 228], [204, 262], [213, 292], [215, 380], [222, 462]]), colour: '#8E1F35' },
-    { tag: 'ETHNIC', name: 'Anarkali', shape: outline([[192, 176], [214, 181], [225, 200], [222, 220], [204, 236], [236, 300], [270, 380], [292, 462]]), colour: '#0E5A43' },
-    { tag: 'PARTY', name: 'Evening Gown', shape: outline([[190, 182], [226, 186], [222, 206], [206, 250], [214, 300], [208, 372], [232, 430], [264, 462]]), colour: '#E9D6B2' },
+    { tag: 'HERITAGE', name: 'Royal Zari Silk', shape: FLARE, colour: '#5B1470', code: 'SR-004' },
+    { tag: 'FESTIVE', name: 'Emerald Zardozi', shape: SAREE, colour: '#0E5A43', code: 'SR-001' },
+    { tag: 'RECEPTION', name: 'Rose Gold Crystal', shape: DRAPE, colour: '#C9937E', code: 'SR-003' },
+    { tag: 'PARTY', name: 'Midnight Sequin', shape: GOWN, colour: '#1A1A1A', code: 'SR-002' },
   ],
   genz: [
-    { tag: 'PARTY', name: 'twirl dress', shape: FLARE, colour: '#FF4FA3' },
-    { tag: 'STREET', name: 'co-ord set', shape: outline([[192, 176], [220, 182], [232, 200], [230, 236], [206, 240], [214, 262], [222, 300], [232, 380], [238, 462], [194, 462], [184, 300]]), colour: '#9B6BFF' },
-    { tag: 'CAMPUS', name: 'crop + cargo', shape: outline([[190, 176], [212, 180], [219, 194], [214, 228], [200, 236], [212, 262], [220, 300], [222, 380], [216, 462], [192, 462], [184, 300]]), colour: '#3EE0B0' },
-    { tag: 'NIGHT OUT', name: 'slip dress', shape: outline([[186, 182], [204, 186], [214, 212], [206, 250], [212, 300], [222, 380], [232, 446], [240, 462]]), colour: '#FFD23F' },
+    { tag: 'PARTY', name: 'lilac ruffle', shape: FLARE, colour: '#C9B6E4', code: 'RF-001' },
+    { tag: 'GLAM', name: 'champagne rose', shape: DRAPE, colour: '#E2C28F', code: 'RF-002' },
+    { tag: 'BRUNCH', name: 'sky ruffle', shape: SAREE, colour: '#9CB9D6', code: 'RF-004' },
+    { tag: 'MINIMAL', name: 'ivory pearl', shape: GOWN, colour: '#F2EADB', code: 'RF-003' },
   ],
 };
 
@@ -175,18 +180,22 @@ const SPARKS = Array.from({ length: 9 }, (_, i) => ({ x: 40 + rand(i + 1, 9.1) *
 const star = (x: number, y: number, s: number) => `M${r1(x)},${r1(y - s)} Q${r1(x + s * 0.18)},${r1(y - s * 0.18)} ${r1(x + s)},${r1(y)} Q${r1(x + s * 0.18)},${r1(y + s * 0.18)} ${r1(x)},${r1(y + s)} Q${r1(x - s * 0.18)},${r1(y + s * 0.18)} ${r1(x - s)},${r1(y)} Q${r1(x - s * 0.18)},${r1(y - s * 0.18)} ${r1(x)},${r1(y - s)} Z`;
 
 const TAG = 'Imagine It. Sketch It. Wear It.';
-const CARD = { x: 72, y: 150, w: 216, h: 288 };
-/** 0..1 visibility of the real photo for look i */
-const photoAlpha = (t: number, i: number, n: number) => {
-  const inT = i === 0 ? 3.75 : 4.0 + (i - 1) * 0.55;
-  const outT = i === n - 1 ? 5.5 : 4.0 + i * 0.55;
+const CARD = { x: 94, y: 92, w: 172, h: 400 };
+/** when photo i arrives */
+const photoIn = (i: number) => (i === 0 ? 3.75 : 4.0 + (i - 1) * 0.55);
+/** 0..1 visibility of the real photo for look i (Gen-Z keeps dealt cards on the stack) */
+const photoAlpha = (t: number, i: number, n: number, stack = false) => {
+  const inT = photoIn(i);
+  const outT = stack || i === n - 1 ? 5.5 : 4.0 + i * 0.55;
   return seg(t, inT, inT + 0.3) * (1 - seg(t, outT, outT + 0.3));
 };
 /** start of the morph into look i (i ≥ 1) */
 const LOOK_T = [3.3, 4.0, 4.55, 5.1];
 const MORPH = 0.32;
 
-export function scene(t: number, theme: IntroTheme = 'classic', photos: string[] = []): El[] {
+export type PhotoSrc = string | number;
+
+export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc[] = []): El[] {
   const L = LOOKS[theme];
   const looks = OUTFITS[theme];
   const z = L.sticker;
@@ -230,8 +239,7 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: string[]
       { tag: 'stop', props: { offset: 0.65, stopColor: L.wave[1], stopOpacity: 0.6 } },
       { tag: 'stop', props: { offset: 1, stopColor: L.wave[2], stopOpacity: 0 } },
     ] },
-    { tag: 'clipPath', props: { id: 'card' }, children: [{ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx: z ? 20 : 4 } }] },
-    { tag: 'clipPath', props: { id: 'rise' }, children: [{ tag: 'rect', props: { x: 0, y: lerp(470, 160, ease(seg(t, 3.3, 3.9))), width: 360, height: 640 } }] },
+      { tag: 'clipPath', props: { id: 'rise' }, children: [{ tag: 'rect', props: { x: 0, y: lerp(470, 160, ease(seg(t, 3.3, 3.9))), width: 360, height: 640 } }] },
   ] });
 
   // ---------- stage
@@ -296,24 +304,69 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: string[]
       dress.push({ tag: 'polyline', props: { points: pts(part.pts), fill: 'none', stroke: L.ink, strokeWidth: i < 2 ? L.inkW + 0.3 : L.inkW, strokeOpacity: r2(sketchFade * 0.9), strokeLinecap: 'round', strokeLinejoin: 'round' } });
     });
   }
-  const realA = photos.length ? Math.max(...photos.map((_, i) => photoAlpha(t, i, photos.length))) : 0;
+  const realA = photos.length ? Math.max(...photos.map((_, i) => photoAlpha(t, i, photos.length, z))) : 0;
   out.push({ tag: 'g', props: { transform: dressTf, opacity: r2(1 - realA) }, children: dress });
 
-  // ---------- sketch → reality: real photos of each collection look
+  // ---------- sketch → reality: the boutique's own photos, one per collection look
+  const rx = z ? 20 : 3;
+  const dealt = photos.map((_, i) => t >= photoIn(i));
   photos.forEach((href, i) => {
-    const a = photoAlpha(t, i, photos.length);
+    const a = photoAlpha(t, i, photos.length, z);
     if (a <= 0) return;
-    const start = i === 0 ? 3.75 : 4.0 + (i - 1) * 0.55;
-    const zoom = lerp(1.08, 1, easeOut(seg(t, start, start + 0.9)));
+    const start = photoIn(i);
+    const land = easeOut(seg(t, start, start + 0.45));
+    const zoom = lerp(1.14, 1, easeOut(seg(t, start, start + 1.4)));   // slow push-in
     const zw = CARD.w * zoom, zh = CARD.h * zoom;
-    const rot = z ? (i % 2 ? 3 : -3) : 0;
+    const cid = `card${i}`;
     const kids: El[] = [];
-    if (z) kids.push({ tag: 'rect', props: { x: CARD.x + 7, y: CARD.y + 7, width: CARD.w, height: CARD.h, rx: 20, fill: '#0B0B0B' } });
-    else kids.push({ tag: 'rect', props: { x: CARD.x - 6, y: CARD.y - 6, width: CARD.w + 12, height: CARD.h + 12, rx: 6, fill: 'none', stroke: '#D8B878', strokeWidth: 0.8, strokeOpacity: 0.7 } });
-    kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx: z ? 20 : 4, fill: z ? '#2A0C48' : '#14110C' } });
-    kids.push({ tag: 'image', props: { href, x: r1(180 - zw / 2), y: r1(CARD.y + CARD.h / 2 - zh / 2), width: r1(zw), height: r1(zh), preserveAspectRatio: 'xMidYMid slice', clipPath: 'url(#card)' } });
-    kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx: z ? 20 : 4, fill: 'none', stroke: z ? '#0B0B0B' : '#F7EFE0', strokeWidth: z ? 3 : 0.6, strokeOpacity: z ? 1 : 0.5 } });
-    out.push({ tag: 'g', props: { opacity: r2(a), transform: `rotate(${rot} 180 294)` }, children: kids });
+    const defs: El[] = [{ tag: 'clipPath', props: { id: cid }, children: [{ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx } }] }];
+    let tf: string;
+    if (z) {
+      // dealt like stickers: newest on top, older cards fan out behind it
+      const behind = dealt.filter((d, j) => d && j > i).length;
+      const rot = [-4, 5, -3, 4][i % 4] - behind * 4;
+      const fx = lerp(150, 0, land) - behind * 14, fy = lerp(70, 0, land) + behind * 8;
+      tf = `translate(${r1(fx)} ${r1(fy)}) rotate(${r1(lerp(18, rot, land))} 180 292) translate(180 292) scale(${r2(1 - behind * 0.05)}) translate(-180 -292)`;
+      kids.push({ tag: 'rect', props: { x: CARD.x + 7, y: CARD.y + 7, width: CARD.w, height: CARD.h, rx, fill: '#0B0B0B' } });
+    } else {
+      // glides up into place inside a gold frame
+      tf = `translate(0 ${r1(lerp(36, 0, land))})`;
+      const g = '#D8B878', o = 8, c = 16;
+      for (const [cx, cy, dx, dy] of [[CARD.x - o, CARD.y - o, 1, 1], [CARD.x + CARD.w + o, CARD.y - o, -1, 1], [CARD.x - o, CARD.y + CARD.h + o, 1, -1], [CARD.x + CARD.w + o, CARD.y + CARD.h + o, -1, -1]]) {
+        kids.push({ tag: 'polyline', props: { points: pts([[cx, cy + dy * c], [cx, cy], [cx + dx * c, cy]]), fill: 'none', stroke: g, strokeWidth: 1, strokeOpacity: 0.85 } });
+      }
+    }
+    kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx, fill: z ? '#2A0C48' : '#14110C' } });
+    kids.push({ tag: 'image', props: { href: href as string, x: r1(180 - zw / 2), y: r1(CARD.y), width: r1(zw), height: r1(zh), preserveAspectRatio: 'xMidYMin slice', clipPath: `url(#${cid})` } });
+    // soft shade at the foot of the card, with the boutique and design code
+    defs.push({ tag: 'linearGradient', props: { id: `scrim${i}`, x1: 0, y1: CARD.y + CARD.h - 90, x2: 0, y2: CARD.y + CARD.h, gradientUnits: 'userSpaceOnUse' }, children: [
+      { tag: 'stop', props: { offset: 0, stopColor: '#000000', stopOpacity: 0 } },
+      { tag: 'stop', props: { offset: 1, stopColor: '#000000', stopOpacity: 0.62 } },
+    ] });
+    kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y + CARD.h - 90, width: CARD.w, height: 90, fill: `url(#scrim${i})`, clipPath: `url(#${cid})` } });
+    kids.push({ tag: 'text', props: { x: CARD.x + 12, y: CARD.y + CARD.h - 14, fill: '#FFFFFF', fontSize: 7.5, letterSpacing: 2, fontFamily: z ? L.labelFont : 'DMSans_500Medium', opacity: 0.9 }, children: [`AURA\u00A0STUDIOS\u00A0\u00B7\u00A0${looks[i]?.code ?? ''}`] });
+    // a light sweep across the fabric as the card lands (classic)
+    const sw = seg(t, start + 0.15, start + 0.85);
+    if (!z && sw > 0 && sw < 1) {
+      const sx2 = lerp(CARD.x - 80, CARD.x + CARD.w + 80, ease(sw));
+      defs.push({ tag: 'linearGradient', props: { id: `shine${i}`, x1: sx2 - 40, y1: CARD.y, x2: sx2 + 40, y2: CARD.y + 60, gradientUnits: 'userSpaceOnUse' }, children: [
+        { tag: 'stop', props: { offset: 0, stopColor: '#FFF6DE', stopOpacity: 0 } },
+        { tag: 'stop', props: { offset: 0.5, stopColor: '#FFF6DE', stopOpacity: 0.32 } },
+        { tag: 'stop', props: { offset: 1, stopColor: '#FFF6DE', stopOpacity: 0 } },
+      ] });
+      kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, fill: `url(#shine${i})`, clipPath: `url(#${cid})` } });
+    }
+    kids.push({ tag: 'rect', props: { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx, fill: 'none', stroke: z ? '#0B0B0B' : '#F7EFE0', strokeWidth: z ? 3 : 0.5, strokeOpacity: z ? 1 : 0.35 } });
+    // Gen-Z: sticker on the newest card
+    const top = z && !dealt.some((d, j) => d && j > i);
+    if (top) {
+      const pop = easeBack(seg(t, start + 0.25, start + 0.5));
+      if (pop > 0) kids.push({ tag: 'g', props: { transform: `translate(${CARD.x + CARD.w - 6} ${CARD.y + 18}) rotate(12) scale(${r2(Math.max(0.01, pop))})` }, children: [
+        { tag: 'rect', props: { x: -30, y: -11, width: 60, height: 22, rx: 11, fill: L.chips[i % L.chips.length], stroke: '#0B0B0B', strokeWidth: 2 } },
+        { tag: 'text', props: { x: 0, y: 3.5, fill: '#0B0B0B', fontSize: 9, textAnchor: 'middle', fontFamily: L.labelFont }, children: ['NEW\u00A0DROP'] },
+      ] });
+    }
+    out.push({ tag: 'g', props: { opacity: r2(a), transform: tf }, children: [{ tag: 'defs', children: defs }, ...kids] });
   });
 
   const pencilA = sk > 0 && sk < 1 ? 1 : sk >= 1 ? 1 - seg(t, 3.4, 3.7) : 0;
@@ -359,7 +412,7 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: string[]
       const label = `${lk.tag} · ${lk.name}`;
       const w = label.length * 7.4 + 28;
       const pop = easeBack(seg(t, start, start + 0.28));
-      out.push({ tag: 'g', props: { opacity: r2(a), transform: `translate(180 512) rotate(${i % 2 ? 3 : -3}) scale(${r2(pop)})` }, children: [
+      out.push({ tag: 'g', props: { opacity: r2(a), transform: `translate(180 528) rotate(${i % 2 ? 3 : -3}) scale(${r2(pop)})` }, children: [
         { tag: 'rect', props: { x: -w / 2 + 4, y: -11, width: w, height: 30, rx: 15, fill: '#0B0B0B' } },
         { tag: 'rect', props: { x: -w / 2, y: -15, width: w, height: 30, rx: 15, fill: L.chips[(i + 1) % L.chips.length], stroke: '#0B0B0B', strokeWidth: 2 } },
         { tag: 'text', props: { x: 0, y: 4.5, fill: '#0B0B0B', fontSize: 12, textAnchor: 'middle', fontFamily: L.labelFont }, children: [label] },
@@ -367,9 +420,9 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: string[]
     } else {
       const rise = lerp(8, 0, easeOut(seg(t, start, start + 0.25)));
       out.push({ tag: 'g', props: { opacity: r2(a), transform: `translate(0 ${r1(rise)})` }, children: [
-        { tag: 'text', props: { x: 180, y: 502, fill: '#D8B878', fontSize: 8.5, letterSpacing: 4, textAnchor: 'middle', fontFamily: 'DMSans_500Medium' }, children: [`${lk.tag} COLLECTION`] },
-        { tag: 'text', props: { x: 180, y: 526, fill: '#F7EFE0', fontSize: 22, textAnchor: 'middle', fontFamily: 'CormorantGaramond_500Medium_Italic' }, children: [lk.name] },
-        { tag: 'polyline', props: { points: pts([[150, 536], [210, 536]]), stroke: '#D8B878', strokeWidth: 0.6, fill: 'none' } },
+        { tag: 'text', props: { x: 180, y: 520, fill: '#D8B878', fontSize: 8.5, letterSpacing: 4, textAnchor: 'middle', fontFamily: 'DMSans_500Medium' }, children: [`${lk.tag} COLLECTION`] },
+        { tag: 'text', props: { x: 180, y: 544, fill: '#F7EFE0', fontSize: 22, textAnchor: 'middle', fontFamily: 'CormorantGaramond_500Medium_Italic' }, children: [lk.name] },
+        { tag: 'polyline', props: { points: pts([[150, 554], [210, 554]]), stroke: '#D8B878', strokeWidth: 0.6, fill: 'none' } },
       ] });
     }
   });
@@ -378,7 +431,7 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: string[]
   if (dotsA > 0) {
     looks.forEach((_, i) => {
       const on = i === lookIdx;
-      out.push({ tag: 'circle', props: { cx: 180 + (i - 1.5) * 12, cy: 556, r: on ? 3.2 : 2, fill: z ? '#FFFFFF' : '#D8B878', opacity: r2(dotsA * (on ? 1 : 0.4)) } });
+      out.push({ tag: 'circle', props: { cx: 180 + (i - 1.5) * 12, cy: 574, r: on ? 3.2 : 2, fill: z ? '#FFFFFF' : '#D8B878', opacity: r2(dotsA * (on ? 1 : 0.4)) } });
     });
   }
 

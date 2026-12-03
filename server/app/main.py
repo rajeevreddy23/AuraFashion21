@@ -1,6 +1,7 @@
 """Dressmate API. Run: uvicorn app.main:app --reload  (from the server/ folder)."""
 import asyncio
 import json
+import logging
 from contextlib import asynccontextmanager
 from typing import Literal
 
@@ -17,10 +18,11 @@ from .db import get_db, init_db
 from .models import Asset, Boutique, CustomRequest, Design, IdempotencyRecord, Job, LedgerEntry, Payment, User, WebhookEvent, uid
 from .providers import slot_available
 from . import garments as G
-from .security import (check_media_sig, hit_or_429, current_user, decrypt, encrypt, issue_token, not_found, rate_limit,
-                       require_role, sanitize_image, sign_media, verify_firebase_token)
+from .security import (check_media_sig, global_limit, hit_or_429, current_user, decrypt, encrypt, issue_token, not_found,
+                       rate_limit, require_role, sanitize_image, sign_media, verify_firebase_token)
 from . import services as S
 
+log = logging.getLogger("dressmate")
 settings.validate()
 pricing.assert_all_profitable()
 
@@ -44,17 +46,28 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_me
 
 @app.middleware("http")
 async def hardening(request: Request, call_next):
-    cl = request.headers.get("content-length")
-    if cl and cl.isdigit() and int(cl) > settings.max_upload_bytes + 64_000:
-        return JSONResponse({"detail": "Request too large"}, 413)
+    if request.method in ("POST", "PUT", "PATCH"):
+        cl = request.headers.get("content-length")
+        if cl is None and "chunked" in request.headers.get("transfer-encoding", "").lower():
+            return JSONResponse({"detail": "Content-Length required"}, 411)  # no unbounded streaming bodies
+        if cl and (not cl.isdigit() or int(cl) > settings.max_upload_bytes + 64_000):
+            return JSONResponse({"detail": "Request too large"}, 413)
+    if request.method != "OPTIONS":
+        try:
+            global_limit(request)
+        except HTTPException as e:
+            return JSONResponse({"detail": e.detail}, e.status_code, headers=e.headers)
     try:
         resp = await call_next(request)
     except Exception:
+        log.exception("Unhandled error on %s %s", request.method, request.url.path)  # logged server-side only
         return JSONResponse({"detail": "Server error"}, 500)  # never leak stack traces
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
     resp.headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self'; frame-ancestors 'none'"
+    resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+    resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     resp.headers["Cache-Control"] = resp.headers.get("Cache-Control", "no-store")
     if settings.env == "prod":
         resp.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
@@ -118,7 +131,7 @@ def firebase_login(body: FirebaseLogin, db: Session = Depends(get_db)):
     return {"token": issue_token(u), "user": me_dict(u)}  # roles come from our DB, never from the client
 
 
-@app.post("/auth/logout-all")
+@app.post("/auth/logout-all", dependencies=[Depends(rate_limit("write"))])
 def logout_all(user: User = Depends(current_user), db: Session = Depends(get_db)):
     user.token_version += 1
     db.add(user)
@@ -126,12 +139,12 @@ def logout_all(user: User = Depends(current_user), db: Session = Depends(get_db)
     return {"ok": True}
 
 
-@app.get("/me")
+@app.get("/me", dependencies=[Depends(rate_limit("read"))])
 def me(user: User = Depends(current_user)):
     return me_dict(user)
 
 
-@app.get("/pricing")
+@app.get("/pricing", dependencies=[Depends(rate_limit("read"))])
 def price_list():
     data = pricing.public_price_list()
     for k, p in pricing.JOBS.items():
@@ -185,7 +198,7 @@ def create_design(body: DesignIn, user: User = Depends(current_user), db: Sessio
     return idempotent(db, user, idem, "create_design", go)
 
 
-@app.get("/designs/{design_id}")
+@app.get("/designs/{design_id}", dependencies=[Depends(rate_limit("read"))])
 def get_design(design_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     return design_out(S.owned_design(db, user, design_id))
 
@@ -200,7 +213,7 @@ def update_design(design_id: str, body: DesignUpdate, user: User = Depends(curre
     return design_out(d)
 
 
-@app.delete("/designs/{design_id}")
+@app.delete("/designs/{design_id}", dependencies=[Depends(rate_limit("write"))])
 def delete_design(design_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     d = S.owned_design(db, user, design_id)
     d.deleted = True
@@ -255,7 +268,7 @@ def import_link(body: LinkIn, user: User = Depends(current_user), db: Session = 
             "image_url": sign_media(a.id, user.id), "analysis": G.analyze_image(clean)}
 
 
-@app.get("/garments/{asset_id}/analysis")
+@app.get("/garments/{asset_id}/analysis", dependencies=[Depends(rate_limit("read"))])
 def garment_analysis(asset_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     a = S.owned_asset(db, user, asset_id, ("garment", "generated"))
     return G.analyze_image(S.read_asset(a))
@@ -288,7 +301,7 @@ async def add_model(file: UploadFile = File(...), label: str = Form(..., min_len
     return {"id": a.id, "label": a.label, "url": sign_media(a.id, user.id)}
 
 
-@app.get("/models")
+@app.get("/models", dependencies=[Depends(rate_limit("read"))])
 def list_models(user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(Asset).where(Asset.owner_id == user.id, Asset.kind == "model", Asset.deleted.is_(False)).order_by(Asset.created_at.desc()))
     return {"can_add": user.has("boutique") or S.has_paid(db, user),
@@ -296,7 +309,7 @@ def list_models(user: User = Depends(current_user), db: Session = Depends(get_db
             "models": [{"id": a.id, "label": a.label, "url": sign_media(a.id, user.id)} for a in rows]}
 
 
-@app.delete("/models/{asset_id}")
+@app.delete("/models/{asset_id}", dependencies=[Depends(rate_limit("write"))])
 def delete_model(asset_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     a = S.owned_asset(db, user, asset_id, ("model",))
     S.delete_asset(a)
@@ -304,7 +317,7 @@ def delete_model(asset_id: str, user: User = Depends(current_user), db: Session 
     return {"ok": True}
 
 
-@app.get("/assets/{asset_id}/url")
+@app.get("/assets/{asset_id}/url", dependencies=[Depends(rate_limit("read"))])
 def asset_url(asset_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     a = db.get(Asset, asset_id)
     if not a or a.deleted or a.owner_id != user.id:
@@ -312,7 +325,7 @@ def asset_url(asset_id: str, user: User = Depends(current_user), db: Session = D
     return {"url": sign_media(a.id, user.id)}
 
 
-@app.post("/assets/{asset_id}/save")
+@app.post("/assets/{asset_id}/save", dependencies=[Depends(rate_limit("write"))])
 def save_result(asset_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     a = S.owned_asset(db, user, asset_id, ("generated", "tryon"))
     a.saved, a.expires_at = True, None
@@ -416,12 +429,12 @@ def get_job(job_id: str, user: User = Depends(current_user), db: Session = Depen
     return job_out(j, user)
 
 
-@app.get("/jobs")
+@app.get("/jobs", dependencies=[Depends(rate_limit("read"))])
 def list_jobs(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return [job_out(j, user) for j in db.scalars(select(Job).where(Job.owner_id == user.id).order_by(Job.created_at.desc()).limit(50))]
 
 
-@app.post("/jobs/{job_id}/cancel")
+@app.post("/jobs/{job_id}/cancel", dependencies=[Depends(rate_limit("write"))])
 def cancel_job(job_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     j = db.get(Job, job_id)
     if not j or j.owner_id != user.id:
@@ -437,14 +450,14 @@ def cancel_job(job_id: str, user: User = Depends(current_user), db: Session = De
 
 
 # ================================================================== wallet + payments (Phase 5)
-@app.get("/wallet")
+@app.get("/wallet", dependencies=[Depends(rate_limit("read"))])
 def wallet(user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(LedgerEntry).where(LedgerEntry.user_id == user.id).order_by(LedgerEntry.created_at.desc()).limit(100))
     return {"balance": S.balance(db, user.id) / 100,
             "history": [{"amount": r.amount / 100, "kind": r.kind, "note": r.note, "at": r.created_at.isoformat()} for r in rows]}
 
 
-@app.get("/payments")
+@app.get("/payments", dependencies=[Depends(rate_limit("read"))])
 def payment_history(user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(Payment).where(Payment.user_id == user.id).order_by(Payment.created_at.desc()).limit(100))
     return [{"id": p.id, "purpose": p.purpose, "amount": p.amount / 100, "status": p.status, "at": p.created_at.isoformat()} for p in rows]
@@ -499,13 +512,18 @@ def verify_payment(body: VerifyIn, user: User = Depends(current_user), db: Sessi
 @app.post("/webhooks/razorpay")
 async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
     raw = await request.body()
+    if len(raw) > 256_000:
+        raise HTTPException(413, "Too large")
     if not S.valid_webhook_signature(raw, request.headers.get("X-Razorpay-Signature", "")):
         raise HTTPException(400, "Bad signature")
     event_id = request.headers.get("X-Razorpay-Event-Id") or ""
     if not event_id or db.get(WebhookEvent, event_id):
         return {"ok": True}  # replayed or duplicate event: ignore
-    db.add(WebhookEvent(id=event_id))
-    evt = json.loads(raw)
+    try:
+        evt = json.loads(raw)
+    except ValueError:
+        raise HTTPException(400, "Bad payload")
+    db.add(WebhookEvent(id=event_id[:128]))
     entity = evt.get("payload", {}).get("payment", {}).get("entity", {})
     p = db.scalar(select(Payment).where(Payment.gateway_order_id == entity.get("order_id", "")))
     if p:
@@ -549,7 +567,7 @@ def custom_out(r: CustomRequest, viewer: User, show_measurements: bool) -> dict:
     return out
 
 
-@app.get("/boutiques")
+@app.get("/boutiques", dependencies=[Depends(rate_limit("read"))])
 def boutiques(db: Session = Depends(get_db)):
     return [{"id": b.id, "name": b.name} for b in db.scalars(select(Boutique).where(Boutique.verified.is_(True), Boutique.accepting_custom.is_(True)))]
 
@@ -575,7 +593,7 @@ def create_custom(body: CustomIn, user: User = Depends(current_user), db: Sessio
     return idempotent(db, user, idem, "create_custom", go)
 
 
-@app.get("/custom-requests")
+@app.get("/custom-requests", dependencies=[Depends(rate_limit("read"))])
 def my_custom(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return [custom_out(r, user, True) for r in db.scalars(select(CustomRequest).where(CustomRequest.user_id == user.id))]
 
@@ -587,7 +605,7 @@ def my_request(db: Session, user: User, rid: str) -> CustomRequest:
     return r
 
 
-@app.post("/custom-requests/{rid}/accept")
+@app.post("/custom-requests/{rid}/accept", dependencies=[Depends(rate_limit("write"))])
 def accept_quote(rid: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     r = my_request(db, user, rid)
     if r.status != "quoted" or not r.feasible:
@@ -601,7 +619,7 @@ class MaterialSentIn(BaseModel):
     method: Literal["self_drop"]  # courier pickup goes through POST /payments/order {purpose: fabric_pickup}
 
 
-@app.post("/custom-requests/{rid}/material-sent")
+@app.post("/custom-requests/{rid}/material-sent", dependencies=[Depends(rate_limit("write"))])
 def material_sent(rid: str, body: MaterialSentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     r = my_request(db, user, rid)
     if r.material_status != "needed":
@@ -611,7 +629,7 @@ def material_sent(rid: str, body: MaterialSentIn, user: User = Depends(current_u
     return custom_out(r, user, True)
 
 
-@app.post("/custom-requests/{rid}/cancel")
+@app.post("/custom-requests/{rid}/cancel", dependencies=[Depends(rate_limit("write"))])
 def cancel_custom(rid: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     r = my_request(db, user, rid)
     if r.status not in ("requested", "quoted", "accepted"):
@@ -629,7 +647,7 @@ def boutique_request(db: Session, user: User, rid: str) -> CustomRequest:
     return r
 
 
-@app.get("/boutique/requests")
+@app.get("/boutique/requests", dependencies=[Depends(rate_limit("read"))])
 def boutique_requests(user: User = Depends(require_role("boutique")), db: Session = Depends(get_db)):
     if not user.boutique_id:
         return []
@@ -644,7 +662,7 @@ class QuoteIn(BaseModel):
     notes: str = Field(default="", max_length=1000)
 
 
-@app.post("/boutique/requests/{rid}/quote")
+@app.post("/boutique/requests/{rid}/quote", dependencies=[Depends(rate_limit("write"))])
 def boutique_quote(rid: str, body: QuoteIn, user: User = Depends(require_role("boutique")), db: Session = Depends(get_db)):
     r = boutique_request(db, user, rid)
     if r.status not in ("requested", "quoted"):
@@ -664,7 +682,7 @@ class MaterialIn(BaseModel):
     note: str = Field(default="", max_length=300)
 
 
-@app.post("/boutique/requests/{rid}/material")
+@app.post("/boutique/requests/{rid}/material", dependencies=[Depends(rate_limit("write"))])
 def boutique_material(rid: str, body: MaterialIn, user: User = Depends(require_role("boutique")), db: Session = Depends(get_db)):
     """After the quote is accepted the boutique says whether it already has the material or needs the customer's."""
     r = boutique_request(db, user, rid)
@@ -685,7 +703,7 @@ def boutique_material(rid: str, body: MaterialIn, user: User = Depends(require_r
     return custom_out(r, user, True)
 
 
-@app.post("/boutique/requests/{rid}/status")
+@app.post("/boutique/requests/{rid}/status", dependencies=[Depends(rate_limit("write"))])
 def boutique_status(rid: str, status: Literal["in_production", "trial", "delivered"], user: User = Depends(require_role("boutique")),
                     db: Session = Depends(get_db)):
     r = boutique_request(db, user, rid)
@@ -705,7 +723,7 @@ class BoutiqueIn(BaseModel):
     owner_phone: str = Field(pattern=r"^[6-9]\d{9}$")
 
 
-@app.post("/admin/boutiques")
+@app.post("/admin/boutiques", dependencies=[Depends(rate_limit("write"))])
 def admin_create_boutique(body: BoutiqueIn, _: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
     owner = db.scalar(select(User).where(User.phone == body.owner_phone))
     if not owner:

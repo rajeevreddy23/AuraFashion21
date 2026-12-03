@@ -63,6 +63,13 @@ def _get(url: str, kind: str, limit: int) -> tuple[bytes, str, str]:
         url = check_url(url)
         with httpx.Client(timeout=TIMEOUT, follow_redirects=False, headers={"User-Agent": UA, "Accept": "text/html,image/*"}) as c:
             with c.stream("GET", url) as r:
+                # DNS-rebinding guard: check the address we actually connected to, not only what DNS said earlier
+                stream = r.extensions.get("network_stream")
+                peer = stream.get_extra_info("server_addr") if stream is not None else None
+                if peer:
+                    ip = ipaddress.ip_address(peer[0])
+                    if not ip.is_global or ip.is_multicast:
+                        raise ImportError_("This link cannot be opened")
                 if r.is_redirect:
                     url = urljoin(url, r.headers.get("location", ""))
                     continue
