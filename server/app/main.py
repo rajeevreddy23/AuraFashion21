@@ -1,5 +1,6 @@
 """Dressmate API. Run: uvicorn app.main:app --reload  (from the server/ folder)."""
 import asyncio
+import hmac
 import json
 import logging
 from contextlib import asynccontextmanager
@@ -18,11 +19,12 @@ from .db import get_db, init_db
 from .models import Asset, Boutique, CustomRequest, Design, IdempotencyRecord, Job, LedgerEntry, Payment, User, WebhookEvent, uid
 from .providers import slot_available
 from . import garments as G
-from .security import (check_media_sig, global_limit, hit_or_429, current_user, decrypt, encrypt, issue_token, not_found,
+from .security import (check_media_sig, client_ip, global_limit, hit_or_429, current_user, decrypt, encrypt, issue_token, not_found,
                        rate_limit, require_role, sanitize_image, sign_media, verify_firebase_token)
 from . import services as S
 
 log = logging.getLogger("dressmate")
+sec = logging.getLogger("dressmate.security")  # security events: failed sign-ins, blocks, role changes
 settings.validate()
 pricing.assert_all_profitable()
 
@@ -56,6 +58,7 @@ async def hardening(request: Request, call_next):
         try:
             global_limit(request)
         except HTTPException as e:
+            sec.warning("rate_limited ip=%s path=%s", client_ip(request), request.url.path[:80])
             return JSONResponse({"detail": e.detail}, e.status_code, headers=e.headers)
     try:
         resp = await call_next(request)
@@ -103,13 +106,23 @@ class DevLogin(BaseModel):
 
 
 @app.post("/auth/login", dependencies=[Depends(rate_limit("auth"))])
-def dev_login(body: DevLogin, db: Session = Depends(get_db)):
-    if settings.auth_mode != "dev" or settings.env == "prod":
+def dev_login(body: DevLogin, request: Request, db: Session = Depends(get_db)):
+    if settings.auth_mode != "dev" or settings.env == "prod" or not settings.dev_otp:
         raise HTTPException(404, "Not found")
-    hit_or_429("otp_phone", body.phone)  # 5 tries per phone per 15 min, whatever the IP
-    if body.otp != "123456":
+    try:
+        hit_or_429("otp_phone", body.phone)  # 5 tries per phone per 15 min, whatever the IP
+    except HTTPException:
+        sec.warning("signin_locked phone=%s ip=%s", body.phone[-4:].rjust(10, "*"), client_ip(request))
+        raise
+    if not hmac.compare_digest(body.otp.encode(), settings.dev_otp.encode()):  # constant-time: no timing leaks
+        sec.warning("signin_failed phone=%s ip=%s", body.phone[-4:].rjust(10, "*"), client_ip(request))
         raise HTTPException(401, "Wrong code")
-    u = db.scalar(select(User).where(User.phone == body.phone)) or User(phone=body.phone, name="Dressmate user")
+    u = db.scalar(select(User).where(User.phone == body.phone))
+    if u and set(u.roles.split(",")) & {"admin", "boutique"} and body.phone not in settings.dev_staff_phones:
+        # staff accounts are never opened with the shared demo code
+        sec.warning("signin_staff_blocked phone=%s ip=%s", body.phone[-4:].rjust(10, "*"), client_ip(request))
+        raise HTTPException(403, "Staff accounts must use staff sign-in")
+    u = u or User(phone=body.phone, name="Dressmate user")
     db.add(u)
     db.commit()
     return {"token": issue_token(u), "user": me_dict(u)}
@@ -515,6 +528,7 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
     if len(raw) > 256_000:
         raise HTTPException(413, "Too large")
     if not S.valid_webhook_signature(raw, request.headers.get("X-Razorpay-Signature", "")):
+        sec.warning("webhook_bad_signature ip=%s", client_ip(request))  # someone forging payment events
         raise HTTPException(400, "Bad signature")
     event_id = request.headers.get("X-Razorpay-Event-Id") or ""
     if not event_id or db.get(WebhookEvent, event_id):
@@ -724,7 +738,7 @@ class BoutiqueIn(BaseModel):
 
 
 @app.post("/admin/boutiques", dependencies=[Depends(rate_limit("write"))])
-def admin_create_boutique(body: BoutiqueIn, _: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+def admin_create_boutique(body: BoutiqueIn, admin: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
     owner = db.scalar(select(User).where(User.phone == body.owner_phone))
     if not owner:
         raise HTTPException(404, "Owner must sign in once first")
@@ -735,5 +749,6 @@ def admin_create_boutique(body: BoutiqueIn, _: User = Depends(require_role("admi
     if not owner.has("boutique"):
         owner.roles += ",boutique"
     owner.token_version += 1  # force re-login so the new role is picked up
+    sec.warning("role_granted user=%s by_admin=%s", owner.id, admin.id)
     db.commit()
     return {"id": b.id}

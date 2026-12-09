@@ -23,7 +23,7 @@ about money, roles and ownership MUST be enforced by the backend. The app only a
 
 ## Server (`/server`, FastAPI) — built and tested
 
-Run `python -m pytest -q` in `server/` — 31 tests, all passing. What they prove:
+Run `python -m pytest -q` in `server/` — 40 tests, all passing. What they prove:
 
 | Threat | Protection | Test |
 |---|---|---|
@@ -42,12 +42,14 @@ Run `python -m pytest -q` in `server/` — 31 tests, all passing. What they prov
 | Measurements leak from the database | Encrypted at rest (Fernet / AES-128-CBC + HMAC) | `test_measurements_encrypted_at_rest` |
 | Malicious uploads, GPS in photos | Real type detected from bytes, decompression-bomb limit, re-encoded (EXIF/GPS removed) | `test_upload_rejects_non_images_and_strips_gps` |
 | Hot-linking / downloading other people's images | Media only through 10-minute HMAC-signed links issued to the owner | `test_media_links_are_signed_and_owner_only` |
-| OTP guessing, brute force | 5 tries per phone per 15 min + per-IP limits | `test_wrong_otp_and_rate_limit` |
+| OTP guessing, brute force | 5 tries per phone per 15 min + per-IP limits; made-up tokens cannot reset the count | `test_wrong_otp_and_rate_limit`, `test_auth_limit_not_bypassed_by_rotating_tokens` |
+| Demo code used to break in | Demo sign-in code is a secret (`DEV_OTP`), off on hosted servers without one, constant-time compare, never opens boutique/admin accounts | `test_demo_signin_never_opens_staff_accounts`, `test_demo_signin_off_without_a_code`, `test_hosted_server_has_no_default_demo_code` |
+| Flooding / scraping | Rate limit on every route, per-IP ceiling, no endless request bodies | `test_global_per_ip_ceiling`, `test_chunked_body_without_length_rejected` |
 | Stolen session | `logout-all` revokes every token (token version) | `test_logout_all_revokes_tokens` |
 | Self-granted admin | Roles live only in the DB; extra login fields ignored | `test_client_cannot_give_itself_roles` |
 | Info leaks | No stack traces, security headers, docs off in prod, prod refuses to boot without secrets / with SQLite / with dev OTP | `test_security_headers_and_no_stack_traces` |
 
-| Server-side request forgery via pasted links | https only, port 443, no credentials in URL, every hop resolved and required to be a public IP, manual re-checked redirects (max 3), HTML/image content types only, 2 MB / 8 MB caps, 8 s timeout. Residual risk: DNS rebinding between check and fetch — in production route fetches through an egress proxy that blocks private ranges | `test_import_link_blocks_ssrf` |
+| Server-side request forgery via pasted links | https only, port 443, no credentials in URL, every hop resolved and required to be a public IP, manual re-checked redirects (max 3), HTML/image content types only, 2 MB / 8 MB caps, 8 s timeout. The address actually connected to is checked again, so DNS rebinding is blocked too | `test_import_link_blocks_ssrf` |
 | Imported dresses visible to others | Stored as the importer's private asset, 24 h expiry, signed links only | `test_import_link_stores_private_garment` |
 | Model photos misused | Only boutiques or paying members can save; consent / model release required; limits 30 / 5; only the owner can use or delete them | `test_models_only_for_paying_members_and_boutiques`, `test_saved_model_is_reused_not_deleted_and_private` |
 
@@ -86,3 +88,24 @@ are cancelled after 1 h. Prompts built from user text are length-limited and str
 - [ ] Postgres row-level ownership checks (a user reads only their own orders, designs and photos; a boutique reads only leads and orders assigned to it).
 - [ ] Audit log for money moves, role changes and admin price changes. Alerts on refund spikes or failure-rate spikes.
 - [ ] Turn on Play Integrity / App Attest before scaling, to block scripted abuse of paid APIs.
+
+## Website and libraries
+
+- **Content Security Policy** on the website (`vercel.json`): only our own scripts and Razorpay checkout may run; no framing; HTTPS only. Checked against all 96 screens, the intro and the 3D studio.
+- **Library scans on every push** (`.github/workflows/security.yml`): `pip-audit`, `npm audit`, `bandit`, the security tests and the typecheck. Dependabot opens weekly update pull requests.
+- Patched: Pillow 12.3 → 13.0 (42 known vulnerabilities in the photo library), `cross-spawn` and `minimatch` pinned to fixed versions.
+
+## Security log
+
+Lines from the `dressmate.security` logger (Render → Logs) show attacks as they happen:
+`signin_failed`, `signin_locked`, `signin_staff_blocked`, `rate_limited`, `webhook_bad_signature`, `role_granted`.
+Many `signin_failed` lines for one IP or phone mean someone is guessing codes.
+
+## Before real customers (owner steps)
+
+1. In Render, set `APP_ENV=prod`, `AUTH_MODE=firebase`, a Postgres `DATABASE_URL`, live Razorpay keys, and remove `http://localhost:8081` from `CORS_ORIGINS`.
+2. Make sure `JWT_SECRET`, `URL_SIGNING_SECRET` and `DATA_ENCRYPTION_KEY` are long random values that were never shared in chat or committed.
+3. Turn on two-factor sign-in for GitHub, Vercel, Render, Firebase and Razorpay. Most real breaches start with a stolen account password, not the code.
+4. Merge Dependabot pull requests when the security check passes.
+
+Found a problem? Email the owner privately rather than opening a public issue.

@@ -17,6 +17,10 @@ services:
         value: dev
       - key: AUTH_MODE
         value: dev
+      # Demo sign-in code: Render generates a random one (see Environment in the Render dashboard).
+      # Without it the server turns demo sign-in off. Staff accounts never open with it.
+      - key: DEV_OTP
+        generateValue: true
       - key: PROVIDER_MODE
         value: mock
       - key: TRUST_PROXY   # Render's proxy puts the real client IP in X-Forwarded-For (used for rate limits)
