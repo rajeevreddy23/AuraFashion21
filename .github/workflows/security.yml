@@ -1,0 +1,35 @@
+# Runs on every push and pull request, and weekly: known-vulnerability scans for both
+# app and server libraries, a static code scan of the server, and the security tests.
+name: security
+on:
+  push:
+  pull_request:
+  schedule: [{ cron: "17 3 * * 1" }]
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt pytest pip-audit bandit
+      - name: Known vulnerabilities in server libraries
+        run: pip-audit -r requirements.txt
+      - name: Static code scan
+        run: bandit -q -r app -ll
+      - name: Security tests
+        run: python -m pytest -q tests
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Known vulnerabilities in app libraries
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Typecheck
+        run: npx tsc --noEmit

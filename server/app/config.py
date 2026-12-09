@@ -22,6 +22,11 @@ class Settings:
         self.data_key = _env("DATA_ENCRYPTION_KEY")
         # auth: "dev" accepts OTP 123456 (never in prod); "firebase" verifies Firebase ID tokens.
         self.auth_mode = _env("AUTH_MODE", "dev")
+        # Demo sign-in code. On a laptop it defaults to 123456; on a hosted server (Render sets RENDER=true)
+        # there is NO default: without DEV_OTP set, demo sign-in is switched off. Never a guessable code online.
+        self.dev_otp = _env("DEV_OTP", "" if _env("RENDER", "") else "123456")
+        # Phones allowed to open staff (boutique/admin) accounts through demo sign-in. Empty = none.
+        self.dev_staff_phones = {p.strip() for p in _env("DEV_STAFF_PHONES", "").split(",") if p.strip()}
         self.firebase_project_id = _env("FIREBASE_PROJECT_ID")
         # payments
         self.razorpay_key_id = _env("RAZORPAY_KEY_ID")

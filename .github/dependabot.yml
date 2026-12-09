@@ -1,0 +1,13 @@
+# Weekly pull requests for library security updates (app and server).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      security: { applies-to: security-updates, patterns: ["*"] }
+  - package-ecosystem: pip
+    directory: /server
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5

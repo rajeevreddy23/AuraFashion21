@@ -23,8 +23,16 @@ from app.security import reset_rate_limits  # noqa: E402
 SECRET = S.DEV_GATEWAY_SECRET
 
 
+class _StaffAllowed(set):
+    """Existing tests promote phones to boutique/admin and sign in again; allow that, except one reserved phone."""
+    def __contains__(self, phone):
+        return phone != "9999999901"
+
+
 @pytest.fixture(scope="module")
 def c():
+    from app.config import settings as _s
+    _s.dev_staff_phones = _StaffAllowed()
     with TestClient(app) as client:
         yield client
 
@@ -562,3 +570,31 @@ def test_group_request_rejects_bad_input(c):
     for body in bad:
         assert c.post("/group-requests", headers=h, json=body).status_code == 422
     assert c.post("/group-requests", json=GROUP).status_code == 401  # must be signed in
+
+
+def test_demo_signin_never_opens_staff_accounts(c):
+    from app.db import SessionLocal
+    from app.models import User
+    login(c, "9999999901")  # creates a normal account
+    with SessionLocal() as db:
+        u = db.query(User).filter_by(phone="9999999901").one()
+        u.roles = "shopper,admin"
+        db.commit()
+    r = c.post("/auth/login", json={"phone": "9999999901", "otp": "123456"})
+    assert r.status_code == 403
+
+
+def test_demo_signin_off_without_a_code(c, monkeypatch):
+    from app.config import settings as _s
+    monkeypatch.setattr(_s, "dev_otp", "")
+    r = c.post("/auth/login", json={"phone": "9999999902", "otp": "123456"})
+    assert r.status_code == 404
+
+
+def test_hosted_server_has_no_default_demo_code(monkeypatch):
+    from app.config import Settings
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.delenv("DEV_OTP", raising=False)
+    assert Settings().dev_otp == ""
+    monkeypatch.setenv("DEV_OTP", "731905")
+    assert Settings().dev_otp == "731905"
