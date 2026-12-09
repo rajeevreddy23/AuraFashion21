@@ -532,3 +532,33 @@ def test_proxy_ip_only_trusted_when_enabled(monkeypatch):
     assert security.client_ip(req) == "10.0.0.1"
     monkeypatch.setattr(security.settings, "trust_proxy", True)
     assert security.client_ip(req) == "203.0.113.9"
+
+
+GROUP = {"occasion": "wedding", "themeId": "royal", "style": "coordinate", "oneFabric": True, "deadline": "1 month", "notes": "",
+         "members": [{"name": "Mom", "age": "woman", "outfit": "saree"}, {"name": "Dad", "age": "man", "outfit": "kurta_pyjama"},
+                     {"name": "Riya", "age": "girl", "outfit": "kids_lehenga"}, {"name": "Arjun", "age": "boy", "outfit": "kids_kurta"}]}
+
+
+def test_group_request_priced_on_server_and_private(c):
+    a, b = login(c, "9820000001"), login(c, "9820000002")
+    r = c.post("/group-requests", headers=a, json={**GROUP, "estimate": 1})  # a price sent by the app is ignored
+    assert r.status_code == 200, r.text
+    # 2200 + 1800 + 2600 + 1200 = 7800, 4 people = 5% off -> 7400
+    assert r.json()["estimate"] == 7400
+    assert len(c.get("/group-requests", headers=a).json()) == 1
+    assert c.get("/group-requests", headers=b).json() == []  # nobody else sees it
+
+
+def test_group_request_rejects_bad_input(c):
+    h = login(c, "9820000003")
+    bad = [
+        {**GROUP, "members": GROUP["members"][:1]},                                               # a group needs 2+
+        {**GROUP, "members": GROUP["members"] * 8},                                               # 32 > 30 people
+        {**GROUP, "members": [{"name": "Dad", "age": "man", "outfit": "lehenga"}] * 2},           # outfit not for that person
+        {**GROUP, "members": [{"name": "X", "age": "alien", "outfit": "saree"}] * 2},             # unknown person type
+        {**GROUP, "themeId": "<script>"},                                                         # unknown theme
+        {**GROUP, "members": [{"name": "A" * 41, "age": "woman", "outfit": "saree"}] * 2},       # name too long
+    ]
+    for body in bad:
+        assert c.post("/group-requests", headers=h, json=body).status_code == 422
+    assert c.post("/group-requests", json=GROUP).status_code == 401  # must be signed in

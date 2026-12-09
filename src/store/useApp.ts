@@ -1,3 +1,4 @@
+import type { Member, OccasionId } from '@/data/groupThemes';
 import { create } from 'zustand';
 import { TRYON_PRICES, TryOnMode, TryOnPrice, Plan, PLANS, MAX_WALLET_BALANCE } from '@/config/pricing';
 import { Design, newDesign, Body } from '@/studio/model';
@@ -53,6 +54,16 @@ export interface CustomRequest {
   bids: Bid[];
   acceptedBidId?: string;
   orderId?: string;
+  /** family / group theme order: everyone, one theme, one boutique */
+  group?: GroupSpec;
+}
+
+export interface GroupSpec {
+  occasion: OccasionId;
+  themeId: string;
+  style: 'match' | 'coordinate';
+  members: Member[];
+  oneFabric: boolean;
 }
 
 interface AppState {

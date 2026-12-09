@@ -245,7 +245,20 @@ export const customRequests = {
   /** POST /custom/requests — design/product ids, budget, deadline; measurements are attached server-side from the vault. */
   async create(r: { title: string; designId?: string; productId?: string; variantId?: string; budget: [number, number]; deadline: string; fabric: string; notes: string }) {
     if (DEMO) { await wait(700); return { ok: true }; }
-    return http<{ ok: boolean; id: string }>('/custom/requests', { method: 'POST', body: JSON.stringify(r) });
+    return http<{ ok: boolean; id: string }>('/custom-requests', { method: 'POST', body: JSON.stringify(r) });
+  },
+};
+
+/* ------------------------------------------------------------------ family & group outfits */
+export const groups = {
+  /**
+   * POST /group-requests {occasion, themeId, style, members:[{name, age, outfit}], oneFabric, deadline, notes}
+   * One request for the whole group; boutiques quote for all outfits together. Prices are decided server-side.
+   */
+  async create(r: { occasion: string; themeId: string; style: string; members: { name: string; age: string; outfit: string }[]; oneFabric: boolean; deadline: string; notes: string }) {
+    if (DEMO) { await wait(700); return { ok: true, id: 'GRP-' + Date.now().toString(36).toUpperCase() }; }
+    const body = { ...r, members: r.members.map(({ name, age, outfit }) => ({ name, age, outfit })) };
+    return http<{ ok: boolean; id: string }>('/group-requests', { method: 'POST', body: JSON.stringify(body) });
   },
 };
 
