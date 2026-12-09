@@ -1,12 +1,12 @@
 /**
- * Dressmate launch intro (≈9 s, portrait: sketch → try on → tailor → logo). Renders the scene from introFilm.ts every frame
+ * Dressmate launch intro (≈9 s: sketch → try on → tailor → logo). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polygon, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
 import { GENZ } from '@/theme';
-import { DURATION, El, H, scene, W } from './introFilm';
+import { DURATION, El, fitView, scene } from './introFilm';
 import { INTRO_IMAGES } from '@/data/images';
 
 const THEME = GENZ ? 'genz' : 'classic';
@@ -35,6 +35,9 @@ export function introAlreadyShown(): boolean {
 }
 
 export default function CinematicIntro({ onDone }: { onDone: () => void }) {
+  // fill the whole screen at any size or shape; the story itself stays centred and uncut
+  const win = useWindowDimensions();
+  const view = fitView(win.width, win.height);
   const [t, setT] = useState(START);
   const done = useRef(false);
   const finish = () => {
@@ -61,8 +64,8 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
 
   return (
     <Pressable onPress={finish} style={st.root} accessibilityLabel="Dressmate intro, tap to skip">
-      <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
-        {scene(t, THEME, PHOTOS).map(render)}
+      <Svg width="100%" height="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet">
+        {scene(t, THEME, PHOTOS, view).map(render)}
       </Svg>
     </Pressable>
   );

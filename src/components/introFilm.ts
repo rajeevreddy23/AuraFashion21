@@ -15,6 +15,14 @@ export const W = 360;
 export const H = 640;
 export type IntroTheme = 'classic' | 'genz';
 export type PhotoSrc = string | number;
+/** the visible area in stage units: always contains the 360 x 640 story box, grows to fill wider or taller screens */
+export interface View { x: number; y: number; w: number; h: number }
+export const fitView = (sw: number, sh: number): View => {
+  if (!sw || !sh) return { x: 0, y: 0, w: W, h: H };
+  const k = Math.min(sw / W, sh / H);
+  const w = sw / k, h = sh / k;
+  return { x: -(w - W) / 2, y: -(h - H) / 2, w, h };
+};
 export interface El { tag: string; props?: Record<string, string | number | undefined>; children?: (El | string)[] }
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -83,11 +91,12 @@ const star = (x: number, y: number, s: number, fill: string, opacity: number): E
 });
 
 /** gold dust drifting up and twinkling across the whole film */
-function dust(t: number, L: Look, z: boolean, fadeOut: number): El[] {
+function dust(t: number, L: Look, z: boolean, fadeOut: number, v: View): El[] {
   const stage: El[] = [];
-  for (let i = 0; i < 46; i++) {
-    const x0 = rnd(i, 1) * W, speed = 18 + rnd(i, 2) * 34, size = 0.6 + rnd(i, 3) * (z ? 2.2 : 1.6);
-    const y = (H + 40 - ((rnd(i, 4) * H + t * speed) % (H + 80)));
+  const n = Math.round(46 * Math.max(1, (v.w * v.h) / (W * H)) ** 0.6); // more dust on bigger screens
+  for (let i = 0; i < n; i++) {
+    const x0 = v.x + rnd(i, 1) * v.w, speed = 18 + rnd(i, 2) * 34, size = 0.6 + rnd(i, 3) * (z ? 2.2 : 1.6);
+    const y = v.y + v.h + 40 - ((rnd(i, 4) * v.h + t * speed) % (v.h + 80));
     const x = x0 + Math.sin(t * (0.6 + rnd(i, 5)) + i) * 8;
     const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * (1.4 + rnd(i, 6) * 2) + i));
     const a = seg(t, 0.1 + rnd(i, 7) * 0.8, 0.6 + rnd(i, 7) * 0.8) * tw * fadeOut * (z ? 0.9 : 0.75);
@@ -100,7 +109,7 @@ function dust(t: number, L: Look, z: boolean, fadeOut: number): El[] {
 }
 
 /** the luxury logo film at its own local time t (0 = start) */
-function logo(t: number, theme: IntroTheme): { defs: El[]; stage: El[]; zoom: number; over: El[] } {
+function logo(t: number, theme: IntroTheme, v: View): { defs: El[]; stage: El[]; zoom: number; over: El[] } {
   const L = LOOKS[theme];
   const z = theme === 'genz';
   const fadeOut = 1 - seg(t, 4.4, 5.0);
@@ -114,7 +123,7 @@ function logo(t: number, theme: IntroTheme): { defs: El[]; stage: El[]; zoom: nu
     { tag: 'radialGradient', props: { id: 'glow', cx: CX, cy: CY - 14, r: 190, gradientUnits: 'userSpaceOnUse' }, children: [
       { tag: 'stop', props: { offset: 0, stopColor: L.glow, stopOpacity: z ? 0.36 : 0.26 } }, { tag: 'stop', props: { offset: 1, stopColor: L.glow, stopOpacity: 0 } },
     ] },
-    { tag: 'linearGradient', props: { id: 'ray', x1: CX, y1: CY - 250, x2: CX, y2: CY - 14, gradientUnits: 'userSpaceOnUse' }, children: [
+    { tag: 'linearGradient', props: { id: 'ray', x1: CX, y1: r1(CY - 250 - Math.max(0, Math.hypot(v.w, v.h) / 2 - 300)), x2: CX, y2: CY - 14, gradientUnits: 'userSpaceOnUse' }, children: [
       { tag: 'stop', props: { offset: 0, stopColor: L.glow, stopOpacity: 0 } }, { tag: 'stop', props: { offset: 0.55, stopColor: L.glow, stopOpacity: 0.35 } },
       { tag: 'stop', props: { offset: 1, stopColor: L.glow, stopOpacity: 0.9 } },
     ] },
@@ -132,10 +141,11 @@ function logo(t: number, theme: IntroTheme): { defs: El[]; stage: El[]; zoom: nu
   const rayA = ease(seg(t, 0.6, 2.2)) * fadeOut * (z ? 0.26 : 0.2);
   if (rayA > 0) {
     const rot = t * 5;
+    const ext = Math.max(0, Math.hypot(v.w, v.h) / 2 - 300);
     const rays: El[] = [];
     for (let i = 0; i < 32; i++) {
       const ang = (i / 32) * 360;
-      rays.push({ tag: 'polygon', props: { points: `${CX - 0.8},${CY - 14} ${CX + 0.8},${CY - 14} ${CX + 5},${CY - 250} ${CX - 5},${CY - 250}`, fill: 'url(#ray)', transform: `rotate(${r1(ang + rot)} ${CX} ${CY - 14})` } });
+      rays.push({ tag: 'polygon', props: { points: `${CX - 0.8},${CY - 14} ${CX + 0.8},${CY - 14} ${CX + 5},${CY - 250 - ext} ${CX - 5},${CY - 250 - ext}`, fill: 'url(#ray)', transform: `rotate(${r1(ang + rot)} ${CX} ${CY - 14})` } });
     }
     stage.push({ tag: 'g', props: { opacity: r2(rayA) }, children: rays });
   }
@@ -197,7 +207,7 @@ function logo(t: number, theme: IntroTheme): { defs: El[]; stage: El[]; zoom: nu
   const zoom = lerp(1.06, 1, easeOut(seg(t, 0, 4.4)));
   const over: El[] = [];
   const warm = Math.sin(Math.PI * seg(t, 4.2, 4.8)) * 0.18;
-  if (warm > 0) over.push({ tag: 'rect', props: { x: 0, y: 0, width: W, height: H, fill: L.glow, opacity: r2(warm) } });
+  if (warm > 0) over.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: L.glow, opacity: r2(warm) } });
   return { defs, stage, zoom, over };
 }
 
@@ -237,6 +247,52 @@ function dressEl(L: Look, z: boolean, theme: IntroTheme, k: number, fillA: numbe
   return { tag: 'g', props: { opacity: r2(a), transform: `translate(${r1(cx)} ${r1(cy)}) scale(${r2(s * 1000) / 1000}) translate(-180 -300)` }, children: kids };
 }
 
+/** a thin gold frame with ornamental corners, inset from the screen edge; draws itself at the start */
+function frame(t: number, L: Look, z: boolean, v: View, fadeOut: number): El[] {
+  const k = ease(seg(t, 0.05, 1.0));
+  if (k <= 0) return [];
+  const m = Math.max(12, Math.min(v.w, v.h) * 0.035);
+  const x = v.x + m, y = v.y + m, w = v.w - 2 * m, h = v.h - 2 * m;
+  const per = 2 * (w + h);
+  const a = fadeOut * (z ? 0.8 : 0.7);
+  const out: El[] = [
+    { tag: 'rect', props: { x: r1(x), y: r1(y), width: r1(w), height: r1(h), rx: z ? 18 : 0, fill: 'none', stroke: L.thread, strokeWidth: z ? 1.4 : 0.7, strokeOpacity: 0.55, strokeDasharray: `${r1(per * k)} ${r1(per)}`, opacity: r2(a) } },
+  ];
+  const c = 18, ca = easeOut(seg(t, 0.7, 1.2)) * a;
+  if (ca > 0) {
+    for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+      out.push({ tag: 'polyline', props: { points: pts([[cx + 6 * dx, cy + c * dy], [cx + 6 * dx, cy + 6 * dy], [cx + c * dx, cy + 6 * dy]]), fill: 'none', stroke: L.thread, strokeWidth: z ? 1.6 : 0.9, opacity: r2(ca) } });
+      out.push(star(cx + 6 * dx, cy + 6 * dy, 3, L.thread, ca));
+    }
+    // a small diamond at the top and bottom centre
+    out.push(star(v.x + v.w / 2, y, 4, L.thread, ca), star(v.x + v.w / 2, y + h, 4, L.thread, ca));
+  }
+  return out;
+}
+
+/** fabric swatches that pop in beside the dress while it is coloured */
+function swatches(t: number, theme: IntroTheme, z: boolean): El[] {
+  const L = LOOKS[theme];
+  const [c1, c2, zari] = FABRIC[theme];
+  const list = [
+    { x: 44, y: 236, fill: c1, ring: c2, label: z ? 'silk' : 'SILK' },
+    { x: 316, y: 268, fill: zari, ring: '#FFFFFF', label: z ? 'zari' : 'ZARI' },
+    { x: 44, y: 326, fill: z ? '#FFC9DF' : '#E9C9C4', ring: '#FFFFFF', label: z ? 'organza' : 'ORGANZA' },
+  ];
+  const out: El[] = [];
+  list.forEach((sw, i) => {
+    const k = Math.max(0, easeBack(seg(t, 1.25 + i * 0.12, 1.6 + i * 0.12))) * (1 - seg(t, 1.85, 2.1));
+    if (k <= 0.01) return;
+    out.push({ tag: 'g', props: { transform: `translate(${sw.x} ${sw.y}) scale(${r2(k)})` }, children: [
+      { tag: 'circle', props: { cx: 0, cy: 0, r: 15, fill: 'none', stroke: L.thread, strokeWidth: 0.8, opacity: 0.8 } },
+      { tag: 'circle', props: { cx: 0, cy: 0, r: 11, fill: sw.fill, stroke: sw.ring, strokeWidth: 1, opacity: 0.95 } },
+      { tag: 'circle', props: { cx: -3.5, cy: -3.5, r: 3, fill: '#FFFFFF', opacity: 0.35 } },
+      { tag: 'text', props: { x: 0, y: 30, fill: '#FFFFFF', fontSize: 8, letterSpacing: z ? 0.2 : 1.6, textAnchor: 'middle', fontFamily: 'DMSans_600SemiBold', opacity: 0.85 }, children: [sw.label] },
+    ] });
+  });
+  return out;
+}
+
 /** step caption at the bottom: number, title, sub line */
 function caption(L: Look, z: boolean, theme: IntroTheme, i: number, a: number): El[] {
   if (a <= 0) return [];
@@ -266,6 +322,7 @@ function story(t: number, theme: IntroTheme, photos: PhotoSrc[]): El[] {
   const fill = ease(seg(t, 1.3, 1.8));
   const toPhone = ease(seg(t, 1.85, 2.3));
   if (t < 2.4) out.push(dressEl(L, z, theme, draw, fill, lerp(1, 0.42, toPhone), 180, lerp(300, 236, toPhone), 1 - seg(t, 2.15, 2.4)));
+  out.push(...swatches(t, theme, z));
   out.push(...caption(L, z, theme, 0, seg(t, 0.35, 0.75) * (1 - seg(t, 1.7, 1.95))));
 
   // ---------- 02 TRY ON: a phone rises; a scan line reveals the real photo; small UI labels
@@ -302,6 +359,7 @@ function story(t: number, theme: IntroTheme, photos: PhotoSrc[]): El[] {
     kids.push({ tag: 'text', props: { x: CX, y: P.y + P.h - 32, fill: scan < 1 ? '#FFFFFF' : L.sub, fontSize: 9, letterSpacing: z ? 0.3 : 1.6, textAnchor: 'middle', fontFamily: 'DMSans_600SemiBold' }, children: [lab] });
     kids.push({ tag: 'rect', props: { x: CX - 18, y: P.y + P.h - 14, width: 36, height: 3, rx: 1.5, fill: '#FFFFFF', opacity: 0.5 } }); // home bar
     const sc = lerp(0.9, 1, phIn) * lerp(1, 0.9, phOut);
+    out.push({ tag: 'circle', props: { cx: CX, cy: 262, r: 200, fill: 'url(#pglow)', opacity: r2(phIn * (1 - phOut) * (0.8 + 0.2 * Math.sin(t * 4))) } });
     out.push({ tag: 'g', props: { opacity: r2(phIn * (1 - phOut)), transform: `translate(${CX} ${r1(262 + lerp(40, 0, phIn))}) scale(${r2(sc * 1000) / 1000}) translate(-180 -262)` }, children: kids });
   }
   out.push(...caption(L, z, theme, 1, seg(t, 2.05, 2.45) * (1 - seg(t, 3.6, 3.85))));
@@ -354,16 +412,19 @@ function story(t: number, theme: IntroTheme, photos: PhotoSrc[]): El[] {
   return out;
 }
 
-export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc[] = []): El[] {
+export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc[] = [], v: View = { x: 0, y: 0, w: W, h: H }): El[] {
   const L = LOOKS[theme];
   const z = theme === 'genz';
   const [c1, c2] = FABRIC[theme];
   const lt = (t - LOGO_AT) * LOGO_SPEED; // logo film local time
   const fadeOut = 1 - seg(t, DURATION - 0.6, DURATION);
-  const lg = lt > 0 ? logo(lt, theme) : null;
+  const lg = lt > 0 ? logo(lt, theme, v) : null;
   const defs: El[] = [
-    { tag: 'radialGradient', props: { id: 'bg', cx: CX, cy: CY - 20, r: 460, gradientUnits: 'userSpaceOnUse' }, children: [
+    { tag: 'radialGradient', props: { id: 'bg', cx: CX, cy: CY - 20, r: r1(Math.max(460, Math.hypot(v.w, v.h) * 0.62)), gradientUnits: 'userSpaceOnUse' }, children: [
       { tag: 'stop', props: { offset: 0, stopColor: L.bg2 } }, { tag: 'stop', props: { offset: 1, stopColor: L.bg } },
+    ] },
+    { tag: 'radialGradient', props: { id: 'pglow', cx: CX, cy: 262, r: 200, gradientUnits: 'userSpaceOnUse' }, children: [
+      { tag: 'stop', props: { offset: 0, stopColor: L.glow, stopOpacity: z ? 0.3 : 0.22 } }, { tag: 'stop', props: { offset: 1, stopColor: L.glow, stopOpacity: 0 } },
     ] },
     { tag: 'linearGradient', props: { id: 'fabric', x1: 0, y1: 170, x2: 0, y2: 432, gradientUnits: 'userSpaceOnUse' }, children: [
       { tag: 'stop', props: { offset: 0, stopColor: c1 } }, { tag: 'stop', props: { offset: 1, stopColor: c2 } },
@@ -372,8 +433,9 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc
   ];
   const out: El[] = [
     { tag: 'defs', children: defs },
-    { tag: 'rect', props: { x: 0, y: 0, width: W, height: H, fill: 'url(#bg)' } },
-    ...dust(t, L, z, fadeOut),
+    { tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: 'url(#bg)' } },
+    ...dust(t, L, z, fadeOut, v),
+    ...frame(t, L, z, v, fadeOut),
   ];
   if (t < LOGO_AT + 0.3) out.push(...story(t, theme, photos));
   if (lg) {
@@ -381,6 +443,6 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc
     out.push(...lg.over);
   }
   const exit = seg(t, DURATION - 0.45, DURATION);
-  if (exit > 0) out.push({ tag: 'rect', props: { x: 0, y: 0, width: W, height: H, fill: L.bg, opacity: r2(exit) } });
+  if (exit > 0) out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: L.bg, opacity: r2(exit) } });
   return out;
 }
