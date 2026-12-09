@@ -1,5 +1,5 @@
 cryptography==50.0.1
-fastapi==0.165.0
+fastapi==0.165.2
 httpx==0.29.0
 pillow==13.0.0
 pydantic==2.13.5
