@@ -1,10 +1,10 @@
 /**
- * Dressmate launch intro (≈4.5 s, portrait, logo only). Renders the scene from introFilm.ts every frame
+ * Dressmate launch intro (≈5 s, portrait, luxury logo film). Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polygon, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
 import { GENZ } from '@/theme';
 import { DURATION, El, H, scene, W } from './introFilm';
 
@@ -15,7 +15,7 @@ const START = 0;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAGS: Record<string, React.ComponentType<any>> = {
   defs: Defs, linearGradient: LinearGradient, radialGradient: RadialGradient, stop: Stop, clipPath: ClipPath,
-  mask: Mask, rect: Rect, circle: Circle, image: Image, path: Path, polyline: Polyline, g: G, text: Text, tspan: TSpan,
+  mask: Mask, polygon: Polygon, rect: Rect, circle: Circle, image: Image, path: Path, polyline: Polyline, g: G, text: Text, tspan: TSpan,
 };
 
 function render(e: El | string, key: number): React.ReactNode {
