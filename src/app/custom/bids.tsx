@@ -8,6 +8,8 @@ import { useApp } from '@/store/useApp';
 import { useCustomOrders } from '@/services/customOrders';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { payments } from '@/services/api';
+import FamilyPreview from '@/components/group/FamilyPreview';
+import { OCCASIONS, OUTFITS, THEMES } from '@/data/groupThemes';
 
 /** Customer compares boutique bids and pays the chosen one into escrow. */
 export default function Bids() {
@@ -54,6 +56,22 @@ export default function Bids() {
         </Row>
         <Num v="bodyMd" style={{ marginTop: 8 }}>Budget {rupee(req.budget[0])} – {rupee(req.budget[1])} • {req.deadline} • {req.fabric === 'own' ? 'your fabric' : 'boutique fabric'}</Num>
       </Card>
+      {req.group ? (() => {
+        const g = req.group;
+        const th = THEMES.find((x) => x.id === g.themeId) ?? THEMES[0];
+        return (
+          <Card style={{ marginTop: 12 }}>
+            <Row gap={6}><Icon name="family_restroom" size={18} color={colors.primary} /><T v="titleSm">{OCCASIONS.find((o) => o.id === g.occasion)?.label} · {th.name}</T></Row>
+            <FamilyPreview members={g.members} theme={th} mode={g.style} height={150} />
+            {g.members.map((m) => (
+              <Row key={m.id} style={{ justifyContent: 'space-between', marginTop: 4 }}>
+                <T v="bodyMd">{m.name}</T><T v="bodySm" color={colors.onSurfaceVariant}>{OUTFITS[m.outfit].label}</T>
+              </Row>
+            ))}
+            <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>One boutique stitches every outfit{g.oneFabric ? ', from one fabric lot' : ''}.</T>
+          </Card>
+        );
+      })() : null}
 
       <T v="headlineSm" style={{ marginTop: 18, marginBottom: 10 }}>{sorted.length} bids received</T>
       <View style={{ gap: 12 }}>

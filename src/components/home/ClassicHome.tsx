@@ -21,6 +21,10 @@ import { inMode, Product } from '@/data/mock';
 import { rupee } from '@/config/pricing';
 import { IMAGES, styleSource } from '@/data/images';
 import { TemplateId } from '@/sketch/types';
+import FamilyPreview from '@/components/group/FamilyPreview';
+import { PRESETS, THEMES } from '@/data/groupThemes';
+
+const DEMO_FAMILY = PRESETS[1].members.map((m, i) => ({ ...m, id: 'f' + i }));
 
 const INK = '#24131F';
 const PAPER = '#FBF7F2';
@@ -226,6 +230,26 @@ export default function ClassicHome() {
           </Section>
         )}
 
+        {/* family & group theme outfits */}
+        <Section kicker="FAMILY & GROUPS" title="One theme, the whole family" more={() => router.push('/group')}>
+          <PressScale onPress={() => router.push('/group')}>
+            <View style={[st.panel, { padding: 0, overflow: 'hidden' }, wide && { flexDirection: 'row', alignItems: 'center' }]}>
+              <LinearGradient colors={['#FBF1E4', '#F3E3C4']} style={[{ paddingTop: 14, paddingHorizontal: 12 }, wide && { flex: 1 }]}>
+                <FamilyPreview members={DEMO_FAMILY} theme={THEMES[0]} mode="coordinate" height={wide ? 240 : 190} />
+              </LinearGradient>
+              <View style={[{ padding: 20 }, wide && { flex: 1 }]}>
+                <Text style={st.body}>Weddings, haldi, festivals and family photoshoots. Pick one colour theme, add everyone from grandparents to the baby, and one boutique stitches every outfit to match.</Text>
+                <Row gap={8} style={{ marginTop: 12, flexWrap: 'wrap' }}>
+                  {['Up to 15% group discount', 'One fabric lot', 'Kids & babies too'].map((x) => (
+                    <View key={x} style={st.pill}><Text style={st.pillT}>{x}</Text></View>
+                  ))}
+                </Row>
+                <View style={[st.btnLight, { backgroundColor: AUB, alignSelf: 'flex-start', marginTop: 16 }]}><Text style={[st.btnLightT, { color: '#fff' }]}>Plan group outfits</Text></View>
+              </View>
+            </View>
+          </PressScale>
+        </Section>
+
         {/* try-on */}
         <FadeInUp style={st.sec}>
           <View style={[st.panel, wide && { flexDirection: 'row', alignItems: 'center', gap: 40 }]}>
@@ -356,6 +380,8 @@ const st = StyleSheet.create({
   railP: { fontFamily: fonts.bodySemi, fontSize: 14, color: INK, marginTop: 2 },
   mrp: { fontFamily: fonts.body, fontSize: 12.5, color: MUTED, textDecorationLine: 'line-through', marginTop: 2 },
 
+  pill: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: '#F7EEE2' },
+  pillT: { fontFamily: fonts.bodySemi, fontSize: 11.5, color: GOLD },
   panel: { backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: LINE, padding: 20 },
   listRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, gap: 10 },
   listT: { fontFamily: fonts.bodySemi, fontSize: 14.5, color: INK },

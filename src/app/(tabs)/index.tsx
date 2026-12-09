@@ -22,6 +22,15 @@ import { rupee } from '@/config/pricing';
 import { Image } from 'react-native';
 import { TemplateId } from '@/sketch/types';
 import ClassicHome from '@/components/home/ClassicHome';
+import FamilyPreview from '@/components/group/FamilyPreview';
+import { THEMES } from '@/data/groupThemes';
+
+const SQUAD = [
+  { id: 's1', name: 'you', age: 'woman' as const, outfit: 'lehenga' as const },
+  { id: 's2', name: 'bestie', age: 'woman' as const, outfit: 'anarkali' as const },
+  { id: 's3', name: 'bro', age: 'man' as const, outfit: 'nehru_set' as const },
+  { id: 's4', name: 'sis', age: 'woman' as const, outfit: 'kurti_set' as const },
+];
 
 /* playful palette comes from the theme: pastel stickers in Gen-Z, soft couture tones in Classic */
 const INK = '#24131F';
@@ -335,6 +344,30 @@ function GenZHome() {
           </PressScale>
         </FadeInUp>
 
+        {/* squad / family matching outfits */}
+        <FadeInUp delay={330} style={st.sec}>
+          <Title k="SQUAD GOALS" title="twinning with your people ✦" more={() => router.push('/group')} />
+          <PressScale onPress={() => router.push('/group')}>
+            <View style={[st.squad, sticker(5), wide && { flexDirection: 'row', alignItems: 'center' }]}>
+              <View style={[st.squadArt, wide && { flex: 1 }]}>
+                <FamilyPreview members={SQUAD} theme={THEMES.find((t) => t.id === 'lilac')!} mode="coordinate" height={wide ? 230 : 180} />
+              </View>
+              <View style={[{ padding: 18 }, wide && { flex: 1 }]}>
+                <Text style={st.body}>bride squad, sangeet crew, family photoshoot or the whole team: pick one vibe, add everyone, and one boutique stitches all the fits to match.</Text>
+                <Row gap={8} style={{ marginTop: 12, flexWrap: 'wrap' }}>
+                  {['up to 15% off', 'same fabric lot', 'kids too'].map((x, i) => (
+                    <View key={x} style={[st.chip, { backgroundColor: [P.butter, P.mint, P.bubble][i] }]}><Text style={st.chipT}>{x}</Text></View>
+                  ))}
+                </Row>
+                <View style={[st.cta, sticker(3, '#000'), { backgroundColor: P.hot, alignSelf: 'flex-start', marginTop: 16 }]}>
+                  <Text style={[st.ctaT, { color: '#fff' }]}>plan the squad</Text>
+                  <Icon name="arrow_forward" size={18} color="#fff" />
+                </View>
+              </View>
+            </View>
+          </PressScale>
+        </FadeInUp>
+
         {/* boutiques */}
         <FadeInUp delay={360} style={st.sec}>
           <Title k="MADE BY HAND" title="boutiques near you" />
@@ -383,6 +416,8 @@ function GenZHome() {
 }
 
 const st = StyleSheet.create({
+  squad: { borderRadius: 24, borderWidth: BW, borderColor: EDGE, backgroundColor: '#fff', overflow: 'hidden' },
+  squadArt: { backgroundColor: '#F3EBFF', paddingTop: 14, paddingHorizontal: 10, borderBottomWidth: BW, borderBottomColor: EDGE },
   ph: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: '#FFF9F2' },
   mono: { width: 36, height: 36, borderRadius: 11, backgroundColor: P.grape, borderWidth: BW, borderColor: EDGE, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
   monoT: { fontFamily: fonts.display, fontSize: 19, color: P.sun },

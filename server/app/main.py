@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from . import pricing
 from .config import settings
 from .db import get_db, init_db
-from .models import Asset, Boutique, CustomRequest, Design, IdempotencyRecord, Job, LedgerEntry, Payment, User, WebhookEvent, uid
+from .models import Asset, Boutique, CustomRequest, Design, GroupRequest, IdempotencyRecord, Job, LedgerEntry, Payment, User, WebhookEvent, uid
 from .providers import slot_available
 from . import garments as G
 from .security import (check_media_sig, global_limit, hit_or_429, current_user, decrypt, encrypt, issue_token, not_found,
@@ -565,6 +565,81 @@ def custom_out(r: CustomRequest, viewer: User, show_measurements: bool) -> dict:
     if show_measurements:
         out["measurements"] = json.loads(decrypt(r.measurements_enc))
     return out
+
+
+# ------------------------------------------------------------------ family & group theme outfits
+GROUP_OUTFITS = {  # typical stitching price (rupees) per outfit; who may wear it
+    "saree": (2200, {"woman"}), "lehenga": (6500, {"woman"}), "anarkali": (3200, {"woman", "girl"}),
+    "kurti_set": (1800, {"woman"}), "gown": (3800, {"woman"}), "kurta_pyjama": (1800, {"man"}),
+    "sherwani": (7500, {"man"}), "nehru_set": (3200, {"man", "boy"}), "shirt_trouser": (2000, {"man", "boy"}),
+    "kids_lehenga": (2600, {"girl"}), "frock": (1400, {"girl", "baby"}), "kids_kurta": (1200, {"boy", "baby"}),
+    "romper": (900, {"baby"}),
+}
+GROUP_THEMES = {"royal", "haldi", "mehendi", "pastel", "navy", "ivory", "lilac", "red"}
+
+
+class GroupMember(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    age: Literal["woman", "man", "girl", "boy", "baby"]
+    outfit: Literal[tuple(GROUP_OUTFITS)]  # type: ignore[valid-type]
+
+    @field_validator("outfit")
+    @classmethod
+    def _fits(cls, v, info):
+        age = info.data.get("age")
+        if age and age not in GROUP_OUTFITS[v][1]:
+            raise ValueError(f"{v} is not available for {age}")
+        return v
+
+
+class GroupIn(BaseModel):
+    occasion: Literal["wedding", "haldi", "mehendi", "sangeet", "festival", "pooja", "birthday", "photoshoot", "friends", "team"]
+    themeId: str = Field(max_length=20)
+    style: Literal["match", "coordinate"]
+    members: list[GroupMember] = Field(min_length=2, max_length=30)
+    oneFabric: bool = True
+    deadline: Literal["3 weeks", "1 month", "6 weeks", "2 months"]
+    notes: str = Field(default="", max_length=500)
+
+    @field_validator("themeId")
+    @classmethod
+    def _theme(cls, v):
+        if v not in GROUP_THEMES:
+            raise ValueError("Unknown theme")
+        return v
+
+
+def group_estimate(members: list[GroupMember]) -> int:
+    """Server-side price (paise): typical stitching per outfit, less 5% / 10% / 15% for 3+ / 5+ / 8+ people."""
+    sub = sum(GROUP_OUTFITS[m.outfit][0] for m in members)
+    n = len(members)
+    pct = 15 if n >= 8 else 10 if n >= 5 else 5 if n >= 3 else 0
+    return (sub - round(sub * pct / 100 / 100) * 100) * 100
+
+
+def group_out(g: GroupRequest) -> dict:
+    return {"id": g.id, "occasion": g.occasion, "themeId": g.theme_id, "style": g.style, "members": g.members,
+            "oneFabric": g.one_fabric, "deadline": g.deadline, "notes": g.notes, "estimate": g.estimate / 100,
+            "status": g.status, "created_at": g.created_at.isoformat()}
+
+
+@app.post("/group-requests", dependencies=[Depends(rate_limit("write"))])
+def create_group(body: GroupIn, user: User = Depends(current_user), db: Session = Depends(get_db),
+                 idem: str | None = Header(default=None, alias="Idempotency-Key")):
+    def go():
+        g = GroupRequest(user_id=user.id, occasion=body.occasion, theme_id=body.themeId, style=body.style,
+                         members=[{"name": S.clean_instruction(m.name, 40), "age": m.age, "outfit": m.outfit} for m in body.members],
+                         one_fabric=body.oneFabric, deadline=body.deadline, notes=S.clean_instruction(body.notes, 500),
+                         estimate=group_estimate(body.members))
+        db.add(g)
+        db.flush()
+        return {"ok": True, **group_out(g)}
+    return idempotent(db, user, idem, "create_group", go)
+
+
+@app.get("/group-requests", dependencies=[Depends(rate_limit("read"))])
+def my_groups(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return [group_out(g) for g in db.scalars(select(GroupRequest).where(GroupRequest.user_id == user.id))]
 
 
 @app.get("/boutiques", dependencies=[Depends(rate_limit("read"))])

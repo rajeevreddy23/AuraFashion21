@@ -162,3 +162,20 @@ class CustomRequest(Base):
     boutique_notes: Mapped[str] = mapped_column(String(1000), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)
+
+
+class GroupRequest(Base):
+    """Family / group theme outfits: one request for everyone, one theme, one boutique."""
+    __tablename__ = "group_requests"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    occasion: Mapped[str] = mapped_column(String(20))
+    theme_id: Mapped[str] = mapped_column(String(20))
+    style: Mapped[str] = mapped_column(String(12))
+    members: Mapped[list] = mapped_column(JSON, default=list)  # [{name, age, outfit}]
+    one_fabric: Mapped[bool] = mapped_column(Boolean, default=True)
+    deadline: Mapped[str] = mapped_column(String(20))
+    notes: Mapped[str] = mapped_column(String(500), default="")
+    estimate: Mapped[int] = mapped_column(Integer)  # paise, worked out on the server
+    status: Mapped[str] = mapped_column(String(20), default="requested")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
