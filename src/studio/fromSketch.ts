@@ -11,7 +11,7 @@ const KALI: Record<SkirtShape, number> = { a_line: 8, flared: 10, ball: 12, stra
 const SKIRT_LEN: Record<Length, number> = { crop: 0, hip: 25, knee: 58, midi: 75, ankle: 95, floor: 100 };
 const SLEEVE_LEN: Record<Sleeve, number> = { none: 0, cap: 6, short: 14, elbow: 26, three_quarter: 38, full: 52, puff: 14, bell: 40, cold_shoulder: 20 };
 const NECK: Record<Neckline, number> = { round: 12, v: 20, sweetheart: 14, boat: 6, square: 12, high: 4, halter: 10, deep_u: 24, keyhole: 10, closed: 3 };
-const FABRIC_IDX: Record<FabricTexture, number> = { silk: 0, brocade: 0, net: 1, velvet: 2, georgette: 3, cotton: 4, linen: 4, denim: 4 };
+const FABRIC_IDX: Record<FabricTexture, number> = { silk: 0, brocade: 0, net: 1, velvet: 2, georgette: 3, cotton: 7, linen: 8, denim: 15 };
 const EMB_DENSITY = { none: 0, butti: 35, yoke: 55, all_over: 85, hem_band: 50 } as const;
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));

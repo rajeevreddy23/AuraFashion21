@@ -6,7 +6,10 @@ import { Button, IconBtn, LabeledSlider, Num, Row, Screen, Segmented, Slider, T,
 import { Icon } from '@/components/Icon';
 import Viewport3D from '@/studio/Viewport3D';
 import PatternCanvas from '@/studio/PatternCanvas';
-import { Motion, View3D } from '@/studio/Garment3D';
+import { Motion, SimStatsOut, View3D } from '@/studio/Garment3D';
+import SimPanel, { withFabric } from '@/studio/SimPanel';
+import ExportSheet from '@/studio/ExportSheet';
+import { DEFAULT_SIM, SimSettings } from '@/studio/physics/rig';
 import { useApp } from '@/store/useApp';
 import { computeStrain, TRIMS } from '@/studio/model';
 import { guard, StudioNav } from '@/studio/StudioChrome';
@@ -31,10 +34,12 @@ export default function Drape() {
   const [playing, setPlaying] = useState(true);
   const [view, setView] = useState<View3D>('front');
   const [wire, setWire] = useState(false);
-  const [wind, setWind] = useState(1.2);
+  const [sim, setSim] = useState<SimSettings>(DEFAULT_SIM);
+  const wind = sim.wind;
+  const setWind = (w: number) => setSim((s) => ({ ...s, wind: w }));
   const [restart, setRestart] = useState(0);
-  const [stats, setStats] = useState({ fps: 0, frame: 0, polys: 0 });
-  const [tool, setTool] = useState('select');
+  const [exportOpen, setExportOpen] = useState(false);
+  const [stats, setStats] = useState<SimStatsOut>({ fps: 0, frame: 0, polys: 0 });
   const [scale, setScale] = useState(1.25);
   const [normal, setNormal] = useState(0.85);
   const strain = useMemo(() => computeStrain(d), [d]);
@@ -50,34 +55,19 @@ export default function Drape() {
 
   const viewport = (h: number, heat = false) => (
     <View style={{ height: h }}>
-      <Viewport3D style={{ flex: 1 }} design={d} motion={motion} playing={playing} view={view} wireframe={wire} wind={wind} restartKey={restart} heatmap={heat ? strain : null} onStats={setStats} />
+      <Viewport3D style={{ flex: 1 }} design={d} motion={motion} playing={playing} view={view} wireframe={wire} sim={sim} restartKey={restart} heatmap={heat ? strain : null} onStats={setStats} />
       {/* HUD */}
       <Row gap={6} style={[st.hud, { pointerEvents: "none" }]}>
         <View style={[st.dot, { backgroundColor: stats.fps > 40 ? '#2EBD6B' : '#E0A800' }]} />
-        <T v="labelMd">Cloth Sim • {stats.fps} fps</T>
+        <T v="labelMd">XPBD cloth • {stats.fps} fps</T>
         <T v="labelMd" color={colors.outline}>|</T>
-        <T v="labelMd">Tris: {(stats.polys / 1000).toFixed(1)}K</T>
+        <T v="labelMd">{stats.particles ?? 0} particles • {stats.simMs ?? 0} ms</T>
       </Row>
-      {/* left tool palette */}
+      {/* left tool palette: every button does what it says */}
       <View style={st.palette}>
-        {[
-          ['near_me', 'select'], ['open_with', 'move'], ['sync', 'reset'], ['fingerprint', 'pin'], ['flip', 'mirror'], ['view_in_ar', 'avatar'],
-        ].map(([i, k]) => (
-          <IconBtn
-            key={k}
-            name={i}
-            size={18}
-            color={tool === k ? '#fff' : colors.onSurface}
-            bg={tool === k ? colors.primary : undefined}
-            onPress={() => {
-              setTool(k);
-              if (k === 'reset') { setRestart((r) => r + 1); toast('Simulation reset'); }
-              if (k === 'avatar') router.push('/studio/avatar');
-              if (k === 'mirror') toast('Symmetry on: edits mirror left ↔ right');
-              if (k === 'pin') toast('Dupatta pinned at shoulders');
-            }}
-          />
-        ))}
+        <IconBtn name="restart_alt" size={18} accessibilityLabel="Restart simulation" onPress={() => { setRestart((r) => r + 1); toast('Simulation restarted from the pattern'); }} />
+        <IconBtn name="view_in_ar" size={18} accessibilityLabel="Edit avatar" onPress={() => router.push('/studio/avatar')} />
+        <IconBtn name="texture" size={18} accessibilityLabel="Edit fabric" onPress={() => router.push('/studio/fabric')} />
       </View>
       {/* right view controls */}
       <View style={st.views}>
@@ -92,14 +82,13 @@ export default function Drape() {
       </View>
       {/* timeline */}
       <View style={st.timeline}>
-        <Row gap={8}>
+        <Row gap={8} style={{ flexWrap: 'wrap', rowGap: 6 }}>
           <IconBtn name={playing ? 'pause' : 'play_arrow'} bg={colors.primary} color="#fff" size={20} onPress={() => setPlaying(!playing)} style={{ width: 36, height: 36 }} />
           <IconBtn name="replay" size={20} onPress={() => setRestart((r) => r + 1)} style={{ width: 32, height: 32 }} />
-          <Num v="labelMd" numberOfLines={1}>{stats.frame}<T v="labelMd" color={colors.outline}>/120</T></Num>
+          <Num v="labelMd" numberOfLines={1}>{(stats.time ?? 0).toFixed(1)}<T v="labelMd" color={colors.outline}> s</T></Num>
           <Row gap={2} style={st.wind}><Icon name="air" size={14} color={colors.primary} /><Num v="labelMd" color={colors.primary}>{wind.toFixed(1)} m/s</Num></Row>
-          <View style={{ flex: 1 }} />
-          <Row style={st.motion}>
-            {(['drape', 'walk', 'twirl'] as Motion[]).map((m) => (
+          <Row style={[st.motion, { marginLeft: 'auto' }]}>
+            {(['drape', 'walk', 'turn', 'twirl'] as Motion[]).map((m) => (
               <Pressable key={m} onPress={() => { setMotion(m); setPlaying(true); }} style={[st.motionBtn, motion === m && { backgroundColor: '#fff', ...shadow }]}>
                 <T v="labelMd" color={motion === m ? colors.primary : colors.onSurfaceVariant}>{m[0].toUpperCase() + m.slice(1)}</T>
               </Pressable>
@@ -108,8 +97,8 @@ export default function Drape() {
         </Row>
         <Row gap={8} style={{ marginTop: 2 }}>
           <T v="labelSm" color={colors.outline}>Wind</T>
-          <View style={{ flex: 1 }}><Slider value={wind} min={0} max={5} step={0.1} onChange={setWind} /></View>
-          <T v="labelSm" color={colors.outline}>{(stats.frame / 30).toFixed(1)}s / 4s</T>
+          <View style={{ flex: 1 }}><Slider value={wind} min={0} max={8} step={0.1} onChange={setWind} /></View>
+          <T v="labelSm" color={colors.outline}>×{sim.speed.toFixed(2)}</T>
         </Row>
       </View>
     </View>
@@ -130,7 +119,7 @@ export default function Drape() {
             </View>
             <IconBtn name="undo" onPress={undo} />
             <IconBtn name="redo" onPress={redo} />
-            <Button title="Export" icon="ios_share" small onPress={() => guard('creator') && router.push('/boutique/techpack')} />
+            <Button title="Export" icon="ios_share" small onPress={() => guard('creator') && setExportOpen(true)} />
           </Row>
           <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
             <Row gap={6}>
@@ -152,6 +141,7 @@ export default function Drape() {
         </View>
       }
     >
+      <ExportSheet open={exportOpen} onClose={() => setExportOpen(false)} design={d} onTechPack={() => router.push('/boutique/techpack')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
         {[
           { k: '3d', l: '3D View', i: 'view_in_ar' },
@@ -186,6 +176,14 @@ export default function Drape() {
       )}
 
       <View style={{ paddingHorizontal: 16 }}>
+        {(mode === '3d' || mode === 'stress' || mode === 'split') && (
+          <SimPanel
+            design={d}
+            settings={sim}
+            onChange={(p) => setSim((s) => ({ ...s, ...p }))}
+            onPickFabric={(part, f) => update((x) => { x.fabrics[part] = withFabric(x.fabrics[part], f); })}
+          />
+        )}
         <Row style={{ justifyContent: 'space-between', marginTop: 20 }}>
           <Row gap={8}><View style={st.num}><T v="labelMd" color="#fff">2</T></View><T v="headlineSm">Garment Components</T></Row>
           <Button title="Add Layer" icon="add" small kind="tonal" onPress={() => guard('creator') && toast('Choose a pattern piece to add (Creator)')} />

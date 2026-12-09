@@ -97,9 +97,9 @@ export function Button({
 }
 
 /** Premium round icon button: ivory disc, hairline ring, soft lift; `plain` for a bare icon. */
-export function IconBtn({ name, onPress, color = colors.onSurface, bg, size = 20, badge, style, plain }: { name: string; onPress?: () => void; color?: string; bg?: string; size?: number; badge?: number | string; style?: StyleProp<ViewStyle>; plain?: boolean }) {
+export function IconBtn({ name, onPress, color = colors.onSurface, bg, size = 20, badge, style, plain, accessibilityLabel }: { name: string; onPress?: () => void; color?: string; bg?: string; size?: number; badge?: number | string; style?: StyleProp<ViewStyle>; plain?: boolean; accessibilityLabel?: string }) {
   return (
-    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={name.replace(/_/g, ' ')}
+    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? name.replace(/_/g, ' ')}
       style={({ pressed }) => [s.iconBtn, !plain && s.iconRing, bg ? { backgroundColor: bg, borderColor: 'transparent' } : null, { transform: [{ scale: pressed ? 0.94 : 1 }] }, style]}>
       <Icon name={name} size={size} color={color} />
       {badge ? (

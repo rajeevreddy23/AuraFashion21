@@ -22,6 +22,7 @@ const VIEWS: { k: View3D; l: string }[] = [
 const MOTIONS: { k: Motion; l: string }[] = [
   { k: 'drape', l: 'Drape' },
   { k: 'walk', l: 'Walk' },
+  { k: 'turn', l: 'Turn' },
   { k: 'twirl', l: 'Twirl' },
 ];
 

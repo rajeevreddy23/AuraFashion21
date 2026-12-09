@@ -2,23 +2,27 @@
  * Real-time 3D garment stage (works on Android, iOS and Web through @react-three/fiber + expo-gl).
  *
  *  - Parametric avatar built from the shared Body measurements.
- *  - Kali skirt mesh generated from the Pattern (kali count, flare, length) with animated folds:
- *      drape  → gravity settle (damped spring)
- *      walk   → stride sway
- *      twirl  → centrifugal flare (radius grows with ω²)
- *  - Dupatta is a true Verlet mass-spring cloth (gravity, wind, stiffness from the Fabric's
- *    bending value, collision with the body/skirt).
+ *  - Skirt and dupatta are real cloth simulations (XPBD, src/studio/physics/cloth.ts): the skirt is cut
+ *    from the pattern (kali count, flare, length) and pinned at the waist; the folds, the swing when walking
+ *    and the flare when twirling all come from the physics, the fabric's weight and stiffness, and collision
+ *    with the moving body (src/studio/physics/rig.ts). No keyframed or procedural cloth animation.
  *  - Strain heatmap mode colours the mesh with the fit strain values.
  */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Design, Fabric, StrainPoint, strainColor } from './model';
 import { partTexture } from './motifs';
+import { buildSheet, buildSkirt, Collider, fabricPhysics, FabricPhysics, Vec3 } from './physics/cloth';
+import { clearLive, registerLive } from './export/live';
+import { BodyDims, bodyColliders, bodyDims, DEFAULT_SIM, hipJointY, newPose, Pose, SHEET_GRID, SimSettings, simEnv, SKIRT_GRID, stepPose, SUBSTEPS, yawXZ } from './physics/rig';
+export type { SimSettings } from './physics/rig';
 
-export type Motion = 'drape' | 'walk' | 'twirl';
+export type Motion = 'drape' | 'walk' | 'twirl' | 'turn';
 export type View3D = 'front' | 'back' | 'side' | '360';
+
+export interface SimStatsOut { fps: number; frame: number; polys: number; time?: number; particles?: number; simMs?: number; substeps?: number; constraints?: number }
 
 export interface Garment3DProps {
   design: Design;
@@ -30,9 +34,11 @@ export interface Garment3DProps {
   wireframe?: boolean;
   showAvatar?: boolean;
   showGarment?: boolean;
-  wind?: number; // m/s
+  wind?: number; // m/s (shorthand for sim.wind)
+  /** cloth simulation settings (the Simulation panel); defaults to DEFAULT_SIM */
+  sim?: Partial<SimSettings>;
   restartKey?: number;
-  onStats?: (s: { fps: number; frame: number; polys: number }) => void;
+  onStats?: (s: SimStatsOut) => void;
   background?: string;
 }
 
@@ -157,7 +163,9 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
       <mesh geometry={torso} castShadow scale={male ? [1.06, 1, 0.9] : [1, 1, 0.94]}>{skinMat}</mesh>
       {/* legs */}
       {[-1, 1].map((sgn) => (
-        <mesh key={'l' + sgn} geometry={legGeo} position={[sgn * legX, 0, 0.005]} castShadow>{skinMat}</mesh>
+        <LegPivot key={'l' + sgn} side={sgn < 0 ? 0 : 1} x={sgn * legX}>
+          <mesh geometry={legGeo} position={[sgn * legX, 0, 0.005]} castShadow>{skinMat}</mesh>
+        </LegPivot>
       ))}
       {/* neck */}
       <mesh position={[0, waistY + 0.5 * k + 0.02, 0.005]} castShadow>
@@ -254,10 +262,12 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
       ))}
       {/* feet / shoes */}
       {[-1, 1].map((sgn) => (
-        <mesh key={'f' + sgn} position={[sgn * legX, 0.03 + cm(b.heel) * 0.3, 0.05]} scale={[1, 0.8, 1]} castShadow>
+        <LegPivot key={'f' + sgn} side={sgn < 0 ? 0 : 1} x={sgn * legX}>
+        <mesh position={[sgn * legX, 0.03 + cm(b.heel) * 0.3, 0.05]} scale={[1, 0.8, 1]} castShadow>
           <capsuleGeometry args={[0.032 * k, 0.12 * k, 6, 12]} />
           <meshStandardMaterial color={mannequin ? MANNEQUIN : male ? '#2b2b30' : '#6B1E2A'} roughness={0.5} />
         </mesh>
+        </LegPivot>
       ))}
     </group>
   );
@@ -299,7 +309,9 @@ function Pants({ d, wire }: { d: Design; wire: boolean }) {
     <group>
       <mesh geometry={hips} castShadow>{mat}</mesh>
       {[-1, 1].map((sgn) => (
-        <mesh key={sgn} geometry={leg} position={[sgn * legX, 0, 0.005]} castShadow>{mat}</mesh>
+        <LegPivot key={sgn} side={sgn < 0 ? 0 : 1} x={sgn * legX}>
+          <mesh geometry={leg} position={[sgn * legX, 0, 0.005]} castShadow>{mat}</mesh>
+        </LegPivot>
       ))}
     </group>
   );
@@ -363,266 +375,258 @@ function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire
   );
 }
 
-/* ---------------------------------------------------------------- skirt */
-const RINGS = 26;
-const SEGS = 112;
+/* ---------------------------------------------------------------- simulation context */
+interface SimShared {
+  pose: React.MutableRefObject<Pose>;
+  dims: BodyDims;
+  settings: SimSettings;
+  playing: boolean;
+  /** inner skirt surface the dupatta rests on: [y, mean radius] from waist to hem, updated each frame */
+  skirtProfile: React.MutableRefObject<[number, number][]>;
+  simStats: React.MutableRefObject<{ particles: number; ms: number; substeps: number; constraints: number }>;
+}
+const SimCtx = createContext<SimShared | null>(null);
+const useSim = () => useContext(SimCtx)!;
 
-function Skirt({ d, motion, timeRef, heat, wire }: { d: Design; motion: Motion; timeRef: React.MutableRefObject<number>; heat: StrainPoint[] | null; wire: boolean }) {
-  const meshRef = useRef<THREE.Mesh>(null);
+/** the fabric's physics with the panel's multipliers applied */
+function tuned(base: FabricPhysics, s: SimSettings): FabricPhysics {
+  return { ...base, stretchCompliance: base.stretchCompliance * s.stretch, bendCompliance: base.bendCompliance * s.bend, damping: base.damping * s.damping };
+}
+
+/** advances the body pose once per frame; mounted first so the cloth reads this frame's pose */
+function RigDriver({ motion, timeRef }: { motion: Motion; timeRef: React.MutableRefObject<number> }) {
+  const { pose, playing, settings } = useSim();
+  useFrame((_s, dt) => {
+    if (!playing) return;
+    const h = Math.min(dt, 1 / 20) * settings.speed;
+    timeRef.current += h;
+    stepPose(pose.current, motion, h);
+  });
+  return null;
+}
+
+/** the avatar, blouse and trousers follow the body's turn and hip sway */
+function BodyGroup({ children }: { children: React.ReactNode }) {
+  const { pose } = useSim();
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!g.current) return;
+    g.current.rotation.y = pose.current.spin;
+    g.current.position.set(pose.current.hip[0], pose.current.hip[1], 0);
+  });
+  return <group ref={g}>{children}</group>;
+}
+
+/** a leg that swings about the hip joint with the walk cycle (avatar legs, shoes and trouser legs) */
+function LegPivot({ side, x, children }: { side: 0 | 1; x: number; children: React.ReactNode }) {
+  const { pose, dims } = useSim();
+  const g = useRef<THREE.Group>(null);
+  const hj = hipJointY(dims);
+  useFrame(() => { if (g.current) g.current.rotation.x = -pose.current.legs[side]; });
+  return (
+    <group ref={g} position={[x, hj, 0]}>
+      <group position={[-x, -hj, 0]}>{children}</group>
+    </group>
+  );
+}
+
+/* ---------------------------------------------------------------- skirt (XPBD cloth) */
+function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] | null; wire: boolean; restartKey: number }) {
+  const { pose, dims, settings, playing, skirtProfile, simStats } = useSim();
   const b = d.body;
   const p = d.pattern;
-  const k = cm(b.height) / 1.65;
-  const waistY = 1.02 * k;
-  const waistR = cm(b.waist) / (2 * Math.PI) + 0.012;
-  const hipR = cm(b.hip) / (2 * Math.PI) + 0.02;
+  const k = dims.k;
+  const waistY = dims.waistY;
+  const waistR = dims.waistR + 0.012;
+  const hipR = dims.hipR + 0.02;
   const length = Math.min(cm(p.skirtLength) + cm(b.heel) * 0.4, waistY - 0.01);
   const hemR = hipR + 0.08 + p.flare * 0.42;
   const f = d.fabrics.skirt;
-  const stiffness = f.bending / 100;
+  const { rings, segs } = SKIRT_GRID[settings.resolution];
+  const base = useMemo(() => fabricPhysics(f), [f]);
 
-  const { geo, base, colorsArr } = useMemo(() => {
+  const sim = useMemo(() => {
+    const sk = buildSkirt({ rings, segs, waistY, waistR, hipR, hemR, length, kalis: p.kaliCount, phys: tuned(base, settings) });
+    const pinRest = sk.cloth.pos.slice(0, segs * 3);
+    // pre-roll one second of real simulation so the skirt appears already hanging instead of as a cone
+    const warm = bodyColliders(dims, newPose(), false);
+    const env = simEnv({ ...settings, wind: 0, gust: 0 });
+    for (let i = 0; i < 60; i++) sk.cloth.step(1 / 60, env, warm, 6);
+    // render mesh: one extra column duplicates the first so the fabric texture wraps without a seam
+    const cols = segs + 1, nV = (rings + 1) * cols;
     const g = new THREE.BufferGeometry();
-    const n = (RINGS + 1) * (SEGS + 1);
-    const pos = new Float32Array(n * 3);
-    const col = new Float32Array(n * 3);
-    const uv = new Float32Array(n * 2);
+    const pos = new Float32Array(nV * 3), col = new Float32Array(nV * 3), uv = new Float32Array(nV * 2);
     const idx: number[] = [];
-    for (let r = 0; r <= RINGS; r++)
-      for (let s = 0; s <= SEGS; s++) {
-        const i = r * (SEGS + 1) + s;
-        uv[i * 2] = s / SEGS;
-        uv[i * 2 + 1] = r / RINGS;
-        if (r < RINGS && s < SEGS) {
-          const a = i, bb = i + 1, c = i + SEGS + 1, dd = i + SEGS + 2;
-          idx.push(a, c, bb, bb, c, dd);
-        }
+    for (let r = 0; r <= rings; r++)
+      for (let s = 0; s < cols; s++) {
+        const i = r * cols + s;
+        uv[i * 2] = s / segs;
+        uv[i * 2 + 1] = r / rings;
+        if (r < rings && s < segs) idx.push(i, i + cols, i + 1, i + 1, i + cols, i + cols + 1);
       }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex(idx);
-    return { geo: g, base: pos, colorsArr: col };
-  }, []);
+    return { ...sk, pinRest, g, pos, col, cols };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rings, segs, waistY, waistR, hipR, hemR, length, p.kaliCount, base, dims, restartKey]);
+  useEffect(() => () => sim.g.dispose(), [sim]);
+  // slider changes retune the running cloth without restarting it
+  useEffect(() => { sim.cloth.phys = tuned(base, settings); }, [sim, base, settings]);
 
-  // vertex colours are only used for the strain heatmap; the normal look comes from the fabric texture
-  useMemo(() => {
-    const c = new THREE.Color();
-    const waistHeat = heat?.find((h) => h.id === 'waistband')?.kpa ?? 0;
-    const flareHeat = heat?.find((h) => h.id === 'skirt')?.kpa ?? 0;
-    for (let r = 0; r <= RINGS; r++)
-      for (let s = 0; s <= SEGS; s++) {
-        const i = r * (SEGS + 1) + s;
-        const v = r / RINGS;
-        if (heat) c.set(strainColor(waistHeat * (1 - v) * (1 - v) + flareHeat * v));
-        else c.setRGB(1, 1, 1);
-        colorsArr[i * 3] = c.r;
-        colorsArr[i * 3 + 1] = c.g;
-        colorsArr[i * 3 + 2] = c.b;
-      }
-    (geo.attributes.color as THREE.BufferAttribute).needsUpdate = true;
-  }, [heat, geo, colorsArr]);
+  const waistHeat = heat?.find((h) => h.id === 'waistband')?.kpa ?? 0;
+  const flareHeat = heat?.find((h) => h.id === 'skirt')?.kpa ?? 0;
+  const tmp = useMemo(() => new THREE.Color(), []);
 
-  const spring = useRef({ x: 0.35, v: 0 }); // drape settle state
-  const lastMotion = useRef(motion);
-  const omega = useRef(0);
-
-  useFrame((_s, dt) => {
-    const t = timeRef.current;
-    dt = Math.min(dt, 1 / 20);
-    if (lastMotion.current !== motion) { lastMotion.current = motion; if (motion === 'drape') spring.current = { x: 0.35, v: 0 }; }
-    // drape settle: damped spring towards 0 (stiffer fabric settles faster)
-    const sp = spring.current;
-    const kS = 18 + stiffness * 30, damp = 3.5 + stiffness * 3;
-    sp.v += (-kS * sp.x - damp * sp.v) * dt;
-    sp.x += sp.v * dt;
-    // twirl angular velocity
-    const targetW = motion === 'twirl' ? 7 : 0;
-    omega.current += (targetW - omega.current) * Math.min(1, dt * 1.8);
-    const w = omega.current;
-    const centrifugal = (w * w) / 49; // 0..1
-    const sway = motion === 'walk' ? Math.sin(t * 5.2) : 0;
-
-    for (let r = 0; r <= RINGS; r++) {
-      const v = r / RINGS;
-      const y = waistY - v * length;
-      const hipT = Math.min(1, v / 0.22);
-      let rad = v < 0.22 ? waistR + (hipR - waistR) * Math.sin((hipT * Math.PI) / 2) : hipR + (hemR - hipR) * Math.pow((v - 0.22) / 0.78, 1.15);
-      rad *= 1 + (motion === 'drape' ? sp.x * v * 0.6 : 0);
-      rad += centrifugal * v * v * (0.55 - stiffness * 0.2);
-      const lift = centrifugal * v * v * 0.28;
-      const foldAmp = (0.012 + p.flare * 0.03) * v * (1 - centrifugal * 0.6);
-      for (let s = 0; s <= SEGS; s++) {
-        const i = r * (SEGS + 1) + s;
-        const th = (s / SEGS) * Math.PI * 2 - w * t * 0.15 * v;
-        const fold = Math.sin(th * p.kaliCount * 2) * foldAmp + Math.sin(th * p.kaliCount * 4 + v * 3) * foldAmp * 0.3;
-        const rr = rad + fold;
-        const swing = sway * v * v * 0.07;
-        if (!heat) {
-          // ambient occlusion in the folds: valleys between kalis are darker, crests catch the light;
-          // the cloth just under the waistband sits in the blouse's shadow
-          const crest = foldAmp > 0 ? fold / (foldAmp * 1.3) : 0;
-          const ao = Math.min(1, 0.9 + crest * 0.1) * (1 - 0.12 * Math.max(0, 1 - v / 0.12));
-          colorsArr[i * 3] = colorsArr[i * 3 + 1] = colorsArr[i * 3 + 2] = ao;
+  const writeMesh = () => {
+    const { cloth, pos, col, cols, g } = sim;
+    const P = cloth.pos;
+    for (let r = 0; r <= rings; r++) {
+      // ring mean radius → how far each point sits out (crest) or in (valley) of a fold, for shading
+      let mean = 0;
+      for (let s = 0; s < segs; s++) { const i = (r * segs + s) * 3; mean += Math.hypot(P[i], P[i + 2]); }
+      mean /= segs;
+      const v = r / rings;
+      if (heat) tmp.set(strainColor(waistHeat * (1 - v) * (1 - v) + flareHeat * v));
+      for (let s = 0; s < cols; s++) {
+        const src = (r * segs + (s % segs)) * 3, dst = (r * cols + s) * 3;
+        pos[dst] = P[src]; pos[dst + 1] = P[src + 1]; pos[dst + 2] = P[src + 2];
+        if (heat) { col[dst] = tmp.r; col[dst + 1] = tmp.g; col[dst + 2] = tmp.b; }
+        else {
+          const crest = (Math.hypot(P[src], P[src + 2]) - mean) / Math.max(0.01, mean * 0.12);
+          const ao = Math.min(1, Math.max(0.72, 0.92 + crest * 0.08)) * (1 - 0.12 * Math.max(0, 1 - v / 0.12));
+          col[dst] = col[dst + 1] = col[dst + 2] = ao;
         }
-        base[i * 3] = Math.sin(th) * rr + swing * 0.3;
-        base[i * 3 + 1] = y + lift - Math.abs(Math.cos(th)) * 0.004 * v;
-        base[i * 3 + 2] = Math.cos(th) * rr + swing;
       }
     }
-    (geo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    if (!heat) (geo.attributes.color as THREE.BufferAttribute).needsUpdate = true;
-    geo.computeVertexNormals();
-    if (meshRef.current) meshRef.current.rotation.y = motion === 'twirl' ? meshRef.current.rotation.y + w * dt * 0.12 : 0;
+    (g.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    (g.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    // publish the skirt's outer surface for the dupatta
+    const prof: [number, number][] = [];
+    for (let r = 0; r <= rings; r += 3) {
+      let m = 0, y = 0;
+      for (let s = 0; s < segs; s++) { const i = (r * segs + s) * 3; m += Math.hypot(P[i], P[i + 2]); y += P[i + 1]; }
+      prof.push([y / segs, (m / segs) * 0.9]);
+    }
+    skirtProfile.current = prof;
+  };
+  useEffect(writeMesh); // show the pre-rolled shape even while paused
+
+  useFrame((_s, dt) => {
+    if (!playing) return;
+    const { cloth, pinRest } = sim;
+    const ps = pose.current;
+    for (let i = 0; i < segs; i++) {
+      const [x, z] = yawXZ(pinRest[i * 3], pinRest[i * 3 + 2], ps.spin);
+      cloth.setPin(i, x + ps.hip[0], pinRest[i * 3 + 1] + ps.hip[1], z);
+    }
+    const sub = SUBSTEPS[settings.quality];
+    cloth.step(dt * settings.speed, simEnv(settings), bodyColliders(dims, ps, false), sub);
+    simStats.current = { particles: cloth.n, ms: cloth.stats.ms, substeps: sub, constraints: cloth.stats.constraints };
+    writeMesh();
   });
 
   const tex = useMemo(() => (heat ? null : partTexture(d, 'skirt')), [d, heat]);
+  void k;
   return (
-    <mesh ref={meshRef} geometry={geo} castShadow receiveShadow>
+    <mesh geometry={sim.g} castShadow receiveShadow frustumCulled={false} userData={{ part: 'garment', name: d.type === 'saree' ? 'Saree' : 'Skirt', color: f.color }}>
       <meshPhysicalMaterial vertexColors map={tex ?? undefined} {...clothProps(f, !!heat)} side={THREE.DoubleSide} wireframe={wire} />
     </mesh>
   );
 }
 
-/* ---------------------------------------------------------------- dupatta (Verlet cloth) */
-const CW = 12;
-const CH = 30;
-
-function Dupatta({ d, motion, wind, timeRef, wire, restartKey }: { d: Design; motion: Motion; wind: number; timeRef: React.MutableRefObject<number>; wire: boolean; restartKey: number }) {
-  const b = d.body;
-  const k = cm(b.height) / 1.65;
-  const waistY = 1.02 * k;
-  const shoulderY = waistY + 0.38 * k;
+/* ---------------------------------------------------------------- dupatta (XPBD cloth) */
+function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey: number }) {
+  const { pose, dims, settings, playing, skirtProfile, simStats } = useSim();
+  const shoulderY = dims.waistY + 0.38 * dims.k;
   const len = Math.min(cm(d.pattern.dupattaLength) * 0.55, 1.35);
-  const wid = cm(d.pattern.dupattaWidth) * 0.42;
+  const wid = cm(d.pattern.dupattaWidth) * 0.42; // gathered across the shoulders
   const f = d.fabrics.dupatta;
-  const sh = cm(b.shoulder) / 2;
-  const restX = wid / (CW - 1);
-  const restY = len / (CH - 1);
-  const hipR = cm(b.hip) / (2 * Math.PI) + 0.06;
-  const hemR = hipR + 0.08 + d.pattern.flare * 0.42;
+  const { cols, rows } = SHEET_GRID[settings.resolution];
+  const base = useMemo(() => fabricPhysics(f), [f]);
+  const R = dims.sh * 0.78 + 0.02;
 
   const sim = useMemo(() => {
-    const n = CW * CH;
-    const p = new Float32Array(n * 3);
-    const prev = new Float32Array(n * 3);
-    const pin: [number, number, number][] = [];
-    for (let j = 0; j < CH; j++)
-      for (let i = 0; i < CW; i++) {
-        const id = j * CW + i;
-        // worn over the back: top row runs across shoulders, behind the neck
-        const u = i / (CW - 1);
-        const x = (u - 0.5) * sh * 2.3;
-        const z = -0.11 - Math.cos((u - 0.5) * Math.PI) * 0.02;
-        p[id * 3] = x;
-        p[id * 3 + 1] = shoulderY - j * restY;
-        p[id * 3 + 2] = z - j * 0.004;
-        if (j === 0) pin.push([x, shoulderY + 0.01, z]);
-      }
-    prev.set(p);
+    // worn over the back: the top edge runs behind the neck from shoulder to shoulder
+    const top = (u: number): Vec3 => {
+      const x = (u - 0.5) * wid;
+      const z = -Math.max(0.05, Math.sqrt(Math.max(0, R * R - x * x)));
+      return [x, shoulderY + 0.012 - Math.max(0, Math.abs(x) - 0.06) * 0.22, z];
+    };
+    const sh = buildSheet({ cols, rows, width: wid, length: len, top, phys: tuned(base, settings) });
+    const pinRest = sh.cloth.pos.slice(0, cols * 3);
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    const uv = new Float32Array(CW * CH * 2);
-    for (let j = 0; j < CH; j++)
-      for (let i = 0; i < CW; i++) {
-        uv[(j * CW + i) * 2] = i / (CW - 1);
-        uv[(j * CW + i) * 2 + 1] = j / (CH - 1);
-      }
+    g.setAttribute('position', new THREE.BufferAttribute(sh.cloth.pos, 3));
+    const uv = new Float32Array(cols * rows * 2);
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) { uv[(j * cols + i) * 2] = i / (cols - 1); uv[(j * cols + i) * 2 + 1] = j / (rows - 1); }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    const idx: number[] = [];
-    for (let j = 0; j < CH - 1; j++)
-      for (let i = 0; i < CW - 1; i++) {
-        const a = j * CW + i;
-        idx.push(a, a + CW, a + 1, a + 1, a + CW, a + CW + 1);
-      }
-    g.setIndex(idx);
+    g.setIndex(sh.triangles);
+    const warm = bodyColliders(dims, newPose(), true);
+    const env = simEnv({ ...settings, wind: 0, gust: 0 });
+    for (let i = 0; i < 45; i++) sh.cloth.step(1 / 60, env, warm, 6);
     g.computeVertexNormals();
-    return { p, prev, pin, g };
-  }, [sh, shoulderY, restY, restartKey]);
+    return { ...sh, pinRest, g };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cols, rows, wid, len, shoulderY, R, base, dims, restartKey]);
+  useEffect(() => () => sim.g.dispose(), [sim]);
+  useEffect(() => { sim.cloth.phys = tuned(base, settings); }, [sim, base, settings]);
 
-  useFrame((_s, dtRaw) => {
-    const dt = Math.min(dtRaw, 1 / 30);
-    const { p, prev, pin, g } = sim;
-    const t = timeRef.current;
-    const gravity = -9.8 * (0.5 + f.gsm / 600);
-    const windZ = -(wind * (0.6 + 0.4 * Math.sin(t * 1.7))) * 0.6 * (motion === 'walk' ? 1.6 : 1);
-    const twirl = motion === 'twirl' ? 1 : 0;
-    const damping = 0.985 - f.bending / 3000;
-    const dt2 = dt * dt;
-    for (let id = 0; id < CW * CH; id++) {
-      const ix = id * 3;
-      const x = p[ix], y = p[ix + 1], z = p[ix + 2];
-      const vx = (x - prev[ix]) * damping;
-      const vy = (y - prev[ix + 1]) * damping;
-      const vz = (z - prev[ix + 2]) * damping;
-      prev[ix] = x; prev[ix + 1] = y; prev[ix + 2] = z;
-      // centrifugal outward push when twirling
-      const rad = Math.hypot(x, z) || 1;
-      const cf = twirl * 3.2;
-      p[ix] = x + vx + ((x / rad) * cf) * dt2;
-      p[ix + 1] = y + vy + gravity * dt2;
-      p[ix + 2] = z + vz + (windZ + (z / rad) * cf) * dt2;
+  useFrame((_s, dt) => {
+    if (!playing) return;
+    const { cloth, pinRest, g } = sim;
+    const ps = pose.current;
+    for (let i = 0; i < cols; i++) {
+      const [x, z] = yawXZ(pinRest[i * 3], pinRest[i * 3 + 2], ps.spin);
+      cloth.setPin(i, x + ps.hip[0], pinRest[i * 3 + 1], z);
     }
-    const stiffIters = 3 + Math.round(f.bending / 25);
-    for (let it = 0; it < stiffIters; it++) {
-      for (let j = 0; j < CH; j++)
-        for (let i = 0; i < CW; i++) {
-          const a = j * CW + i;
-          if (i < CW - 1) satisfy(p, a, a + 1, restX);
-          if (j < CH - 1) satisfy(p, a, a + CW, restY);
-          if (i < CW - 1 && j < CH - 1) satisfy(p, a, a + CW + 1, Math.hypot(restX, restY));
-        }
-      // pins
-      for (let i = 0; i < CW; i++) {
-        p[i * 3] = pin[i][0]; p[i * 3 + 1] = pin[i][1]; p[i * 3 + 2] = pin[i][2];
-      }
-      // body / skirt collision (vertical capsule + cone)
-      for (let id = CW; id < CW * CH; id++) {
-        const ix = id * 3;
-        const y = p[ix + 1];
-        let minR: number;
-        if (y > waistY) minR = 0.16; // torso & back
-        else {
-          const v = Math.min(1, (waistY - y) / (waistY * 0.95));
-          minR = hipR + (hemR - hipR) * v + 0.02;
-        }
-        const rr = Math.hypot(p[ix], p[ix + 2]);
-        if (rr < minR) {
-          const s = minR / (rr || 1);
-          p[ix] *= s; p[ix + 2] *= s;
-        }
-        if (p[ix + 1] < 0.01) p[ix + 1] = 0.01;
-      }
+    const colliders: Collider[] = bodyColliders(dims, ps, true);
+    const prof = skirtProfile.current;
+    for (let i = 0; i + 1 < prof.length; i++) {
+      const [ya, ra] = prof[i], [yb, rb] = prof[i + 1];
+      colliders.push({ kind: 'ring', y0: Math.min(ya, yb), r0: ya < yb ? ra : rb, y1: Math.max(ya, yb), r1: ya < yb ? rb : ra, cx: ps.hip[0], cz: 0 });
     }
+    cloth.step(dt * settings.speed, simEnv(settings), colliders, SUBSTEPS[settings.quality]);
+    const s = simStats.current;
+    simStats.current = { ...s, particles: s.particles + cloth.n, ms: s.ms + cloth.stats.ms, constraints: s.constraints + cloth.stats.constraints };
     (g.attributes.position as THREE.BufferAttribute).needsUpdate = true;
     g.computeVertexNormals();
+    g.computeBoundingSphere();
   });
 
   const tex = useMemo(() => partTexture(d, 'dupatta'), [d]);
   return (
-    <mesh geometry={sim.g} castShadow>
+    <mesh geometry={sim.g} castShadow frustumCulled={false} userData={{ part: 'garment', name: d.type === 'saree' ? 'Pallu' : 'Dupatta', color: f.color }}>
       <meshPhysicalMaterial map={tex} color="#ffffff" {...clothProps(f, false)} transparent opacity={Math.max(0.35, f.opacity / 100)} depthWrite={false} side={THREE.DoubleSide} wireframe={wire} />
     </mesh>
   );
 }
 
-function satisfy(p: Float32Array, a: number, b: number, rest: number) {
-  const ax = a * 3, bx = b * 3;
-  const dx = p[bx] - p[ax], dy = p[bx + 1] - p[ax + 1], dz = p[bx + 2] - p[ax + 2];
-  const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
-  const diff = ((dist - rest) / dist) * 0.5;
-  p[ax] += dx * diff; p[ax + 1] += dy * diff; p[ax + 2] += dz * diff;
-  p[bx] -= dx * diff; p[bx + 1] -= dy * diff; p[bx + 2] -= dz * diff;
-}
-
 /* ---------------------------------------------------------------- rig & stage */
 function Stage(props: Garment3DProps) {
-  const { design: d, motion, playing, view, yaw = 0, heatmap, wireframe = false, showAvatar = true, showGarment = true, wind = 1.2, onStats, restartKey = 0 } = props;
+  const { design: d, motion, playing, view, yaw = 0, heatmap, wireframe = false, showAvatar = true, showGarment = true, onStats, restartKey = 0 } = props;
+  const settings = useMemo<SimSettings>(() => ({ ...DEFAULT_SIM, ...(props.wind !== undefined ? { wind: props.wind } : null), ...props.sim }), [props.sim, props.wind]);
   const group = useRef<THREE.Group>(null);
   const timeRef = useRef(0);
   const auto = useRef(0);
   const stats = useRef({ frames: 0, acc: 0, fps: 60 });
+  const pose = useRef<Pose>(newPose());
+  const skirtProfile = useRef<[number, number][]>([]);
+  const simStats = useRef({ particles: 0, ms: 0, substeps: 0, constraints: 0 });
+  const b = d.body;
+  const dims = useMemo(() => bodyDims(b, d.sex === 'm'), [b, d.sex]);
+  useEffect(() => { pose.current = newPose(); timeRef.current = 0; }, [restartKey]);
+  const shared = useMemo<SimShared>(() => ({ pose, dims, settings, playing, skirtProfile, simStats }), [dims, settings, playing]);
   const baseYaw = { front: 0, back: Math.PI, side: Math.PI / 2, '360': 0 }[view];
-  const { camera, size } = useThree();
+  const { camera, size, gl, scene } = useThree();
+  useEffect(() => {
+    const g = group.current;
+    registerLive({ group: g, gl, scene, camera });
+    return () => clearLive(g);
+  }, [gl, scene, camera]);
   useEffect(() => {
     // frame the full figure (1.75 m incl. head) regardless of viewport aspect ratio
     const aspect = size.width / Math.max(1, size.height);
@@ -632,7 +636,6 @@ function Stage(props: Garment3DProps) {
   }, [camera, size.width, size.height]);
 
   useFrame((state, dt) => {
-    if (playing) timeRef.current += dt;
     if (view === '360') auto.current += dt * 0.6;
     else auto.current = 0;
     if (group.current) {
@@ -646,8 +649,11 @@ function Stage(props: Garment3DProps) {
       st.fps = Math.round(st.frames / st.acc);
       st.frames = 0;
       st.acc = 0;
-      onStats?.({ fps: st.fps, frame: Math.floor((timeRef.current * 30) % 120), polys: state.gl.info.render.triangles });
+      const ss = simStats.current;
+      onStats?.({ fps: st.fps, frame: Math.floor((timeRef.current * 30) % 120), polys: state.gl.info.render.triangles, time: timeRef.current, particles: ss.particles, simMs: +ss.ms.toFixed(2), substeps: ss.substeps, constraints: ss.constraints });
     }
+    // the cloth components add their numbers to this each frame
+    simStats.current = { particles: 0, ms: 0, substeps: simStats.current.substeps, constraints: 0 };
   });
 
   const hide = (id: string) => d.hidden.includes(id);
@@ -655,15 +661,18 @@ function Stage(props: Garment3DProps) {
     group.current?.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   });
   return (
-    <group ref={group}>
-      {showAvatar && <Avatar d={d} wire={wireframe} />}
-      {showGarment && !hide('blouse') && <Blouse d={d} heat={heatmap ?? null} wire={wireframe} />}
-      {showGarment && d.pants && d.pants !== 'none' && !hide('skirt') && <Pants d={d} wire={wireframe} />}
-      {showGarment && d.type !== 'blouse' && !hide('skirt') && <Skirt d={d} motion={motion} timeRef={timeRef} heat={heatmap ?? null} wire={wireframe} />}
-      {showGarment && !hide('dupatta') && !heatmap && (
-        <Dupatta key={restartKey} d={d} motion={playing ? motion : 'drape'} wind={playing ? wind : 0} timeRef={timeRef} wire={wireframe} restartKey={restartKey} />
-      )}
-    </group>
+    <SimCtx.Provider value={shared}>
+      <group ref={group}>
+        <RigDriver motion={motion} timeRef={timeRef} />
+        <BodyGroup>
+          {showAvatar && <group userData={{ part: 'avatar', name: 'Avatar' }}><Avatar d={d} wire={wireframe} /></group>}
+          {showGarment && !hide('blouse') && <group userData={{ part: 'garment', name: 'Blouse', color: d.fabrics.blouse.color }}><Blouse d={d} heat={heatmap ?? null} wire={wireframe} /></group>}
+          {showGarment && d.pants && d.pants !== 'none' && !hide('skirt') && <group userData={{ part: 'garment', name: 'Trousers', color: d.pantsColor ?? d.fabrics.skirt.color }}><Pants d={d} wire={wireframe} /></group>}
+        </BodyGroup>
+        {showGarment && d.type !== 'blouse' && !hide('skirt') && <Skirt d={d} heat={heatmap ?? null} wire={wireframe} restartKey={restartKey} />}
+        {showGarment && !hide('dupatta') && !heatmap && <Dupatta d={d} wire={wireframe} restartKey={restartKey} />}
+      </group>
+    </SimCtx.Provider>
   );
 }
 
