@@ -1,5 +1,5 @@
 /**
- * Dressmate launch intro (≈5 s, portrait, luxury logo film). Renders the scene from introFilm.ts every frame
+ * Dressmate launch intro (≈9 s, portrait: sketch → try on → tailor → logo). Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -7,9 +7,11 @@ import { Pressable, StyleSheet } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polygon, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
 import { GENZ } from '@/theme';
 import { DURATION, El, H, scene, W } from './introFilm';
+import { INTRO_IMAGES } from '@/data/images';
 
 const THEME = GENZ ? 'genz' : 'classic';
-// start just as the light opens (skips the empty dark first beat): about 6.5 s in all
+// the try-on result shown on the phone in step 02 (bundled with the app, no download)
+const PHOTOS = INTRO_IMAGES[THEME].slice(0, 1);
 const START = 0;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -60,7 +62,7 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
   return (
     <Pressable onPress={finish} style={st.root} accessibilityLabel="Dressmate intro, tap to skip">
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
-        {scene(t, THEME).map(render)}
+        {scene(t, THEME, PHOTOS).map(render)}
       </Svg>
     </Pressable>
   );

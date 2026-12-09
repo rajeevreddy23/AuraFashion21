@@ -1,17 +1,16 @@
 /**
- * Dressmate intro — luxury logo film (≈5 s). Pure scene description: scene(t, theme) returns the SVG
- * element tree for time t (s) on a 360 x 640 portrait stage. Rendered every frame by CinematicIntro. No photos.
+ * Dressmate intro — a short premium story of what the app does, then the luxury logo (≈9 s, tap skips).
+ * Pure scene description: scene(t, theme, photos) returns the SVG element tree for time t (s) on a
+ * 360 x 640 portrait stage. Rendered every frame by CinematicIntro.
  *
- *  0.0–5.0  gold dust drifts up and twinkles; soft light rays turn slowly; a gentle camera push-in
- *  0.3–1.4  a thread runs across the stage, a needle-spark leading it
- *  0.9–1.7  a crest draws above: two fine lines grow out of a diamond
- *  1.1–2.4  the letters rise in one by one while the spacing tightens (classic luxury reveal)
- *  2.1–2.7  the thread tightens into an underline
- *  2.4–3.3  a bright shine sweeps across the metallic letters
- *  2.8–3.4  tagline fades in
- *  4.3–5.0  warm glow, then fade into the app
+ *  0.2–1.9  01 SKETCH  — a pencil draws a dress; colour and a zari border fill it in
+ *  1.9–3.8  02 TRY ON  — the design moves into a phone; a scan line reveals the real try-on photo
+ *  3.8–5.4  03 TAILOR  — measurements pop onto the dress, a needle stitches the hem, a verified badge
+ *  5.4–9.2  the name   — gold dust, halo, crest, metallic letters with a shine, tagline, fade into the app
  */
-export const DURATION = 5.0;
+export const DURATION = 9.2;
+const LOGO_AT = 5.4;   // the logo film starts here
+const LOGO_SPEED = 1.2; // and runs a little faster than on its own
 export const W = 360;
 export const H = 640;
 export type IntroTheme = 'classic' | 'genz';
@@ -50,6 +49,27 @@ const LOOKS: Record<IntroTheme, Look> = {
   },
 };
 const TAG = 'Imagine It. Sketch It. Wear It.';
+const STEPS: Record<IntroTheme, { n: string; title: string; sub: string }[]> = {
+  classic: [
+    { n: '01', title: 'Sketch your dream outfit', sub: 'Draw it yourself, or begin from 100+ designs' },
+    { n: '02', title: 'Try it on, virtually', sub: 'See it on your own photo in seconds' },
+    { n: '03', title: 'Stitched to your size', sub: 'A verified boutique tailors it for you' },
+  ],
+  genz: [
+    { n: '01', title: 'sketch your fit', sub: 'draw it, or pick from 100+ designs' },
+    { n: '02', title: 'try it on you', sub: 'your photo, your look, in seconds' },
+    { n: '03', title: 'we stitch it', sub: 'a real boutique makes it your size' },
+  ],
+};
+const FABRIC: Record<IntroTheme, [string, string, string]> = {
+  classic: ['#7A1E3A', '#4A0E22', '#D8B878'], // wine silk, deep shade, zari gold
+  genz: ['#C9A6FF', '#FF7AB6', '#FFE27A'],
+};
+/** the dress the story draws: one closed outline, neckline last (x 92..268, y 168..432) */
+const DRESS: [number, number][] = [
+  [180, 186], [168, 170], [150, 176], [138, 196], [146, 206], [154, 214], [158, 252], [136, 300], [116, 350], [100, 400], [92, 432],
+  [268, 432], [260, 400], [244, 350], [224, 300], [202, 252], [206, 214], [214, 206], [222, 196], [210, 176], [192, 170], [180, 186],
+];
 const CY = 330; // baseline of the word
 const CX = 180;
 
@@ -62,8 +82,25 @@ const star = (x: number, y: number, s: number, fill: string, opacity: number): E
   },
 });
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function scene(t: number, theme: IntroTheme = 'classic', _photos: PhotoSrc[] = []): El[] {
+/** gold dust drifting up and twinkling across the whole film */
+function dust(t: number, L: Look, z: boolean, fadeOut: number): El[] {
+  const stage: El[] = [];
+  for (let i = 0; i < 46; i++) {
+    const x0 = rnd(i, 1) * W, speed = 18 + rnd(i, 2) * 34, size = 0.6 + rnd(i, 3) * (z ? 2.2 : 1.6);
+    const y = (H + 40 - ((rnd(i, 4) * H + t * speed) % (H + 80)));
+    const x = x0 + Math.sin(t * (0.6 + rnd(i, 5)) + i) * 8;
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * (1.4 + rnd(i, 6) * 2) + i));
+    const a = seg(t, 0.1 + rnd(i, 7) * 0.8, 0.6 + rnd(i, 7) * 0.8) * tw * fadeOut * (z ? 0.9 : 0.75);
+    if (a <= 0.02) continue;
+    const c = L.dust[i % L.dust.length];
+    stage.push(i % 7 === 0 ? star(x, y, size * 2.4, c, a) : { tag: 'circle', props: { cx: r1(x), cy: r1(y), r: r2(size), fill: c, opacity: r2(a) } });
+  }
+
+  return stage;
+}
+
+/** the luxury logo film at its own local time t (0 = start) */
+function logo(t: number, theme: IntroTheme): { defs: El[]; stage: El[]; zoom: number; over: El[] } {
   const L = LOOKS[theme];
   const z = theme === 'genz';
   const fadeOut = 1 - seg(t, 4.4, 5.0);
@@ -74,9 +111,6 @@ export function scene(t: number, theme: IntroTheme = 'classic', _photos: PhotoSr
   const sweep = ease(seg(t, 2.4, 3.3));
   const sx = lerp(CX - approxW, CX + approxW, sweep);
   const defs: El[] = [
-    { tag: 'radialGradient', props: { id: 'bg', cx: CX, cy: CY - 20, r: 460, gradientUnits: 'userSpaceOnUse' }, children: [
-      { tag: 'stop', props: { offset: 0, stopColor: L.bg2 } }, { tag: 'stop', props: { offset: 1, stopColor: L.bg } },
-    ] },
     { tag: 'radialGradient', props: { id: 'glow', cx: CX, cy: CY - 14, r: 190, gradientUnits: 'userSpaceOnUse' }, children: [
       { tag: 'stop', props: { offset: 0, stopColor: L.glow, stopOpacity: z ? 0.36 : 0.26 } }, { tag: 'stop', props: { offset: 1, stopColor: L.glow, stopOpacity: 0 } },
     ] },
@@ -106,18 +140,6 @@ export function scene(t: number, theme: IntroTheme = 'classic', _photos: PhotoSr
     stage.push({ tag: 'g', props: { opacity: r2(rayA) }, children: rays });
   }
   stage.push({ tag: 'circle', props: { cx: CX, cy: CY - 14, r: 190, fill: 'url(#glow)', opacity: r2(ease(seg(t, 0.8, 2.4)) * fadeOut) } });
-
-  // ---------- gold dust: drifts upward and twinkles
-  for (let i = 0; i < 46; i++) {
-    const x0 = rnd(i, 1) * W, speed = 18 + rnd(i, 2) * 34, size = 0.6 + rnd(i, 3) * (z ? 2.2 : 1.6);
-    const y = (H + 40 - ((rnd(i, 4) * H + t * speed) % (H + 80)));
-    const x = x0 + Math.sin(t * (0.6 + rnd(i, 5)) + i) * 8;
-    const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * (1.4 + rnd(i, 6) * 2) + i));
-    const a = seg(t, 0.1 + rnd(i, 7) * 0.8, 0.6 + rnd(i, 7) * 0.8) * tw * fadeOut * (z ? 0.9 : 0.75);
-    if (a <= 0.02) continue;
-    const c = L.dust[i % L.dust.length];
-    stage.push(i % 7 === 0 ? star(x, y, size * 2.4, c, a) : { tag: 'circle', props: { cx: r1(x), cy: r1(y), r: r2(size), fill: c, opacity: r2(a) } });
-  }
 
   // ---------- crest: two fine lines grow out of a diamond, above the name
   const crest = ease(seg(t, 0.9, 1.7));
@@ -171,17 +193,194 @@ export function scene(t: number, theme: IntroTheme = 'classic', _photos: PhotoSr
   const tg = easeOut(seg(t, 2.8, 3.4)) * fadeOut;
   if (tg > 0) stage.push({ tag: 'text', props: { x: CX, y: r1(CY + 56 + lerp(6, 0, tg)), fill: L.sub, fontSize: L.tagSize, letterSpacing: L.tagSpacing, textAnchor: 'middle', fontFamily: L.tagFont, opacity: r2(tg) }, children: [z ? TAG : TAG.toUpperCase()] });
 
-  // ---------- gentle camera push-in over the whole film
+  // gentle camera push-in; the warm exit glow is drawn over everything
   const zoom = lerp(1.06, 1, easeOut(seg(t, 0, 4.4)));
+  const over: El[] = [];
+  const warm = Math.sin(Math.PI * seg(t, 4.2, 4.8)) * 0.18;
+  if (warm > 0) over.push({ tag: 'rect', props: { x: 0, y: 0, width: W, height: H, fill: L.glow, opacity: r2(warm) } });
+  return { defs, stage, zoom, over };
+}
+
+const pts = (p: [number, number][]) => p.map(([x, y]) => `${r1(x)},${r1(y)}`).join(' ');
+/** the first fraction k of a polyline, plus its end point (where the pencil is) */
+function partial(p: [number, number][], k: number): { pts: [number, number][]; end: [number, number] } {
+  const seglen = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1]));
+  let left = seglen.reduce((a, b) => a + b, 0) * clamp(k);
+  const outp: [number, number][] = [p[0]];
+  for (let i = 0; i < seglen.length; i++) {
+    if (left >= seglen[i]) { outp.push(p[i + 1]); left -= seglen[i]; continue; }
+    const f = seglen[i] ? left / seglen[i] : 0;
+    outp.push([lerp(p[i][0], p[i + 1][0], f), lerp(p[i][1], p[i + 1][1], f)]);
+    break;
+  }
+  return { pts: outp, end: outp[outp.length - 1] };
+}
+/** a point at fraction f along the hem (from left to right) */
+const hemAt = (f: number): [number, number] => [lerp(94, 266, f), 430];
+
+/** the dress at scale s around (cx, cy): outline drawn up to k, fill alpha, zari alpha */
+function dressEl(L: Look, z: boolean, theme: IntroTheme, k: number, fillA: number, s = 1, cx = 180, cy = 300, a = 1): El {
+  const [c1, , zari] = FABRIC[theme];
+  const kids: El[] = [];
+  if (fillA > 0) {
+    kids.push({ tag: 'polygon', props: { points: pts(DRESS), fill: 'url(#fabric)', opacity: r2(fillA) } });
+    kids.push({ tag: 'polyline', props: { points: pts([[154, 252], [206, 252]]), stroke: zari, strokeWidth: 2.5, opacity: r2(fillA) } }); // waistband
+    kids.push({ tag: 'polyline', props: { points: pts([[96, 422], [264, 422]]), stroke: zari, strokeWidth: 5, strokeDasharray: '2 3', opacity: r2(fillA) } }); // zari border
+    kids.push({ tag: 'polyline', props: { points: pts([[180, 252], [180, 430]]), stroke: '#000000', strokeOpacity: 0.12, strokeWidth: 1 } }); // centre fold
+  }
+  if (k > 0) {
+    const pr = partial(DRESS, k);
+    kids.push({ tag: 'polyline', props: { points: pts(pr.pts), fill: 'none', stroke: fillA > 0.5 ? zari : L.thread, strokeWidth: z ? 2.4 : 1.4, strokeLinejoin: 'round', strokeLinecap: 'round' } });
+    if (k < 1) kids.push(star(pr.end[0], pr.end[1], z ? 7 : 6, L.glow, 0.95)); // the pencil tip
+  }
+  void c1;
+  return { tag: 'g', props: { opacity: r2(a), transform: `translate(${r1(cx)} ${r1(cy)}) scale(${r2(s * 1000) / 1000}) translate(-180 -300)` }, children: kids };
+}
+
+/** step caption at the bottom: number, title, sub line */
+function caption(L: Look, z: boolean, theme: IntroTheme, i: number, a: number): El[] {
+  if (a <= 0) return [];
+  const st = STEPS[theme][i];
+  const dy = lerp(10, 0, a);
+  return [
+    { tag: 'text', props: { x: CX, y: r1(522 + dy), fill: L.thread, fontSize: z ? 12 : 10.5, letterSpacing: z ? 1 : 3.2, textAnchor: 'middle', fontFamily: z ? 'PlusJakartaSans_800ExtraBold' : 'DMSans_600SemiBold', opacity: r2(a) }, children: [z ? `step ${st.n}` : `${st.n}  ·  ${['SKETCH', 'TRY ON', 'TAILOR'][i]}`] },
+    { tag: 'text', props: { x: CX, y: r1(556 + dy), fill: '#FFFFFF', fontSize: z ? 26 : 28, letterSpacing: z ? -0.6 : 0.2, textAnchor: 'middle', fontFamily: z ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', opacity: r2(a) }, children: [st.title] },
+    { tag: 'text', props: { x: CX, y: r1(580 + dy), fill: L.sub, fontSize: 12, textAnchor: 'middle', fontFamily: 'DMSans_500Medium', opacity: r2(a * 0.85) }, children: [st.sub] },
+  ];
+}
+
+/** the three-step story (t < LOGO_AT + a short overlap) */
+function story(t: number, theme: IntroTheme, photos: PhotoSrc[]): El[] {
+  const L = LOOKS[theme];
+  const z = theme === 'genz';
+  const out: El[] = [];
+  // step progress dots
+  const dotsA = seg(t, 0.2, 0.6) * (1 - seg(t, 5.2, 5.6));
+  if (dotsA > 0) {
+    const cur = t < 1.9 ? 0 : t < 3.8 ? 1 : 2;
+    for (let i = 0; i < 3; i++) out.push({ tag: 'circle', props: { cx: 168 + i * 12, cy: 604, r: i === cur ? 3 : 2, fill: i === cur ? L.thread : '#FFFFFF', opacity: r2(dotsA * (i === cur ? 1 : 0.35)) } });
+  }
+
+  // ---------- 01 SKETCH: the pencil draws, colour fills in; then the design shrinks into the phone
+  const draw = ease(seg(t, 0.25, 1.45));
+  const fill = ease(seg(t, 1.3, 1.8));
+  const toPhone = ease(seg(t, 1.85, 2.3));
+  if (t < 2.4) out.push(dressEl(L, z, theme, draw, fill, lerp(1, 0.42, toPhone), 180, lerp(300, 236, toPhone), 1 - seg(t, 2.15, 2.4)));
+  out.push(...caption(L, z, theme, 0, seg(t, 0.35, 0.75) * (1 - seg(t, 1.7, 1.95))));
+
+  // ---------- 02 TRY ON: a phone rises; a scan line reveals the real photo; small UI labels
+  const phIn = easeOut(seg(t, 1.9, 2.35));
+  const phOut = ease(seg(t, 3.75, 4.1));
+  if (phIn > 0 && phOut < 1) {
+    const P = { x: 108, y: 112, w: 144, h: 300, r: z ? 26 : 22 };
+    const scan = ease(seg(t, 2.45, 3.35));
+    const sy = P.y + 8 + (P.h - 16) * scan;
+    const kids: El[] = [
+      { tag: 'defs', children: [
+        { tag: 'clipPath', props: { id: 'screen' }, children: [{ tag: 'rect', props: { x: P.x + 6, y: P.y + 8, width: P.w - 12, height: P.h - 16, rx: P.r - 6 } }] },
+        { tag: 'clipPath', props: { id: 'revealed' }, children: [{ tag: 'rect', props: { x: P.x + 6, y: P.y + 8, width: P.w - 12, height: r1(sy - P.y - 8), rx: 0 } }] },
+      ] },
+      { tag: 'rect', props: { x: P.x, y: P.y, width: P.w, height: P.h, rx: P.r, fill: '#0C0A0C', stroke: z ? '#FFFFFF' : L.thread, strokeWidth: z ? 2.5 : 1.2 } },
+      { tag: 'rect', props: { x: P.x + 6, y: P.y + 8, width: P.w - 12, height: P.h - 16, rx: P.r - 6, fill: z ? '#24103E' : '#1A1414' } },
+    ];
+    // before the scan: the design sits on the screen
+    kids.push({ tag: 'g', props: { clipPath: 'url(#screen)' }, children: [dressEl(L, z, theme, 1, 1, 0.42, 180, 262, 0.9)] });
+    // after the scan: the real try-on photo
+    if (photos[0] !== undefined && scan > 0) {
+      kids.push({ tag: 'g', props: { clipPath: 'url(#revealed)' }, children: [
+        { tag: 'rect', props: { x: P.x + 6, y: P.y + 8, width: P.w - 12, height: P.h - 16, fill: '#EDE6DC' } },
+        { tag: 'image', props: { href: photos[0] as string, x: P.x + 6, y: P.y + 8, width: P.w - 12, height: P.h - 16, preserveAspectRatio: 'xMidYMin slice' } },
+      ] });
+    }
+    if (scan > 0 && scan < 1) {
+      kids.push({ tag: 'rect', props: { x: P.x + 6, y: r1(sy - 1), width: P.w - 12, height: 2, fill: L.glow } });
+      kids.push({ tag: 'rect', props: { x: P.x + 6, y: r1(sy - 14), width: P.w - 12, height: 14, fill: L.glow, opacity: 0.18 } });
+    }
+    // labels: "AI try-on" while scanning, "Ready" after
+    const lab = scan < 1 ? (z ? 'ai try-on…' : 'AI TRY-ON') : z ? 'ready ✓' : 'READY ✓';
+    kids.push({ tag: 'rect', props: { x: CX - 38, y: P.y + P.h - 46, width: 76, height: 20, rx: 10, fill: '#000000', opacity: 0.6 } });
+    kids.push({ tag: 'text', props: { x: CX, y: P.y + P.h - 32, fill: scan < 1 ? '#FFFFFF' : L.sub, fontSize: 9, letterSpacing: z ? 0.3 : 1.6, textAnchor: 'middle', fontFamily: 'DMSans_600SemiBold' }, children: [lab] });
+    kids.push({ tag: 'rect', props: { x: CX - 18, y: P.y + P.h - 14, width: 36, height: 3, rx: 1.5, fill: '#FFFFFF', opacity: 0.5 } }); // home bar
+    const sc = lerp(0.9, 1, phIn) * lerp(1, 0.9, phOut);
+    out.push({ tag: 'g', props: { opacity: r2(phIn * (1 - phOut)), transform: `translate(${CX} ${r1(262 + lerp(40, 0, phIn))}) scale(${r2(sc * 1000) / 1000}) translate(-180 -262)` }, children: kids });
+  }
+  out.push(...caption(L, z, theme, 1, seg(t, 2.05, 2.45) * (1 - seg(t, 3.6, 3.85))));
+
+  // ---------- 03 TAILOR: the dress returns; measurements pop; a needle stitches the hem; verified badge
+  const tIn = easeOut(seg(t, 3.85, 4.25));
+  const tOut = ease(seg(t, 5.15, 5.6));
+  if (tIn > 0 && tOut < 1) {
+    const a = tIn * (1 - tOut);
+    out.push(dressEl(L, z, theme, 1, 1, lerp(0.86, 0.9, tIn), 180, 282, a));
+    const sc = 0.9, ox = 180 - 180 * sc, oy = 282 - 300 * sc; // where the scaled dress sits
+    const P = (x: number, y: number): [number, number] => [ox + x * sc, oy + y * sc];
+    // measurement tags with leader lines
+    const tags: { at: [number, number]; to: [number, number]; text: string; t0: number }[] = [
+      { at: P(150, 200), to: [40, 192], text: z ? 'bust 34' : 'BUST 34"', t0: 4.15 },
+      { at: P(206, 252), to: [322, 240], text: z ? 'waist 28' : 'WAIST 28"', t0: 4.35 },
+      { at: P(112, 360), to: [36, 352], text: z ? 'length 42' : 'LENGTH 42"', t0: 4.55 },
+    ];
+    for (const g of tags) {
+      const k = easeOut(seg(t, g.t0, g.t0 + 0.3)) * (1 - tOut);
+      if (k <= 0) continue;
+      const ex = lerp(g.at[0], g.to[0], k), ey = lerp(g.at[1], g.to[1], k);
+      out.push({ tag: 'circle', props: { cx: r1(g.at[0]), cy: r1(g.at[1]), r: 2.4, fill: L.thread, opacity: r2(k) } });
+      out.push({ tag: 'polyline', props: { points: pts([g.at, [ex, ey]]), stroke: L.thread, strokeWidth: 0.8, strokeDasharray: '2 2', fill: 'none', opacity: r2(k) } });
+      const right = g.to[0] > 180;
+      out.push({ tag: 'text', props: { x: r1(ex), y: r1(ey - 5), fill: '#FFFFFF', fontSize: 9.5, letterSpacing: z ? 0.2 : 1.4, textAnchor: right ? 'end' : 'start', fontFamily: 'DMSans_600SemiBold', opacity: r2(k) }, children: [g.text] });
+    }
+    // the needle stitches along the hem
+    const st = ease(seg(t, 4.3, 5.0));
+    if (st > 0) {
+      const [hx] = hemAt(st);
+      const y = oy + 437 * sc;
+      out.push({ tag: 'polyline', props: { points: pts([[ox + 94 * sc, y], [ox + hx * sc, y]]), stroke: L.sub, strokeWidth: z ? 2 : 1.3, strokeDasharray: '5 3', fill: 'none', opacity: r2(a) } });
+      if (st < 1) {
+        const nx = ox + hx * sc;
+        out.push({ tag: 'polyline', props: { points: pts([[nx - 3, y + 8], [nx + 5, y - 12]]), stroke: '#FFFFFF', strokeWidth: 1.6, strokeLinecap: 'round', opacity: r2(a) } }); // needle
+        out.push(star(nx + 5, y - 12, 4, L.glow, a));
+      }
+    }
+    // verified boutique badge
+    const b = Math.max(0, easeBack(seg(t, 4.75, 5.1))) * (1 - tOut);
+    if (b > 0.01) {
+      out.push({ tag: 'g', props: { transform: `translate(${CX} 470) scale(${r2(b)})` }, children: [
+        { tag: 'rect', props: { x: -78, y: -13, width: 156, height: 26, rx: 13, fill: z ? '#FFE27A' : '#1E1714', stroke: z ? '#0B0B0B' : L.thread, strokeWidth: z ? 2 : 0.8 } },
+        { tag: 'text', props: { x: 0, y: 4, fill: z ? '#0B0B0B' : L.sub, fontSize: 10, letterSpacing: z ? 0.2 : 1.6, textAnchor: 'middle', fontFamily: 'DMSans_600SemiBold' }, children: [z ? '✓ verified boutique' : '✓  VERIFIED BOUTIQUE'] },
+      ] });
+    }
+  }
+  out.push(...caption(L, z, theme, 2, seg(t, 3.95, 4.35) * (1 - seg(t, 5.1, 5.35))));
+  return out;
+}
+
+export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc[] = []): El[] {
+  const L = LOOKS[theme];
+  const z = theme === 'genz';
+  const [c1, c2] = FABRIC[theme];
+  const lt = (t - LOGO_AT) * LOGO_SPEED; // logo film local time
+  const fadeOut = 1 - seg(t, DURATION - 0.6, DURATION);
+  const lg = lt > 0 ? logo(lt, theme) : null;
+  const defs: El[] = [
+    { tag: 'radialGradient', props: { id: 'bg', cx: CX, cy: CY - 20, r: 460, gradientUnits: 'userSpaceOnUse' }, children: [
+      { tag: 'stop', props: { offset: 0, stopColor: L.bg2 } }, { tag: 'stop', props: { offset: 1, stopColor: L.bg } },
+    ] },
+    { tag: 'linearGradient', props: { id: 'fabric', x1: 0, y1: 170, x2: 0, y2: 432, gradientUnits: 'userSpaceOnUse' }, children: [
+      { tag: 'stop', props: { offset: 0, stopColor: c1 } }, { tag: 'stop', props: { offset: 1, stopColor: c2 } },
+    ] },
+    ...(lg ? lg.defs : []),
+  ];
   const out: El[] = [
     { tag: 'defs', children: defs },
     { tag: 'rect', props: { x: 0, y: 0, width: W, height: H, fill: 'url(#bg)' } },
-    { tag: 'g', props: { transform: `translate(${CX} ${CY}) scale(${r2(zoom * 1000) / 1000}) translate(${-CX} ${-CY})` }, children: stage },
+    ...dust(t, L, z, fadeOut),
   ];
-  // ---------- exit: a warm glow swells, then fades into the app
-  const warm = Math.sin(Math.PI * seg(t, 4.2, 4.8)) * 0.18;
-  if (warm > 0) out.push({ tag: 'rect', props: { x: 0, y: 0, width: W, height: H, fill: L.glow, opacity: r2(warm) } });
-  const exit = seg(t, 4.55, 5.0);
+  if (t < LOGO_AT + 0.3) out.push(...story(t, theme, photos));
+  if (lg) {
+    out.push({ tag: 'g', props: { transform: `translate(${CX} ${CY}) scale(${r2(lg.zoom * 1000) / 1000}) translate(${-CX} ${-CY})` }, children: lg.stage });
+    out.push(...lg.over);
+  }
+  const exit = seg(t, DURATION - 0.45, DURATION);
   if (exit > 0) out.push({ tag: 'rect', props: { x: 0, y: 0, width: W, height: H, fill: L.bg, opacity: r2(exit) } });
   return out;
 }
