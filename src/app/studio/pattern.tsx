@@ -6,8 +6,9 @@ import { BackHeader, Button, Chip, IconBtn, LabeledSlider, Num, Row, Screen, T, 
 import { Icon } from '@/components/Icon';
 import PatternCanvas, { Layers, Tool } from '@/studio/PatternCanvas';
 import { useApp } from '@/store/useApp';
-import { buildPieces, MEASUREMENT_PRESETS, PartKey } from '@/studio/model';
+import { baseSize, buildPieces, GRADE_RULE, MEASUREMENT_PRESETS, PartKey } from '@/studio/model';
 import { StudioNav } from '@/studio/StudioChrome';
+import PrecisionField from '@/studio/PrecisionField';
 
 const PARTS: { key: PartKey; label: string }[] = [
   { key: 'front', label: 'Front' },
@@ -21,6 +22,7 @@ const LAYER_TABS: { key: keyof Layers; label: string }[] = [
   { key: 'stitching', label: 'Stitching Lines' },
   { key: 'measurements', label: 'Measurements' },
   { key: 'fabric', label: 'Fabric' },
+  { key: 'grading', label: 'Graded sizes XS–XXL' },
 ];
 
 export default function PatternEditor() {
@@ -144,6 +146,38 @@ export default function PatternEditor() {
           ))}
           <Chip label="My Measurements" icon="person" onPress={() => { update((x) => Object.assign(x.body, useApp.getState().measurements)); setPreset('mine'); toast('Your saved measurements applied'); }} active={preset === 'mine'} />
         </ScrollView>
+
+        <View style={st.params}>
+          <T v="titleSm">Precise measurements</T>
+          <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginBottom: 6 }}>Type a value or nudge by 1 mm / 1 cm. The pattern, 3D and exports follow.</T>
+          <PrecisionField label="Bust" value={d.body.bust} min={60} max={150} onChange={(v) => update((x) => { x.body.bust = v; })} />
+          <PrecisionField label="Waist" value={d.body.waist} min={50} max={140} onChange={(v) => update((x) => { x.body.waist = v; })} />
+          <PrecisionField label="Hip" value={d.body.hip} min={60} max={160} onChange={(v) => update((x) => { x.body.hip = v; })} />
+          <PrecisionField label="Blouse length" value={d.pattern.blouseLength} min={28} max={60} onChange={(v) => update((x) => { x.pattern.blouseLength = v; })} />
+          <PrecisionField label="Front neck depth" value={d.pattern.neckDepthFront} min={6} max={30} onChange={(v) => update((x) => { x.pattern.neckDepthFront = v; })} />
+          <PrecisionField label="Sleeve length" value={d.pattern.sleeveLength} min={0} max={60} onChange={(v) => update((x) => { x.pattern.sleeveLength = v; })} />
+          {d.type !== 'blouse' ? <PrecisionField label="Skirt length" value={d.pattern.skirtLength} min={60} max={120} onChange={(v) => update((x) => { x.pattern.skirtLength = v; })} /> : null}
+        </View>
+
+        <View style={st.params}>
+          <T v="titleSm" style={{ marginBottom: 8 }}>Darts & pleats</T>
+          <LabeledSlider label="Front waist dart intake" value={d.pattern.dartIntake ?? 2.4} display={(d.pattern.dartIntake ?? 2.4) === 0 ? 'No dart' : `${(d.pattern.dartIntake ?? 2.4).toFixed(1)} cm`} min={0} max={4} step={0.1} onChange={(v) => update((x) => { x.pattern.dartIntake = v; }, false)} />
+          <LabeledSlider label="Dart length" value={d.pattern.dartLength ?? 9} display={`${(d.pattern.dartLength ?? 9).toFixed(1)} cm`} min={4} max={16} step={0.5} onChange={(v) => update((x) => { x.pattern.dartLength = v; }, false)} />
+          {d.type !== 'blouse' ? (
+            <>
+              <LabeledSlider label="Box pleats per kali" value={d.pattern.pleats ?? 0} display={(d.pattern.pleats ?? 0) === 0 ? 'None' : `${d.pattern.pleats}`} min={0} max={4} step={1} onChange={(v) => update((x) => { x.pattern.pleats = v; }, false)} />
+              <LabeledSlider label="Pleat depth" value={d.pattern.pleatDepth ?? 2} display={`${(d.pattern.pleatDepth ?? 2).toFixed(1)} cm`} min={0.5} max={6} step={0.5} onChange={(v) => update((x) => { x.pattern.pleatDepth = v; }, false)} />
+            </>
+          ) : null}
+          <T v="bodySm" color={colors.onSurfaceVariant}>Darts show on the blouse front, pleat fold lines on the skirt panel (stitched 12 cm down from the waist).</T>
+        </View>
+
+        <View style={st.params}>
+          <T v="titleSm">Grading</T>
+          <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>
+            This design is size {baseSize(d)}. Turn on “Graded sizes XS–XXL” above to see every size nested on the pattern; the Export sheet writes the graded nest as SVG or DXF. Rule per size: bust, waist and hip ±{GRADE_RULE.bust} cm, shoulder ±{GRADE_RULE.shoulder} cm, bicep ±{GRADE_RULE.bicep} cm, lengths ±{GRADE_RULE.blouseLength} cm.
+          </T>
+        </View>
 
         <View style={st.params}>
           <T v="titleSm" style={{ marginBottom: 8 }}>Pattern Parameters</T>

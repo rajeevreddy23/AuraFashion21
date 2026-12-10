@@ -35,6 +35,10 @@ export interface Pattern {
   dupattaLength: number;
   dupattaWidth: number;
   seam: number; // seam allowance
+  dartIntake?: number; // blouse front waist dart width, cm (0 = no dart); default 2.4
+  dartLength?: number; // dart length from the waist, cm; default 9
+  pleats?: number; // box pleats per skirt panel at the waist (0 = none)
+  pleatDepth?: number; // fabric folded into each pleat, cm; default 2
 }
 
 export interface Fabric {
@@ -190,6 +194,8 @@ export interface Piece {
   outline: Pt[]; // closed polygon in cm, origin top-left
   dims: { label: string; value: number; at: Pt }[];
   handles: { id: string; at: Pt; param: keyof Pattern | keyof Body; axis: 'x' | 'y'; scale: number }[];
+  /** construction marks inside the piece: dart legs, pleat folds */
+  lines?: { a: Pt; b: Pt; kind: 'dart' | 'pleat' }[];
 }
 
 /** Sample a quadratic curve. */
@@ -211,6 +217,9 @@ export function buildPieces(d: Design): Piece[] {
   const qw = (b.waist + p.ease * 4) / 4;
   const sh = b.shoulder / 2;
   const L = p.blouseLength;
+  // the waist line grows with the dart intake (relative to the standard 2.4 cm dart) so the sewn waist stays the same
+  const dartHalf = Math.max(0, Math.min(4, p.dartIntake ?? 2.4)) / 2;
+  const dartLen = Math.max(4, Math.min(16, p.dartLength ?? 9));
   const armDepth = (b.bust / 8) + 5 + p.armholeEase;
 
   // Blouse front (half, cut 2 = on fold → shown as half with fold line)
@@ -220,12 +229,13 @@ export function buildPieces(d: Design): Piece[] {
     ...quad({ x: 0, y: p.neckDepthFront }, { x: nfw * 0.9, y: p.neckDepthFront * 0.9 }, { x: nfw, y: 0 }),
     { x: sh + 1.5, y: 4 },
     ...quad({ x: sh + 1.5, y: 4 }, { x: sh - 1, y: armDepth * 0.8 }, { x: qb + 1, y: armDepth }),
-    { x: qw + 1.5, y: L },
-    { x: qw * 0.55 + 1.2, y: L },
-    { x: qw * 0.55, y: L - 9 },
-    { x: qw * 0.55 - 1.2, y: L },
+    { x: qw + 1.5 + (dartHalf * 2 - 2.4), y: L },
+    ...(dartHalf > 0 ? [{ x: qw * 0.55 + dartHalf, y: L }, { x: qw * 0.55, y: L - dartLen }, { x: qw * 0.55 - dartHalf, y: L }] : []),
     { x: 0, y: L + 1.5 },
   ];
+  const frontLines: NonNullable<Piece['lines']> = dartHalf > 0
+    ? [{ a: { x: qw * 0.55 + dartHalf, y: L }, b: { x: qw * 0.55, y: L - dartLen }, kind: 'dart' }, { a: { x: qw * 0.55 - dartHalf, y: L }, b: { x: qw * 0.55, y: L - dartLen }, kind: 'dart' }]
+    : [];
   const back: Pt[] = [
     { x: 0, y: p.neckDepthBack },
     ...quad({ x: 0, y: p.neckDepthBack }, { x: nfw, y: p.neckDepthBack * 0.85 }, { x: nfw, y: 0 }),
@@ -243,7 +253,10 @@ export function buildPieces(d: Design): Piece[] {
     { x: 1.5, y: capH + p.sleeveLength },
   ];
   // Skirt kali panel (one of kaliCount)
-  const waistPanel = (b.waist + 2) / p.kaliCount;
+  const pleats = Math.max(0, Math.min(4, Math.round(p.pleats ?? 0)));
+  const pleatDepth = Math.max(0.5, Math.min(6, p.pleatDepth ?? 2));
+  // each box pleat folds 2 × depth of fabric away at the waist
+  const waistPanel = (b.waist + 2) / p.kaliCount + pleats * 2 * pleatDepth;
   const hemCirc = (b.hip + 40) * (1 + p.flare * 5);
   const hemPanel = hemCirc / p.kaliCount;
   const sk = p.skirtLength + b.heel * 0.4;
@@ -253,6 +266,12 @@ export function buildPieces(d: Design): Piece[] {
     { x: hemPanel, y: sk },
     ...quad({ x: hemPanel, y: sk }, { x: hemPanel / 2, y: sk + 2.5 }, { x: 0, y: sk }),
   ];
+  const skirtLines: NonNullable<Piece['lines']> = [];
+  for (let i = 0; i < pleats; i++) {
+    // fold and placement line of each pleat, stitched down 12 cm from the waist
+    const cx = (hemPanel - waistPanel) / 2 + (waistPanel * (i + 0.5)) / pleats;
+    for (const off of [-pleatDepth, pleatDepth]) skirtLines.push({ a: { x: cx + off / 2, y: 0 }, b: { x: cx + off / 2, y: 12 }, kind: 'pleat' });
+  }
   const dScale = 0.25; // dupatta drawn at 1/4 scale so it fits
   const dupatta: Pt[] = [
     { x: 0, y: 0 },
@@ -263,7 +282,7 @@ export function buildPieces(d: Design): Piece[] {
 
   return [
     {
-      key: 'front', label: 'Blouse Front', cut: 2, outline: front,
+      key: 'front', label: 'Blouse Front', cut: 2, outline: front, lines: frontLines,
       dims: [
         { label: `${(qb * 2).toFixed(1)} cm`, value: qb * 2, at: { x: qb / 2, y: armDepth + 3 } },
         { label: `L ${L.toFixed(1)}`, value: L, at: { x: 1, y: L / 2 + 6 } },
@@ -286,7 +305,7 @@ export function buildPieces(d: Design): Piece[] {
       handles: [{ id: 'slv', at: { x: sw, y: capH + p.sleeveLength }, param: 'sleeveLength', axis: 'y', scale: 1 }],
     },
     {
-      key: 'skirt', label: `Skirt Kali (1 of ${p.kaliCount})`, cut: p.kaliCount, outline: skirt,
+      key: 'skirt', label: `Skirt Kali (1 of ${p.kaliCount})`, cut: p.kaliCount, outline: skirt, lines: skirtLines,
       dims: [
         { label: `${sk.toFixed(0)} cm`, value: sk, at: { x: hemPanel / 2 - 4, y: sk / 2 } },
         { label: `Hem ${hemCirc.toFixed(0)} cm`, value: hemCirc, at: { x: hemPanel / 2 - 8, y: sk - 6 } },
@@ -302,6 +321,34 @@ export function buildPieces(d: Design): Piece[] {
       handles: [{ id: 'dupL', at: { x: (p.dupattaWidth * dScale) / 2, y: p.dupattaLength * dScale }, param: 'dupattaLength', axis: 'y', scale: 4 }],
     },
   ];
+}
+
+/* ---------------------------------------------------------------- grading */
+export const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
+export type Size = (typeof SIZES)[number];
+/** grade rule per size step (cm): girths ±4, shoulder ±1.2, bicep ±1.5, lengths ±0.6 */
+export const GRADE_RULE = { bust: 4, underbust: 4, waist: 4, hip: 4, shoulder: 1.2, bicep: 1.5, blouseLength: 0.6, skirtLength: 0.6 } as const;
+
+/** the base size of a design (closest standard size to its bust) */
+export function baseSize(d: Design): Size {
+  const i = Math.round((d.body.bust - 88) / 4) + 2; // 88 cm bust ≈ M
+  return SIZES[Math.max(0, Math.min(SIZES.length - 1, i))];
+}
+
+/** a copy of the design graded by n size steps (+1 = one size up) */
+export function gradeDesign(d: Design, steps: number): Design {
+  const g: Design = JSON.parse(JSON.stringify(d));
+  const r = GRADE_RULE;
+  g.body.bust += r.bust * steps; g.body.underbust += r.underbust * steps; g.body.waist += r.waist * steps; g.body.hip += r.hip * steps;
+  g.body.shoulder += r.shoulder * steps; g.body.bicep += r.bicep * steps;
+  g.pattern.blouseLength += r.blouseLength * steps; g.pattern.skirtLength += r.skirtLength * steps;
+  return g;
+}
+
+/** every size from XS to XXL, each with its pieces */
+export function gradedRun(d: Design): { size: Size; steps: number; pieces: Piece[] }[] {
+  const base = SIZES.indexOf(baseSize(d));
+  return SIZES.map((size, i) => ({ size, steps: i - base, pieces: buildPieces(gradeDesign(d, i - base)) }));
 }
 
 /** Offset a polygon outward (simple vertex-normal offset) for the seam allowance line. */

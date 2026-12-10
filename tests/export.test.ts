@@ -94,3 +94,27 @@ test('zip bundles files that unzip back byte for byte', async () => {
   assert.equal(dv.getUint32(z.length - 22, true), 0x06054b50);
   if (out) writeFileSync(`${out}/garment-obj.zip`, z);
 });
+
+test('darts, pleats and grading reach the pattern and the files', async () => {
+  const { buildPieces, gradedRun, gradeDesign } = await import('../src/studio/model');
+  const g = newDesign('lehenga');
+  const width = (key: string, dd = g) => { const xs = buildPieces(dd).find((p) => p.key === key)!.outline.map((q) => q.x); return Math.max(...xs) - Math.min(...xs); };
+  // pleats add 2 × depth per pleat at the waist
+  const top = (dd: typeof g) => { const o = buildPieces(dd).find((p) => p.key === 'skirt')!.outline; return o[1].x - o[0].x; };
+  const plain = top(g);
+  g.pattern.pleats = 2; g.pattern.pleatDepth = 2.5;
+  assert.ok(Math.abs(top(g) - plain - 10) < 1e-6, 'two 2.5 cm box pleats add 10 cm at the waist');
+  assert.equal(buildPieces(g).find((p) => p.key === 'skirt')!.lines!.length, 4);
+  g.pattern.dartIntake = 0;
+  assert.equal(buildPieces(g).find((p) => p.key === 'front')!.lines!.length, 0, 'no dart when the intake is 0');
+  g.pattern.dartIntake = 3;
+  assert.equal(buildPieces(g).find((p) => p.key === 'front')!.lines!.length, 2);
+  // grading: XS < M < XXL
+  const run = gradedRun(g);
+  assert.equal(run.length, 6);
+  assert.ok(width('front', gradeDesign(g, 1)) > width('front', g) && width('front', gradeDesign(g, -1)) < width('front', g));
+  const dxf = toDXF(patternSheet(g, 1.5, 150, true));
+  for (const z of ['XS', 'S', 'L', 'XL', 'XXL']) assert.ok(dxf.includes(`SIZE_${z}`), z);
+  assert.ok(dxf.includes('\nDART\n') && dxf.includes('\nPLEAT\n'));
+  if (out) { writeFileSync(`${out}/graded.dxf`, dxf); writeFileSync(`${out}/graded.svg`, toSVG(patternSheet(g, 1.5, 150, true), 'graded')); writeFileSync(`${out}/graded.pdf`, toPDF(patternSheet(g, 1.5, 150, true), 'graded')); }
+});

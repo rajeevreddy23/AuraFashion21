@@ -11,12 +11,14 @@ import { MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '@/theme';
 import { ToastHost } from '@/components/ui';
 import { restoreStash } from '@/theme/switch';
+import { startProjectPersistence } from '@/studio/projectStore';
 import { ShareIntentProvider } from 'expo-share-intent';
 import { ShareIntentRouter } from '@/components/ShareIntentRouter';
 
 export default function RootLayout() {
   const [restored, setRestored] = useState(false);
   useEffect(() => { restoreStash().finally(() => setRestored(true)); }, []);
+  useEffect(() => { startProjectPersistence(); }, []);
   const [loaded] = useFonts({
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,

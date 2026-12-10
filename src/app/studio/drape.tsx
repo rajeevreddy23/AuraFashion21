@@ -9,6 +9,9 @@ import PatternCanvas from '@/studio/PatternCanvas';
 import { Motion, SimStatsOut, View3D } from '@/studio/Garment3D';
 import SimPanel, { withFabric } from '@/studio/SimPanel';
 import AccessoryPanel from '@/studio/AccessoryPanel';
+import VersionPanel from '@/studio/VersionPanel';
+import AssistantPanel from '@/studio/AssistantPanel';
+import { useVersions } from '@/studio/projectStore';
 import TimelinePanel, { DEFAULT_SEQUENCE, MOTIONS } from '@/studio/TimelinePanel';
 import type { Clip } from '@/studio/physics/rig';
 import ExportSheet from '@/studio/ExportSheet';
@@ -24,6 +27,7 @@ const LAYERS = [
   { id: 'blouse', name: 'Blouse Front Panel', icon: 'styler', tagKey: 'neck' as const },
   { id: 'dupatta', name: 'Embroidered Dupatta', icon: 'downloading', tagKey: 'dup' as const },
   { id: 'lining', name: 'Can-Can & Inner Lining', icon: 'layers', tagKey: 'lin' as const },
+  { id: 'accessories', name: 'Jewellery & Accessories', icon: 'diamond', tagKey: 'acc' as const },
 ];
 
 export default function Drape() {
@@ -40,6 +44,7 @@ export default function Drape() {
   const [view, setView] = useState<View3D>('front');
   const [wire, setWire] = useState(false);
   const [sim, setSim] = useState<SimSettings>(DEFAULT_SIM);
+  const lastSaved = useVersions((s) => s.lastSaved);
   const wind = sim.wind;
   const setWind = (w: number) => setSim((s) => ({ ...s, wind: w }));
   const [restart, setRestart] = useState(0);
@@ -52,8 +57,9 @@ export default function Drape() {
   const vpH = Math.min(520, Math.max(380, width * 0.95));
 
   const tagFor = (k: (typeof LAYERS)[number]['tagKey']) =>
-    k === 'kali' ? `${d.pattern.kaliCount} Kali` : k === 'neck' ? 'Sweetheart' : k === 'dup' ? `${(d.pattern.dupattaLength / 100).toFixed(1)}m` : 'Can-can';
+    k === 'kali' ? `${d.pattern.kaliCount} Kali` : k === 'neck' ? 'Sweetheart' : k === 'dup' ? `${(d.pattern.dupattaLength / 100).toFixed(1)}m` : k === 'acc' ? `${(d.accessories ?? []).length} items` : 'Can-can';
   const subFor = (id: string) => {
+    if (id === 'accessories') return (d.accessories ?? []).length ? 'Simulated chains, tassels and buttons' : 'None added yet';
     const f = id === 'skirt' ? d.fabrics.skirt : id === 'blouse' ? d.fabrics.blouse : id === 'dupatta' ? d.fabrics.dupatta : d.fabrics.lining;
     return `${f.name.split(' ').slice(-2).join(' ')} ${f.gsm}gsm • ${id === 'skirt' ? (d.pattern.flare > 0.6 ? 'Heavy Flare' : 'A-line') : id === 'lining' ? '3-tier mesh' : f.embroidery}`;
   };
@@ -123,7 +129,7 @@ export default function Drape() {
               <Row gap={6}>
                 <T v="titleLg" numberOfLines={1} style={{ flexShrink: 1 }}>{d.name}</T>
               </Row>
-              <T v="labelSm" color={colors.onSurfaceVariant}>Autosaved</T>
+              <T v="labelSm" color={colors.onSurfaceVariant}>{lastSaved ? `Saved ${new Date(lastSaved).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}` : 'Autosave on'}</T>
             </View>
             <IconBtn name="undo" onPress={undo} />
             <IconBtn name="redo" onPress={redo} />
@@ -199,7 +205,10 @@ export default function Drape() {
         {(mode === '3d' || mode === 'stress' || mode === 'split') && (
           <View style={st.panel}>
             <T v="titleSm" style={{ marginBottom: 8 }}>Jewellery & accessories</T>
-            <AccessoryPanel design={d} onChange={(list) => update((x) => { x.accessories = list; })} />
+            <AccessoryPanel design={d} onChange={(list) => {
+              if (d.locked.includes('accessories')) { toast('Accessories are locked — unlock the layer below to edit them'); return; }
+              update((x) => { x.accessories = list; });
+            }} />
           </View>
         )}
         {(mode === '3d' || mode === 'stress' || mode === 'split') && (
@@ -207,12 +216,15 @@ export default function Drape() {
             design={d}
             settings={sim}
             onChange={(p) => setSim((s) => ({ ...s, ...p }))}
-            onPickFabric={(part, f) => update((x) => { x.fabrics[part] = withFabric(x.fabrics[part], f); })}
+            onPickFabric={(part, f) => {
+              if (d.locked.includes(part)) { toast(`The ${part} layer is locked — unlock it below to change its fabric`); return; }
+              update((x) => { x.fabrics[part] = withFabric(x.fabrics[part], f); });
+            }}
           />
         )}
         <Row style={{ justifyContent: 'space-between', marginTop: 20 }}>
           <Row gap={8}><View style={st.num}><T v="labelMd" color="#fff">2</T></View><T v="headlineSm">Garment Components</T></Row>
-          <Button title="Add Layer" icon="add" small kind="tonal" onPress={() => guard('creator') && toast('Choose a pattern piece to add (Creator)')} />
+          <Button title="Show all" icon="visibility" small kind="tonal" onPress={() => update((x) => { x.hidden = []; })} />
         </Row>
         <View style={{ gap: 10, marginTop: 12 }}>
           {LAYERS.filter((l) => !(d.type === 'blouse' && (l.id === 'skirt' || l.id === 'lining'))).map((l) => {
@@ -227,12 +239,19 @@ export default function Drape() {
                 </View>
                 <IconBtn name={hidden ? 'visibility_off' : 'visibility'} size={20} color={hidden ? colors.outline : colors.primary} onPress={() => update((x) => { x.hidden = hidden ? x.hidden.filter((h) => h !== l.id) : [...x.hidden, l.id]; })} />
                 <IconBtn name={locked ? 'lock' : 'lock_open'} size={20} color={locked ? colors.secondary : colors.outline} onPress={() => update((x) => { x.locked = locked ? x.locked.filter((h) => h !== l.id) : [...x.locked, l.id]; })} />
-                <Icon name="drag_indicator" size={20} color={colors.outline} />
               </View>
             );
           })}
         </View>
 
+        <View style={[st.panel, { marginTop: 16 }]}>
+          <T v="titleSm" style={{ marginBottom: 6 }}>Describe a look</T>
+          <AssistantPanel />
+        </View>
+        <View style={[st.panel, { marginTop: 16 }]}>
+          <T v="titleSm" style={{ marginBottom: 6 }}>Versions & project file</T>
+          <VersionPanel design={d} />
+        </View>
         <Pressable onPress={() => router.push('/studio/motifs')} style={st.motifCard}>
           <Icon name="brush" size={22} color={colors.secondary} />
           <View style={{ flex: 1 }}>

@@ -531,7 +531,7 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
   const hipR = dims.hipR + 0.035;
   const length = Math.min(cm(p.skirtLength) + cm(b.heel) * 0.4, waistY - 0.01);
   const hemR = hipR + 0.08 + p.flare * 0.42;
-  const pet = settings.petticoat ? petticoatShape(dims, d.type, p.flare, length) : null;
+  const pet = settings.petticoat && !d.hidden.includes('lining') ? petticoatShape(dims, d.type, p.flare, length) : null;
   const colliders = (ps: Pose) => {
     const c = bodyColliders(dims, ps, false);
     if (pet && ps.sit < 0.3) c.push({ kind: 'ring', y0: pet.bottom + ps.root[1], r0: pet.r1, y1: pet.top + ps.root[1], r1: pet.r0, cx: ps.root[0], cz: ps.root[2] });
@@ -940,7 +940,7 @@ function Stage(props: Garment3DProps) {
           {showAvatar && <group userData={{ part: 'avatar', name: 'Avatar' }}><Avatar d={d} wire={wireframe} /></group>}
           {showGarment && !heatmap && !hide('accessories') && (d.accessories ?? []).filter((a) => a.kind === 'buttons').map((a) => <Buttons key={a.uid} a={a} />)}
           {showGarment && !hide('blouse') && <group userData={{ part: 'garment', name: 'Blouse', color: d.fabrics.blouse.color }}><Blouse d={d} heat={heatmap ?? null} wire={wireframe} /></group>}
-          {showGarment && d.type !== 'blouse' && (!d.pants || d.pants === 'none') && !hide('skirt') && !heatmap && <Petticoat d={d} />}
+          {showGarment && d.type !== 'blouse' && (!d.pants || d.pants === 'none') && !hide('skirt') && !hide('lining') && !heatmap && <Petticoat d={d} />}
           {showGarment && d.pants && d.pants !== 'none' && !hide('skirt') && <group userData={{ part: 'garment', name: 'Trousers', color: d.pantsColor ?? d.fabrics.skirt.color }}><Pants d={d} wire={wireframe} /></group>}
         </BodyGroup>
         {showGarment && d.type !== 'blouse' && !hide('skirt') && <Skirt d={d} heat={heatmap ?? null} wire={wireframe} restartKey={restartKey} />}

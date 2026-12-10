@@ -12,10 +12,12 @@ import { motifPath, Zone } from './motifs';
 import { tileDims } from './tiles';
 import { colors } from '@/theme';
 import { useApp } from '@/store/useApp';
-import { buildPieces, offsetPolygon, PartKey, Pt, Body, Pattern } from './model';
+import { buildPieces, gradedRun, offsetPolygon, PartKey, Pt, Body, Pattern } from './model';
 
 export type Tool = 'select' | 'curve' | 'measure';
-export interface Layers { pattern: boolean; stitching: boolean; measurements: boolean; fabric: boolean }
+export interface Layers { pattern: boolean; stitching: boolean; measurements: boolean; fabric: boolean; grading?: boolean }
+
+const SIZE_COLORS = ['#3B82F6', '#14B8A6', '#22C55E', '#EAB308', '#F97316', '#EF4444'];
 
 const LIMITS: Partial<Record<keyof Pattern | keyof Body, [number, number]>> = {
   neckDepthFront: [6, 30], neckDepthBack: [6, 34], blouseLength: [28, 60], sleeveLength: [0, 60],
@@ -37,10 +39,13 @@ export default function PatternCanvas({ part, tool, zoom, layers, height = 360 }
   const [activeHandle, setActiveHandle] = useState<string | null>(null);
 
   const piece = useMemo(() => buildPieces(design).find((p) => p.key === part)!, [design, part]);
+  // other sizes of the same piece, aligned on the centre-front / top corner (the usual grading anchor)
+  const graded = useMemo(() => (layers.grading ? gradedRun(design).map((g) => ({ size: g.size, steps: g.steps, piece: g.pieces.find((p) => p.key === part)! })) : []), [design, part, layers.grading]);
   const motifsHere = (design.motifs ?? []).filter((m) => ZONE_PART[m.zone] === part);
 
   // fit transform
-  const xs = piece.outline.map((p) => p.x), ys = piece.outline.map((p) => p.y);
+  const allPts = [piece.outline, ...graded.map((g) => g.piece.outline)].flat();
+  const xs = allPts.map((p) => p.x), ys = allPts.map((p) => p.y);
   const minX = Math.min(...xs) - 3, maxX = Math.max(...xs) + 3, minY = Math.min(...ys) - 3, maxY = Math.max(...ys) + 3;
   const scale = Math.min((w - 40) / (maxX - minX), (height - 40) / (maxY - minY)) * zoom;
   const ox = (w - (maxX - minX) * scale) / 2 - minX * scale;
@@ -137,6 +142,25 @@ export default function PatternCanvas({ part, tool, zoom, layers, height = 360 }
             strokeWidth={2}
           />
         )}
+        {/* graded size run */}
+        {graded.map((g, i) => g.steps === 0 ? null : (
+          <Path key={g.size} d={pathOf(g.piece.outline, sx)} fill="none" stroke={SIZE_COLORS[i % SIZE_COLORS.length]} strokeWidth={1.2} opacity={0.9} />
+        ))}
+        {graded.length > 0 && (
+          <G>
+            {graded.map((g, i) => (
+              <G key={`k${g.size}`}>
+                <Rect x={w - 46} y={10 + i * 16} width={10} height={3} fill={g.steps === 0 ? colors.charcoal : SIZE_COLORS[i % SIZE_COLORS.length]} />
+                <SvgText x={w - 32} y={15 + i * 16} fontSize={10} fill={colors.onSurface} fontFamily="DMSans_600SemiBold, sans-serif">{g.size}{g.steps === 0 ? ' •' : ''}</SvgText>
+              </G>
+            ))}
+          </G>
+        )}
+        {/* darts and pleats */}
+        {layers.pattern && (piece.lines ?? []).map((l, i) => {
+          const a = tx(l.a), b = tx(l.b);
+          return <Line key={`ln${i}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={l.kind === 'dart' ? colors.maroon : '#5B3FD6'} strokeWidth={1.4} strokeDasharray={l.kind === 'pleat' ? '8 3 2 3' : undefined} />;
+        })}
         {/* small designs (motifs) clipped to the piece */}
         {layers.pattern && motifsHere.length > 0 && (
           <G clipPath="url(#piece)">

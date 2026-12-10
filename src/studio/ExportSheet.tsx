@@ -39,6 +39,8 @@ export default function ExportSheet({ open, onClose, design, onTechPack }: { ope
   const flat: Item[] = [
     { id: 'svg', icon: 'polyline', title: 'SVG pattern', sub: 'True scale in cm, cut + sew lines, grain lines, labels', run: async () => saveFile(`${base}-pattern.svg`, toSVG(sheet(), design.name), 'image/svg+xml') },
     { id: 'dxf', icon: 'architecture', title: 'DXF pattern (R12, mm)', sub: 'For CAD, plotters, laser cutters and pattern software', run: async () => saveFile(`${base}-pattern.dxf`, toDXF(sheet()), 'application/dxf') },
+    { id: 'gsvg', icon: 'stacked_line_chart', title: 'Graded nest SVG (XS–XXL)', sub: 'Every size nested on each piece, aligned at the centre top', run: async () => saveFile(`${base}-graded.svg`, toSVG(patternSheet(design, Number(seam), 150, true), `${design.name} graded`), 'image/svg+xml') },
+    { id: 'gdxf', icon: 'stacked_line_chart', title: 'Graded nest DXF (XS–XXL)', sub: 'One layer per size (SIZE_XS … SIZE_XXL) for CAD and plotters', run: async () => saveFile(`${base}-graded.dxf`, toDXF(patternSheet(design, Number(seam), 150, true)), 'application/dxf') },
     { id: 'pdf', icon: 'picture_as_pdf', title: 'PDF pattern (1:1)', sub: 'One plotter sheet with a 10 cm test square', run: async () => saveFile(`${base}-pattern.pdf`, toPDF(sheet(), design.name), 'application/pdf') },
   ];
 
