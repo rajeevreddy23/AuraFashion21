@@ -1,7 +1,8 @@
 /**
  * Dressmate intro — a short, film-like brand video made from real photographs (≈9 s, tap skips).
- * Four shots of real outfits with slow camera moves (push-in / pull-out and a gentle drift), soft
- * cross-dissolves, a warm grade and vignette, one quiet line of text per shot, then the name on black.
+ * Four themed shots — the fabric (embroidery close-ups), the atelier (outfits on dress forms), the try-on (on a
+ * model) and the occasion — with slow camera moves (push-in / pull-out, gentle drift), soft cross-dissolves, a
+ * warm grade and vignette, one quiet line of text per shot, then the name on black.
  * No cartoons, particles or flashes. Pure scene description: scene(t, theme, photos, view) returns the SVG
  * element tree for time t on a 360 x 640 stage that fitView grows to fill any screen. On wide screens the
  * frame is split into side-by-side panels so portrait photos are never cropped badly.
@@ -11,6 +12,8 @@ export const W = 360;
 export const H = 640;
 export type IntroTheme = 'classic' | 'genz';
 export type PhotoSrc = string | number;
+/** one list of photographs per shot */
+export type ShotPhotos = PhotoSrc[][];
 /** the visible area in stage units: always contains the 360 x 640 box, grows to fill wider or taller screens */
 export interface View { x: number; y: number; w: number; h: number }
 export const fitView = (sw: number, sh: number): View => {
@@ -32,23 +35,23 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 interface Look { bg: string; gold: string; light: string; text: string; serif: string; sans: string; grade: string; upper: boolean }
 const LOOKS: Record<IntroTheme, Look> = {
-  classic: { bg: '#0B0506', gold: '#D4B06A', light: '#F3E2BC', text: '#FFFFFF', serif: 'CormorantGaramond_600SemiBold', sans: 'DMSans_500Medium', grade: '#3A1A08', upper: true },
+  classic: { bg: '#0A0A0A', gold: '#CDB27A', light: '#F1E4C4', text: '#FFFFFF', serif: 'CormorantGaramond_600SemiBold', sans: 'DMSans_500Medium', grade: '#3A1A08', upper: true },
   genz: { bg: '#0D0716', gold: '#FFB8DA', light: '#FFE6F2', text: '#FFFFFF', serif: 'PlusJakartaSans_700Bold', sans: 'DMSans_500Medium', grade: '#2A0F3A', upper: false },
 };
 
 /** one line per shot — quiet, like a brand film */
 const LINES: Record<IntroTheme, { eyebrow: string; line: string }[]> = {
   classic: [
-    { eyebrow: 'Bridal · Festive · Everyday', line: 'Find the one' },
+    { eyebrow: 'Silk · Zari · Hand embroidery', line: 'Every thread, your choice' },
+    { eyebrow: 'Verified ateliers', line: 'Crafted to your measure' },
     { eyebrow: 'Virtual try-on', line: 'See it on you first' },
-    { eyebrow: 'Your measurements', line: 'Tailored to fit' },
-    { eyebrow: 'Verified boutiques', line: 'Made for your day' },
+    { eyebrow: 'Bridal · Festive · Everyday', line: 'Made for your day' },
   ],
   genz: [
-    { eyebrow: 'party · festive · everyday', line: 'find your fit' },
+    { eyebrow: 'fabric · colour · detail', line: 'every thread, your call' },
+    { eyebrow: 'real boutiques', line: 'made to your measure' },
     { eyebrow: 'virtual try-on', line: 'see it on you first' },
-    { eyebrow: 'your measurements', line: 'made to fit you' },
-    { eyebrow: 'real boutiques', line: 'ready for your day' },
+    { eyebrow: 'party · festive · everyday', line: 'ready for your day' },
   ],
 };
 
@@ -64,7 +67,7 @@ const MOVES = [
   { z0: 1.02, z1: 1.12, dy0: 0.02, dy1: -0.02, fy: 0.35 },
 ];
 
-function shot(t: number, i: number, L: Look, theme: IntroTheme, photos: PhotoSrc[], v: View): El[] {
+function shot(t: number, i: number, L: Look, theme: IntroTheme, photos: ShotPhotos, v: View): El[] {
   const t0 = SHOTS[i];
   const lt = t - t0;
   if (lt < 0 || lt > SHOT_LEN) return [];
@@ -78,7 +81,8 @@ function shot(t: number, i: number, L: Look, theme: IntroTheme, photos: PhotoSrc
   const pw = v.w / panels;
   const out: El[] = [];
   for (let p = 0; p < panels; p++) {
-    const src = photos.length ? photos[(i * panels + p) % photos.length] : undefined;
+    const set = photos[i] ?? [];
+    const src = set.length ? set[p % set.length] : undefined;
     if (src === undefined) continue;
     const x = v.x + p * pw;
     // neighbouring panels drift the other way, like separate cameras
@@ -87,7 +91,7 @@ function shot(t: number, i: number, L: Look, theme: IntroTheme, photos: PhotoSrc
     const cx = x + pw / 2, cy = v.y + v.h * m.fy;
     out.push({ tag: 'g', props: { clipPath: `url(#panel${p})` }, children: [
       { tag: 'g', props: { transform: `translate(${r1(cx)} ${r1(cy + dy)}) scale(${r3(z)}) translate(${r1(-cx)} ${r1(-cy)})` }, children: [
-        { tag: 'image', props: { href: src as string, x: r1(x), y: r1(v.y), width: r1(pw), height: r1(v.h), preserveAspectRatio: 'xMidYMin slice' } },
+        { tag: 'image', props: { href: src as string, x: r1(x), y: r1(v.y), width: r1(pw), height: r1(v.h), preserveAspectRatio: i < 2 ? 'xMidYMid slice' : 'xMidYMin slice' } },
       ] },
     ] });
     if (p > 0) out.push({ tag: 'rect', props: { x: r1(x - 0.5), y: r1(v.y), width: 1, height: r1(v.h), fill: L.bg, opacity: 0.8 } });
@@ -133,7 +137,7 @@ function title(t: number, L: Look, theme: IntroTheme, v: View): El[] {
   return out;
 }
 
-export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc[] = [], v: View = { x: 0, y: 0, w: W, h: H }): El[] {
+export function scene(t: number, theme: IntroTheme = 'classic', photos: ShotPhotos = [], v: View = { x: 0, y: 0, w: W, h: H }): El[] {
   const L = LOOKS[theme];
   const panels = Math.max(1, Math.min(4, Math.round(v.w / v.h / 0.62)));
   const pw = v.w / panels;

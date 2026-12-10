@@ -135,19 +135,10 @@ export default function SketchStudio() {
     router.push({ pathname: '/studio/generate', params: { id: useEditor.getState().doc!.id } });
   };
 
-  const topBar = (
-    <View style={[st.top, { paddingTop: insets.top + 6 }]}>
-      <Pressable onPress={() => (ed.dirty ? save().then(() => router.back()) : router.back())} style={st.iconBtn} accessibilityLabel="Back">
-        <Icon name="arrow_back_ios_new" size={18} />
-      </Pressable>
-      {wide ? null : (
-        <Pressable onPress={() => router.navigate('/(tabs)' as never)} style={st.iconBtn} accessibilityLabel="Home">
-          <Icon name="home" size={20} />
-        </Pressable>
-      )}
-      <TextInput value={doc.name} onChangeText={(t) => ed.edit((d) => { d.name = t.slice(0, 80); })} style={st.name} maxLength={80} />
-      <Pressable onPress={ed.undo} disabled={!ed.past.length} style={st.iconBtn} accessibilityLabel="Undo"><Icon name="undo" size={20} color={ed.past.length ? colors.onSurface : colors.outlineVariant} /></Pressable>
-      <Pressable onPress={ed.redo} disabled={!ed.future.length} style={st.iconBtn} accessibilityLabel="Redo"><Icon name="redo" size={20} color={ed.future.length ? colors.onSurface : colors.outlineVariant} /></Pressable>
+  // on phones the workspace switches get their own row so nothing is cut off
+  const compactTop = width < 640;
+  const segBlock = (
+    <>
       <View style={st.viewSeg}>
         {(['front', 'back'] as const).map((k) => (
           <Pressable key={k} onPress={() => ed.setView(k)} style={[st.viewSegItem, ed.view === k && st.viewSegOn]}>
@@ -162,6 +153,23 @@ export default function SketchStudio() {
           </Pressable>
         ))}
       </View>
+    </>
+  );
+  const topBar = (
+    <View>
+    <View style={[st.top, { paddingTop: insets.top + 6 }]}>
+      <Pressable onPress={() => (ed.dirty ? save().then(() => router.back()) : router.back())} style={st.iconBtn} accessibilityLabel="Back">
+        <Icon name="arrow_back_ios_new" size={18} />
+      </Pressable>
+      {wide ? null : (
+        <Pressable onPress={() => router.navigate('/(tabs)' as never)} style={st.iconBtn} accessibilityLabel="Home">
+          <Icon name="home" size={20} />
+        </Pressable>
+      )}
+      <TextInput value={doc.name} onChangeText={(t) => ed.edit((d) => { d.name = t.slice(0, 80); })} style={st.name} maxLength={80} />
+      <Pressable onPress={ed.undo} disabled={!ed.past.length} style={st.iconBtn} accessibilityLabel="Undo"><Icon name="undo" size={20} color={ed.past.length ? colors.onSurface : colors.outlineVariant} /></Pressable>
+      <Pressable onPress={ed.redo} disabled={!ed.future.length} style={st.iconBtn} accessibilityLabel="Redo"><Icon name="redo" size={20} color={ed.future.length ? colors.onSurface : colors.outlineVariant} /></Pressable>
+      {compactTop ? null : segBlock}
       <Pressable onPress={doExport} style={st.iconBtn} accessibilityLabel="Export"><Icon name="file_download" size={20} /></Pressable>
       {narrow ? (
         <Pressable onPress={save} style={[st.saveRound, busy && { opacity: 0.6 }]} disabled={busy} accessibilityLabel={ed.dirty ? 'Save' : 'Saved'}>
@@ -172,6 +180,8 @@ export default function SketchStudio() {
           <T v="labelLg" color={colors.white}>{ed.dirty ? 'Save' : 'Saved'}</T>
         </Pressable>
       )}
+    </View>
+    {compactTop ? <View style={st.topRow2}>{segBlock}</View> : null}
     </View>
   );
 
@@ -557,6 +567,7 @@ export default function SketchStudio() {
 }
 
 const st = StyleSheet.create({
+  topRow2: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 10, paddingBottom: 6, backgroundColor: colors.surfaceLowest, borderBottomWidth: 1, borderBottomColor: colors.ghost },
   root: { flex: 1, backgroundColor: colors.surface },
   top: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingBottom: 8, backgroundColor: colors.surfaceLowest, borderBottomWidth: 1, borderBottomColor: colors.ghost },
   iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full },

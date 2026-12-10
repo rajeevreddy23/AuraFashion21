@@ -14,13 +14,14 @@ import {
   TextInputProps,
   TextProps,
   TextStyle,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, usePathname } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
-import { BW, colors, EDGE, fonts, GENZ, MAX_W, radius, shadow, space, sticker, tabular, type } from '@/theme';
+import { BW, colors, EDGE, fonts, GENZ, radius, shadow, space, sticker, tabular, type } from '@/theme';
 import { Icon } from './Icon';
 import { areaFor, homeFor, SiteFooter, useWide } from './Nav';
 
@@ -168,6 +169,20 @@ export function SectionHeader({ title, action, onAction, sub }: { title: string;
 }
 
 /* ------------------------------------------------------------------ Screen & headers */
+/** the content width a page gets on a screen this wide */
+export function contentWidth(w: number) {
+  if (w < 680) return w;
+  if (w < 1024) return Math.min(w - 48, 860);
+  return Math.min(w - 96, 1180);
+}
+
+/** how many cards fit in a row: at least `min` px each, between 2 and `max` columns */
+export function useColumns(min = 170, max = 6) {
+  const { width } = useWindowDimensions();
+  const inner = Math.min(contentWidth(width), width) - 32;
+  return Math.max(2, Math.min(max, Math.floor(inner / min)));
+}
+
 export function Screen({
   children,
   header,
@@ -177,7 +192,7 @@ export function Screen({
   pad = true,
   contentStyle,
   siteFooter = true,
-  maxW = MAX_W,
+  maxW: maxWProp,
 }: {
   maxW?: number;
   siteFooter?: boolean;
@@ -191,6 +206,10 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   const wide = useWide();
+  const { width: screenW } = useWindowDimensions();
+  // content width follows the screen: full width on phones, a comfortable reading width on tablets and
+  // a wide canvas on laptops and desktops (pages with grids add columns as it grows)
+  const maxW = maxWProp ?? contentWidth(screenW);
   const area = areaFor(usePathname());
   const showFoot = wide && siteFooter && area !== 'none';
   const inner = [{ width: '100%' as const, maxWidth: maxW, alignSelf: 'center' as const }, pad && { paddingHorizontal: space.margin }];
@@ -213,7 +232,7 @@ export function Screen({
       )}
       {footer ? (
         <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-          <View style={{ width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>{footer}</View>
+          <View style={{ width: '100%', maxWidth: Math.min(maxW, 760), alignSelf: 'center' }}>{footer}</View>
         </View>
       ) : null}
     </View>
@@ -459,7 +478,7 @@ export function Notice({ icon = 'verified_user', title, text, tone = 'green', st
 
 export const s = StyleSheet.create({
   btn: { minHeight: 50, borderRadius: radius.full, borderWidth: BW, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  btnLift: GENZ ? sticker(3) : Platform.select({ web: { boxShadow: '0 8px 20px rgba(85,19,32,0.22)' } as object, default: { shadowColor: '#551320', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 } }) as ViewStyle,
+  btnLift: GENZ ? sticker(3) : Platform.select({ web: { boxShadow: '0 8px 20px rgba(0,0,0,0.18)' } as object, default: { shadowColor: '#000000', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 } }) as ViewStyle,
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   iconRing: { backgroundColor: colors.surfaceLowest, borderWidth: BW, borderColor: GENZ ? EDGE : colors.hairline },
   badge: { position: 'absolute', top: -3, right: -3, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: colors.maroon, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
@@ -470,7 +489,7 @@ export const s = StyleSheet.create({
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full, alignSelf: 'flex-start' },
   sectionH: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 26, marginBottom: 12 },
   sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 11, borderRadius: radius.full, backgroundColor: colors.primarySoft },
-  footer: { backgroundColor: '#FFFFFF', paddingTop: 10, paddingHorizontal: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22, ...(Platform.OS === 'web' ? ({ boxShadow: '0 -6px 20px rgba(70,30,20,0.10)' } as object) : { elevation: 12, shadowColor: '#46200F', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } }) },
+  footer: { backgroundColor: '#FFFFFF', paddingTop: 10, paddingHorizontal: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22, ...(Platform.OS === 'web' ? ({ boxShadow: '0 -6px 20px rgba(0,0,0,0.08)' } as object) : { elevation: 12, shadowColor: '#000000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } }) },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: colors.surface, borderBottomWidth: BW, borderBottomColor: GENZ ? EDGE : colors.hairline },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, borderRadius: radius.lg, borderWidth: GENZ ? 2 : 1, borderColor: colors.inputBorder, backgroundColor: colors.surfaceLowest, paddingHorizontal: 16 },
   check: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: colors.outline, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

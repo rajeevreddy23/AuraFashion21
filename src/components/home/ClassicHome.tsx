@@ -31,7 +31,7 @@ const PAPER = colors.surface;
 const LINE = colors.hairline;
 const GOLD = colors.gold;
 const MUTED = colors.onSurfaceVariant;
-const AUB = colors.primary; // maroon
+const AUB = colors.primary; // black
 
 const shop = (cat?: string) => () => router.push(cat ? { pathname: '/(tabs)/shop', params: { cat } } : '/(tabs)/shop');
 const CATS: { label: string; t: TemplateId; cat: string }[] = [
@@ -158,7 +158,7 @@ export default function ClassicHome() {
           <View style={[st.hero, wide && st.heroWide]}>
             <View style={[st.heroImgWrap, wide ? { flex: 1, aspectRatio: undefined, minHeight: 560 } : { aspectRatio: 0.78 }]}>
               <TopPhoto src="purple-silk-front" ratio={2.6} />
-              <LinearGradient colors={['rgba(30,8,12,0)', 'rgba(30,8,12,0.25)', 'rgba(30,8,12,0.7)', 'rgba(30,8,12,0.9)']} locations={[0, 0.32, 0.52, 1]} style={StyleSheet.absoluteFill} />
+              <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.25)', 'rgba(0,0,0,0.7)', 'rgba(0,0,0,0.9)']} locations={[0, 0.32, 0.52, 1]} style={StyleSheet.absoluteFill} />
               {wide ? null : (
                 <View style={st.heroText}>
                   <Text style={st.heroKick}>{first ? `WELCOME, ${first.toUpperCase()}` : 'THE FESTIVE EDIT'}</Text>
@@ -279,7 +279,7 @@ export default function ClassicHome() {
         {/* bespoke */}
         <FadeInUp style={st.sec}>
           <PressScale onPress={() => router.push('/(tabs)/design')}>
-            <LinearGradient colors={['#2B0A11', '#551320', '#7A1F2B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.bespoke, wide && { flexDirection: 'row', alignItems: 'center', padding: 40 }]}>
+            <LinearGradient colors={['#0B0B0B', '#1A1A1A', '#2B2824']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.bespoke, wide && { flexDirection: 'row', alignItems: 'center', padding: 40 }]}>
               <View style={{ flex: wide ? 1 : undefined }}>
                 <Text style={[st.kick, { color: colors.goldLight }]}>BESPOKE</Text>
                 <Text style={[st.h2, { color: '#fff', fontSize: fit(width, 0.08, 26, 40), lineHeight: fit(width, 0.088, 30, 44) }]}>Design your own.{'\n'}A master tailor makes it.</Text>

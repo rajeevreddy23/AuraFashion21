@@ -1,5 +1,6 @@
-// Design tokens — Classic "Ivory & Gold": a bridal-boutique look.
-// Warm ivory paper, deep maroon ink and actions, antique-gold accents. Gen-Z keeps its own palette below.
+// Design tokens — Classic "Couture": white and black luxury.
+// Clean white pages, black type and black primary buttons, thin antique-gold details and big real photography.
+// Gen-Z keeps its own sticker palette below.
 // The signature detail is a running "tailor's stitch" line (see components/Zari.tsx).
 import { Platform, TextStyle, ViewStyle } from 'react-native';
 import { readMode } from './mode';
@@ -8,52 +9,52 @@ export const MODE = readMode();
 export const GENZ = MODE === 'genz';
 
 const classic = {
-  // ivory paper surfaces
-  surface: '#FBF6EC', // page background
-  surfaceDim: '#EADFC9',
-  surfaceLowest: '#FFFDF8', // cards
-  surfaceLow: '#F8F1E3',
-  surfaceContainer: '#F3EAD7',
-  surfaceHigh: '#ECE0C8',
-  surfaceHighest: '#E4D5B9',
-  onSurface: '#2A0F15', // maroon-black ink
-  onSurfaceVariant: '#6B4F4C',
-  outline: '#9B8574',
-  outlineVariant: '#DCCDB2',
-  ghost: 'rgba(90,25,30,0.07)',
-  inputBorder: '#E3D4B7',
-  tag: '#F6EDDA',
+  // white surfaces
+  surface: '#FFFFFF', // page background
+  surfaceDim: '#E6E4DF',
+  surfaceLowest: '#FFFFFF', // cards
+  surfaceLow: '#F7F6F3',
+  surfaceContainer: '#F1F0EC',
+  surfaceHigh: '#E9E7E2',
+  surfaceHighest: '#DFDCD5',
+  onSurface: '#111111', // near-black type
+  onSurfaceVariant: '#5E5E5E',
+  outline: '#8C8C8C',
+  outlineVariant: '#D8D7D3',
+  ghost: 'rgba(0,0,0,0.07)',
+  inputBorder: '#DAD9D5',
+  tag: '#F3F2EE',
 
-  // maroon — brand + primary actions
-  night: '#2B0A11', // darkest hero background
-  primary: '#7A1F2B',
-  primaryDark: '#551320',
+  // black — brand + primary actions
+  night: '#0B0B0B', // darkest hero background
+  primary: '#111111',
+  primaryDark: '#000000',
   onPrimary: '#FFFFFF',
-  primaryFixed: '#F1D6D1',
-  primarySoft: '#F8ECE5',
-  onPrimaryContainer: '#E9C77B', // gold on dark (toast icon etc.)
+  primaryFixed: '#E7E5E0',
+  primarySoft: '#F4F3EF',
+  onPrimaryContainer: '#D9C08A', // gold on black (toast icon etc.)
 
-  // antique gold — premium accents, ratings, "try" moments
-  gold: '#B38427',
-  goldLight: '#E9C77B',
-  secondary: '#8A5A12', // links: deep gold (AA on ivory)
-  secondaryContainer: '#F4E4BE',
-  goldSoft: '#FAF1DC',
+  // antique gold — thin details, ratings, premium moments
+  gold: '#B08D4A',
+  goldLight: '#D9C08A',
+  secondary: '#7D5E22', // links: deep gold (AA on white)
+  secondaryContainer: '#F1E8D4',
+  goldSoft: '#F8F3E8',
 
-  // garnet — fashion highlights, badges
-  maroon: '#A6303D',
-  tertiaryContainer: '#8C2232',
-  maroonSoft: '#F9E5E1',
-  blush: '#F9E5E1',
+  // deep red — sale badges, highlights
+  maroon: '#8C1D2C',
+  tertiaryContainer: '#6E1622',
+  maroonSoft: '#F8E9E9',
+  blush: '#F6EEEC',
 
   error: '#C62E3D',
   errorContainer: '#FCE3E5',
   success: '#2D8A5A',
   emerald: '#1F6B4A',
   warning: '#D98A1C',
-  charcoal: '#2A0F15',
-  ivory: '#FFFDF8',
-  hairline: '#EEE3CD',
+  charcoal: '#111111',
+  ivory: '#FFFFFF',
+  hairline: '#ECEAE5',
   white: '#ffffff',
   black: '#000000',
 };
@@ -72,24 +73,24 @@ export const colors = GENZ ? genz : classic;
 /** Pastel blocks (Home, tiles, stickers). Classic maps them to soft couture tones. */
 export const pal = GENZ
   ? { lilac: '#E6D6FF', butter: '#FFF0A3', mint: '#C6F1DC', peach: '#FFD5C2', bubble: '#FFC9DF', sky: '#CFE6FF', hot: '#FF4F9A', sun: '#FFD84D', grape: '#6C3BD1' }
-  : { lilac: '#F6E9E3', butter: '#FAF1DC', mint: '#EDF0E1', peach: '#FBEADC', bubble: '#F9E5E1', sky: '#F0ECE2', hot: '#A6303D', sun: '#E9C77B', grape: '#7A1F2B' };
+  : { lilac: '#F2F1EE', butter: '#F8F3E8', mint: '#EEF1EC', peach: '#F6EFE8', bubble: '#F5EDEC', sky: '#EEF0F2', hot: '#8C1D2C', sun: '#D9C08A', grape: '#111111' };
 /** Outline colour / width for cards, buttons and chips. */
-export const EDGE = GENZ ? '#24131F' : '#E3D4B7';
+export const EDGE = GENZ ? '#24131F' : '#DAD9D5';
 export const BW = GENZ ? 2 : 1;
 /** Sticker (hard offset) shadow in Gen-Z, soft lift in Classic. */
 export const sticker = (x = 4, c = '#24131F'): ViewStyle =>
   GENZ
     ? (Platform.select({ web: { boxShadow: `${x}px ${x}px 0 ${c}` } as ViewStyle, default: { shadowColor: c, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: x, height: x }, elevation: 4 } }) as ViewStyle)
-    : (Platform.select({ web: { boxShadow: `0 ${x + 2}px ${x * 4}px rgba(70,30,20,0.10)` } as ViewStyle, default: { shadowColor: '#46200F', shadowOpacity: 0.1, shadowRadius: x * 2, shadowOffset: { width: 0, height: x }, elevation: 3 } }) as ViewStyle);
+    : (Platform.select({ web: { boxShadow: `0 ${x + 2}px ${x * 4}px rgba(0,0,0,0.08)` } as ViewStyle, default: { shadowColor: '#000000', shadowOpacity: 0.1, shadowRadius: x * 2, shadowOffset: { width: 0, height: x }, elevation: 3 } }) as ViewStyle);
 
-/** Hero gradients (night → maroon → garnet) used by headers, banners and login. */
+/** Hero gradients (black → charcoal) used by headers, banners and login. */
 type Grad = readonly [string, string] | readonly [string, string, string];
 const gradClassic: Record<'hero' | 'silk' | 'champagne' | 'rose' | 'dusk', Grad> = {
-  hero: ['#2B0A11', '#6B1A26', '#8E2A34'] as const,
-  silk: ['#7A1F2B', '#A6303D'] as const,
-  champagne: ['#F6E7C4', '#E2BE6E'] as const,
-  rose: ['#8C2232', '#A6303D'] as const,
-  dusk: ['#3A0F18', '#5E1A24'] as const,
+  hero: ['#0B0B0B', '#1A1A1A', '#2B2824'] as const,
+  silk: ['#111111', '#2B2B2B'] as const,
+  champagne: ['#F3EAD6', '#D9C08A'] as const,
+  rose: ['#6E1622', '#8C1D2C'] as const,
+  dusk: ['#141414', '#2A2A2A'] as const,
 };
 const gradGenz: typeof gradClassic = {
   hero: ['#24131F', '#6C3BD1', '#FF4F9A'],
@@ -136,8 +137,8 @@ export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, gutter: 12, margin:
 
 /** Soft warm lift. */
 export const shadow: ViewStyle = GENZ ? sticker(3) : Platform.select({
-  web: { boxShadow: '0 6px 18px rgba(70,30,20,0.08), 0 1px 3px rgba(70,30,20,0.06)' } as ViewStyle,
-  default: { shadowColor: '#46200F', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  web: { boxShadow: '0 6px 18px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.05)' } as ViewStyle,
+  default: { shadowColor: '#000000', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
 }) as ViewStyle;
 
 export const tabular: TextStyle = { fontVariant: ['tabular-nums'] };

@@ -207,7 +207,7 @@ export function petticoatShape(d: BodyDims, type: string, flare: number, skirtLe
   const top = d.waistY - 0.1 * d.k;
   const bottom = Math.max(0.08, d.waistY - skirtLen * 0.92);
   const r0 = d.hipR + 0.022;
-  const r1 = type === 'saree' ? d.hipR + 0.05 : d.hipR + 0.05 + flare * 0.3;
+  const r1 = type === 'saree' ? d.hipR + 0.05 : d.hipR + 0.04 + flare * 0.26;
   return { top, bottom, r0, r1 };
 }
 

@@ -26,7 +26,7 @@ const MOTIONS: { k: Motion; l: string }[] = [
   { k: 'twirl', l: 'Twirl' },
 ];
 
-export default function Window3D({ spec, sex, skin, body, name, avatarStyle = 'mannequin' }: { spec: GarmentSpec; sex: 'f' | 'm'; skin: string; body: Partial<Body>; name: string; avatarStyle?: 'mannequin' | 'human' }) {
+export default function Window3D({ spec, sex, skin, body, name, avatarStyle = 'human' }: { spec: GarmentSpec; sex: 'f' | 'm'; skin: string; body: Partial<Body>; name: string; avatarStyle?: 'mannequin' | 'human' }) {
   const [view, setView] = useState<View3D>('front');
   const [motion, setMotion] = useState<Motion>('drape');
   const [playing, setPlaying] = useState(true);

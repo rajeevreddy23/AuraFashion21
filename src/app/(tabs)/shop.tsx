@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { colors, GENZ } from '@/theme';
 import { inMode, SHOP_CATS } from '@/data/mock';
-import { Button, Chip, Row, Screen, T } from '@/components/ui';
+import { Button, Chip, Row, Screen, T, useColumns } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { ProductCard, SearchBar, TopBar } from '@/components/shop';
 import { useApp } from '@/store/useApp';
@@ -29,8 +29,10 @@ export default function Shop() {
     return l;
   }, [products, cat, q, sort]);
 
+  // 2 columns on phones, up to 5 on a desktop
+  const cols = useColumns(210, 5);
   const rows: (typeof list)[] = [];
-  for (let i = 0; i < list.length; i += 2) rows.push(list.slice(i, i + 2));
+  for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
 
   return (
     <Screen header={<TopBar title="Shop" />}>
@@ -67,7 +69,7 @@ export default function Shop() {
           {rows.map((r, i) => (
             <Row key={i} gap={12} style={{ alignItems: 'stretch' }}>
               {r.map((p) => <ProductCard key={p.id} p={p} />)}
-              {r.length === 1 ? <View style={{ flex: 1 }} /> : null}
+              {Array.from({ length: cols - r.length }, (_, k) => <View key={`pad${k}`} style={{ flex: 1 }} />)}
             </Row>
           ))}
         </View>

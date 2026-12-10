@@ -14,38 +14,23 @@ import { SLOT_IMAGES } from './images.slots';
  * Product images loaded from your API (a https:// url) are used automatically.
  */
 /**
- * INTRO PHOTOS — the real photographs in the launch film, in order: shot 1 uses the first photo, shot 2 the
- * second, and so on (on wide screens each shot shows several photos side by side, taken in order).
- * Keep tall, full-length shots with the face near the top. The film itself is src/components/introFilm.ts.
+ * INTRO PHOTOS — the launch film is four themed shots, each a list of real photographs:
+ *   1 fabric (embroidery close-ups) · 2 atelier (outfits on dress forms) · 3 try-on (on a model) · 4 the occasion.
+ * A phone shows the first photo of each shot; wider screens show 2–4 side by side. Keep the same order to keep
+ * the story. The film itself is src/components/introFilm.ts.
  */
-export const INTRO_IMAGES: Record<'classic' | 'genz', number[]> = {
+export const INTRO_IMAGES: Record<'classic' | 'genz', number[][]> = {
   classic: [
-    require('../../assets/images/collection/emerald-zardozi-front.jpg'),
-    require('../../assets/images/collection/purple-silk-34.jpg'),
-    require('../../assets/images/collection/rosegold-crystal-front.jpg'),
-    require('../../assets/images/collection/black-sequin-side.jpg'),
-    require('../../assets/images/collection/emerald-zardozi-pallu.jpg'),
-    require('../../assets/images/collection/purple-silk-front.jpg'),
-    require('../../assets/images/collection/rosegold-crystal-34.jpg'),
-    require('../../assets/images/collection/black-sequin-front.jpg'),
-    require('../../assets/images/collection/emerald-zardozi-34.jpg'),
-    require('../../assets/images/collection/purple-silk-pallu.jpg'),
-    require('../../assets/images/collection/rosegold-crystal-pallu.jpg'),
-    require('../../assets/images/collection/black-sequin-34.jpg'),
+    [require('../../assets/images/blossom/detail-border.jpg'), require('../../assets/images/blossom/sw-001.jpg'), require('../../assets/images/blossom/sw-003.jpg'), require('../../assets/images/blossom/sw-002.jpg')],
+    [require('../../assets/images/blossom/aur-001.jpg'), require('../../assets/images/blossom/aur-010.jpg'), require('../../assets/images/blossom/aur-003.jpg'), require('../../assets/images/blossom/aur-007.jpg')],
+    [require('../../assets/images/collection/emerald-zardozi-front.jpg'), require('../../assets/images/collection/purple-silk-34.jpg'), require('../../assets/images/collection/rosegold-crystal-front.jpg'), require('../../assets/images/collection/black-sequin-side.jpg')],
+    [require('../../assets/images/collection/purple-silk-front.jpg'), require('../../assets/images/collection/emerald-zardozi-pallu.jpg'), require('../../assets/images/collection/black-sequin-front.jpg'), require('../../assets/images/collection/rosegold-crystal-34.jpg')],
   ],
   genz: [
-    require('../../assets/images/collection/ruffle-lilac-34.jpg'),
-    require('../../assets/images/collection/ruffle-blue-front.jpg'),
-    require('../../assets/images/collection/ruffle-champagne-front.jpg'),
-    require('../../assets/images/collection/ruffle-ivory-front.jpg'),
-    require('../../assets/images/collection/ruffle-lilac-front.jpg'),
-    require('../../assets/images/collection/ruffle-blue-34.jpg'),
-    require('../../assets/images/collection/ruffle-champagne-34.jpg'),
-    require('../../assets/images/collection/ruffle-ivory-34.jpg'),
-    require('../../assets/images/collection/ruffle-lilac-pallu.jpg'),
-    require('../../assets/images/collection/ruffle-blue-pallu.jpg'),
-    require('../../assets/images/collection/ruffle-champagne-pallu.jpg'),
-    require('../../assets/images/collection/ruffle-ivory-pallu.jpg'),
+    [require('../../assets/images/blossom/sw-002.jpg'), require('../../assets/images/blossom/sw-005.jpg'), require('../../assets/images/blossom/sw-004.jpg'), require('../../assets/images/blossom/detail-pallu.jpg')],
+    [require('../../assets/images/blossom/aur-002.jpg'), require('../../assets/images/blossom/aur-005.jpg'), require('../../assets/images/blossom/aur-008.jpg'), require('../../assets/images/blossom/aur-009.jpg')],
+    [require('../../assets/images/collection/ruffle-lilac-34.jpg'), require('../../assets/images/collection/ruffle-blue-front.jpg'), require('../../assets/images/collection/ruffle-champagne-front.jpg'), require('../../assets/images/collection/ruffle-ivory-front.jpg')],
+    [require('../../assets/images/collection/ruffle-champagne-34.jpg'), require('../../assets/images/collection/ruffle-lilac-front.jpg'), require('../../assets/images/collection/ruffle-blue-34.jpg'), require('../../assets/images/collection/ruffle-ivory-34.jpg')],
   ],
 };
 

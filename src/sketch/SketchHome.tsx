@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, Image } from 'react-native';
 import { router } from 'expo-router';
 import { colors, GENZ, radius } from '@/theme';
-import { Chip, Row, SectionHeader, T, Tag, toast } from '@/components/ui';
+import { Chip, Row, SectionHeader, T, Tag, toast, useColumns } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { templateSpec, TEMPLATES } from './garment';
 import { SketchArt } from './SketchArt';
@@ -25,8 +25,11 @@ const ago = (t: number) => {
 export function DesignLibrary({ open = 'edit' }: { open?: 'edit' | 'draw' }) {
   const [group, setGroup] = useState<DesignGroup | 'All'>('All');
   const [all, setAll] = useState(false);
+  // as many columns as the screen allows (3 on phones, up to 7 on a desktop)
+  const cols = useColumns(112, 7);
+  const cardW = `${100 / cols}%` as `${number}%`;
   const list = useMemo(() => designsFor(GENZ).filter((d) => group === 'All' || d.group === group), [group]);
-  const shown = all ? list : list.slice(0, 14);
+  const shown = all ? list : list.slice(0, Math.max(14, cols * 3));
   return (
     <>
       <SectionHeader title="Design library" sub={`${list.length} ready-made designs — tap one, then change any part`} action={all ? 'Show less' : 'See all'} onAction={() => setAll(!all)} />
@@ -35,7 +38,7 @@ export function DesignLibrary({ open = 'edit' }: { open?: 'edit' | 'draw' }) {
       </ScrollView>
       <View style={st.libGrid}>
         {shown.map((d) => (
-          <Pressable key={d.id} style={st.libCard} onPress={() => router.push({ pathname: '/studio/sketch', params: { preset: d.id, draw: open === 'draw' ? '1' : undefined, t: Date.now() } })} testID={`design-${d.id}`}>
+          <Pressable key={d.id} style={[st.libCard, { width: cardW }]} onPress={() => router.push({ pathname: '/studio/sketch', params: { preset: d.id, draw: open === 'draw' ? '1' : undefined, t: Date.now() } })} testID={`design-${d.id}`}>
             <View style={st.libArt}>
               <Image source={styleSource(d.template, idx(d.id))} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
               <View style={st.libSwatch}>
@@ -107,8 +110,8 @@ export function SketchHome() {
 }
 
 const st = StyleSheet.create({
-  libGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  libCard: { width: '31%', flexGrow: 1, minWidth: 96, maxWidth: 190 },
+  libGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
+  libCard: { paddingHorizontal: 5, paddingBottom: 12 },
   libSwatch: { position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 12, padding: 3 },
   libDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: '#fff' },
   libArt: { aspectRatio: 3 / 4, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surfaceLowest, borderWidth: 1, borderColor: colors.hairline },

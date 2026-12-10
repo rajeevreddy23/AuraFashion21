@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { colors, MAX_W, radius, shadow } from '@/theme';
+import { colors, radius, shadow } from '@/theme';
+import { contentWidth } from '@/components/ui';
 import { BackHeader, Button, Check, Chip, LabeledSlider, Notice, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { HERITAGE, HERITAGE_CATEGORIES, HeritageCategory, HeritageItem } from '@/data/heritage';
 import { useApp } from '@/store/useApp';
@@ -32,7 +33,7 @@ export default function HeritageLibrary() {
   const [spacing, setSpacing] = useState(0); // user's wish; never less than the picture's width
 
   const items = useMemo(() => (cat === 'all' ? HERITAGE : HERITAGE.filter((h) => h.category === cat)), [cat]);
-  const cell = (Math.min(width, MAX_W) - 32 - GAP * (COLS - 1)) / COLS;
+  const cell = (contentWidth(width) - 32 - GAP * (COLS - 1)) / COLS;
   const zones = ZONES.filter((z) => !(d.type === 'blouse' && z.zone.startsWith('skirt')));
 
   const choose = (c: Candidate, defaults: { size: number; zone: Zone }) => {

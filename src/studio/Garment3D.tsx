@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Design, Fabric, StrainPoint, strainColor } from './model';
 import { partTexture } from './motifs';
+import { fabricNormal, weaveOf } from './weave';
 import { buildSheet, buildSkirt, Cloth, Collider, fabricPhysics, FabricPhysics, Vec3 } from './physics/cloth';
 import { Accessory, ACCESSORY_KINDS, buildRope, chainPhysics, METALS, samplePath } from './accessories';
 import { clearLive, registerLive } from './export/live';
@@ -52,22 +53,29 @@ export interface Garment3DProps {
  * Physically based cloth: three.js "sheen" is the microfibre highlight real fabric shows at grazing angles
  * (velvet glow, silk lustre). Smooth fabrics get a tight bright sheen, matte cotton a broad soft one.
  */
+/**
+ * Physically based fabric: cloth is not metal or plastic. Base roughness stays high, the soft highlight comes
+ * from sheen (fibres catching grazing light — strong on velvet and silk), and zari shows a little metallic glint.
+ * The woven surface detail (normal map) is added per garment with fabricNormal().
+ */
 function clothProps(f: Fabric, heat: boolean) {
   if (heat) return { roughness: 0.85, metalness: 0, sheen: 0, sheenRoughness: 1, sheenColor: '#ffffff', clearcoat: 0 } as const;
+  const w = weaveOf(f);
   const smooth = 1 - Math.min(1, Math.max(0, f.roughness));
+  const base = new THREE.Color(f.color);
   return {
-    roughness: Math.min(1, f.roughness + 0.08),
-    metalness: f.metallic * 0.45,
-    sheen: 0.35 + smooth * 0.55,
-    sheenRoughness: 0.85 - smooth * 0.5,
-    sheenColor: new THREE.Color(f.color).lerp(new THREE.Color('#ffffff'), 0.55),
-    clearcoat: smooth > 0.6 ? 0.12 : 0, // satin / silk surface gloss
-    clearcoatRoughness: 0.6,
+    roughness: w === 'satin' ? 0.42 + f.roughness * 0.3 : w === 'leather' ? 0.5 : 0.62 + f.roughness * 0.35,
+    metalness: Math.min(0.25, f.metallic * 0.22),
+    sheen: w === 'velvet' ? 1 : w === 'satin' ? 0.75 : 0.45 + smooth * 0.3,
+    sheenRoughness: w === 'velvet' ? 0.45 : w === 'satin' ? 0.35 : 0.7,
+    sheenColor: w === 'velvet' ? base.clone().lerp(new THREE.Color('#ffffff'), 0.25) : base.clone().lerp(new THREE.Color('#ffffff'), 0.6),
+    clearcoat: 0,
+    specularIntensity: w === 'satin' ? 0.6 : w === 'leather' ? 0.5 : 0.25,
   };
 }
 
 /** Soft studio light from every side, so metallic zari and silk reflect something real (no image files needed). */
-function StudioEnvironment({ intensity = 0.55 }: { intensity?: number }) {
+function StudioEnvironment({ intensity = 0.9 }: { intensity?: number }) {
   const { gl, scene } = useThree();
   useEffect(() => {
     let tex: THREE.Texture | null = null;
@@ -93,7 +101,7 @@ const cm = (v: number) => v / 100;
 
 /* ---------------------------------------------------------------- avatar */
 const DEFAULT_SKIN_3D = '#E5B58E';
-const MANNEQUIN = '#E9EAEE';
+const MANNEQUIN = '#D8D5D0'; // matte fashion mannequin
 /** A-pose arm angle (rad) shared by the avatar and sleeves */
 const ARM_ANGLE = 0.52;
 
@@ -150,7 +158,7 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
   const [shinGeo, thighGeo] = useMemo(() => splitProfile(legProfile(k, hipR, male), 0.45 * k).map((pr) => lathe(pr, 28)), [k, hipR, male]);
   const skinMat = (
     mannequin
-      ? <meshStandardMaterial color={skin} roughness={0.7} metalness={0} wireframe={wire} />
+      ? <meshPhysicalMaterial color={skin} roughness={0.62} metalness={0} sheen={0.3} sheenRoughness={0.6} sheenColor="#ffffff" wireframe={wire} />
       : <meshPhysicalMaterial color={skin} roughness={0.58} sheen={0.55} sheenRoughness={0.55} sheenColor="#ffd8c2" clearcoat={0.08} wireframe={wire} />
   );
   const hair = male ? '#1d1511' : '#25160f';
@@ -352,6 +360,8 @@ function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire
   const f = d.fabrics.blouse;
   const tex = useMemo(() => (heat ? null : partTexture(d, 'blouse')), [d, heat]);
   const sleeveTex = useMemo(() => (heat ? null : partTexture(d, 'sleeve')), [d, heat]);
+  const weave = useMemo(() => (heat ? null : fabricNormal(f, cm(d.body.bust) * 1.1, cm(d.pattern.blouseLength) * 1.2)), [f, d.body.bust, d.pattern.blouseLength, heat]);
+  const sleeveWeave = useMemo(() => (heat ? null : fabricNormal(f, cm(d.body.bicep) * 1.3, Math.max(0.1, cm(d.pattern.sleeveLength)))), [f, d.body.bicep, d.pattern.sleeveLength, heat]);
   let color = f.color;
   if (heat) {
     const max = Math.max(...heat.filter((h) => h.id !== 'skirt').map((h) => h.kpa));
@@ -363,14 +373,14 @@ function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire
   return (
     <group>
       <mesh geometry={geo} castShadow>
-        <meshPhysicalMaterial map={tex ?? undefined} color={tex ? '#ffffff' : color} {...clothProps(f, !!heat)} side={THREE.DoubleSide} wireframe={wire} />
+        <meshPhysicalMaterial map={tex ?? undefined} color={tex ? '#ffffff' : color} {...clothProps(f, !!heat)} {...(weave ?? {})} side={THREE.DoubleSide} wireframe={wire} />
       </mesh>
       {sleeveLen > 0.01 &&
         [-1, 1].map((sgn) => (
           <group key={sgn} position={[sgn * sh * 0.95, waistY + 0.36 * k, 0]} rotation={[0, 0, sgn * ARM_ANGLE]}>
             <mesh position={[0, -sleeveLen / 2 + 0.02, 0]} castShadow>
               <cylinderGeometry args={[cm(b.bicep) / (2 * Math.PI) * 1.18, cm(b.bicep) / (2 * Math.PI) * 1.12, sleeveLen, 24, 1, true]} />
-              <meshPhysicalMaterial map={sleeveTex ?? undefined} color={armpitHeat ? strainColor(armpitHeat.kpa) : sleeveTex ? '#ffffff' : color} {...clothProps(f, !!heat)} side={THREE.DoubleSide} wireframe={wire} />
+              <meshPhysicalMaterial map={sleeveTex ?? undefined} color={armpitHeat ? strainColor(armpitHeat.kpa) : sleeveTex ? '#ffffff' : color} {...clothProps(f, !!heat)} {...(sleeveWeave ?? {})} side={THREE.DoubleSide} wireframe={wire} />
             </mesh>
           </group>
         ))}
@@ -530,7 +540,8 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
   const waistR = dims.waistR + 0.02;
   const hipR = dims.hipR + 0.035;
   const length = Math.min(cm(p.skirtLength) + cm(b.heel) * 0.4, waistY - 0.01);
-  const hemR = hipR + 0.08 + p.flare * 0.42;
+  // kali skirts carry a lot of fabric at the hem; the extra width is what falls into folds over the petticoat
+  const hemR = hipR + 0.1 + p.flare * 0.62;
   const pet = settings.petticoat && !d.hidden.includes('lining') ? petticoatShape(dims, d.type, p.flare, length) : null;
   const colliders = (ps: Pose) => {
     const c = bodyColliders(dims, ps, false);
@@ -593,7 +604,7 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
         if (heat) { col[dst] = tmp.r; col[dst + 1] = tmp.g; col[dst + 2] = tmp.b; }
         else {
           const crest = (Math.hypot(P[src] - ox, P[src + 2] - oz) - mean) / Math.max(0.01, mean * 0.12);
-          const ao = Math.min(1, Math.max(0.72, 0.92 + crest * 0.08)) * (1 - 0.12 * Math.max(0, 1 - v / 0.12));
+          const ao = Math.min(1, Math.max(0.55, 0.9 + crest * 0.14)) * (1 - 0.14 * Math.max(0, 1 - v / 0.12));
           col[dst] = col[dst + 1] = col[dst + 2] = ao;
         }
       }
@@ -625,10 +636,11 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
   });
 
   const tex = useMemo(() => (heat ? null : partTexture(d, 'skirt')), [d, heat]);
+  const weave = useMemo(() => (heat ? null : fabricNormal(f, 2 * Math.PI * hemR, length)), [f, hemR, length, heat]);
   void k;
   return (
     <mesh geometry={sim.g} castShadow receiveShadow frustumCulled={false} userData={{ part: 'garment', name: d.type === 'saree' ? 'Saree' : 'Skirt', color: f.color }}>
-      <meshPhysicalMaterial vertexColors map={tex ?? undefined} {...clothProps(f, !!heat)} side={THREE.DoubleSide} wireframe={wire} />
+      <meshPhysicalMaterial vertexColors map={tex ?? undefined} {...clothProps(f, !!heat)} {...(weave ?? {})} side={THREE.DoubleSide} wireframe={wire} />
     </mesh>
   );
 }
@@ -695,9 +707,10 @@ function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey
   });
 
   const tex = useMemo(() => partTexture(d, 'dupatta'), [d]);
+  const weave = useMemo(() => fabricNormal(f, wid, len), [f, wid, len]);
   return (
     <mesh geometry={sim.g} castShadow frustumCulled={false} userData={{ part: 'garment', name: d.type === 'saree' ? 'Pallu' : 'Dupatta', color: f.color }}>
-      <meshPhysicalMaterial map={tex} color="#ffffff" {...clothProps(f, false)} transparent opacity={Math.max(0.35, f.opacity / 100)} depthWrite={false} side={THREE.DoubleSide} wireframe={wire} />
+      <meshPhysicalMaterial map={tex} color="#ffffff" {...clothProps(f, false)} {...weave} transparent opacity={Math.max(0.35, f.opacity / 100)} depthWrite={false} side={THREE.DoubleSide} wireframe={wire} />
     </mesh>
   );
 }
@@ -877,7 +890,10 @@ function Accessories({ d, restartKey }: { d: Design; restartKey: number }) {
 /* ---------------------------------------------------------------- rig & stage */
 function Stage(props: Garment3DProps) {
   const { design: d, motion, playing, view, yaw = 0, heatmap, wireframe = false, showAvatar = true, showGarment = true, onStats, restartKey = 0 } = props;
-  const settings = useMemo<SimSettings>(() => ({ ...DEFAULT_SIM, ...(props.wind !== undefined ? { wind: props.wind } : null), ...props.sim }), [props.sim, props.wind]);
+  const { camera, size, gl, scene } = useThree();
+  // larger screens get a finer cloth mesh by default (more, smaller wrinkles) unless the panel says otherwise
+  const big = size.width >= 700;
+  const settings = useMemo<SimSettings>(() => ({ ...DEFAULT_SIM, ...(big ? { resolution: 'high' as const } : null), ...(props.wind !== undefined ? { wind: props.wind } : null), ...props.sim }), [props.sim, props.wind, big]);
   const group = useRef<THREE.Group>(null);
   const timeRef = useRef(0);
   const clipRef = useRef(-1);
@@ -892,7 +908,6 @@ function Stage(props: Garment3DProps) {
   useEffect(() => { pose.current = newPose(); timeRef.current = 0; }, [restartKey]);
   const shared = useMemo<SimShared>(() => ({ pose, dims, settings, playing, skirtProfile, simStats, dupattaCloth }), [dims, settings, playing]);
   const baseYaw = { front: 0, back: Math.PI, side: Math.PI / 2, '360': 0 }[view];
-  const { camera, size, gl, scene } = useThree();
   useEffect(() => {
     const g = group.current;
     registerLive({ group: g, gl, scene, camera });
@@ -962,16 +977,17 @@ export default function Garment3D(props: Garment3DProps) {
     >
       <color attach="background" args={[props.background ?? '#EDEBE6']} />
       <StudioEnvironment />
-      <hemisphereLight args={['#fffaf0', '#cfc6b8', 0.45]} />
-      {/* key light: warm, high front-right, soft shadows */}
+      <hemisphereLight args={['#ffffff', '#d9d4cc', 0.5]} />
+      {/* key light: neutral, high front-right, wide soft shadows (studio softbox) */}
       <directionalLight
-        position={[2.2, 4.2, 3]} intensity={1.7} color="#fff4e6" castShadow
-        shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-bias={-0.0004} shadow-normalBias={0.02} shadow-radius={4}
+        position={[2.2, 4.2, 3]} intensity={1.25} color="#fffaf2" castShadow
+        shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-0.0003} shadow-normalBias={0.02} shadow-radius={6}
         shadow-camera-left={-1.4} shadow-camera-right={1.4} shadow-camera-top={2.2} shadow-camera-bottom={-0.2} shadow-camera-near={0.5} shadow-camera-far={12}
       />
       {/* fill (cool, left) and rim (warm, behind) lights separate the figure from the background */}
-      <directionalLight position={[-3, 2, 1.5]} intensity={0.45} color="#e6eeff" />
-      <directionalLight position={[0, 3, -4]} intensity={0.8} color="#ffe2c6" />
+      <directionalLight position={[-3, 2, 1.5]} intensity={0.55} color="#eef2ff" />
+      <directionalLight position={[0, 1.2, 4]} intensity={0.35} color="#ffffff" />
+      <directionalLight position={[0, 3, -4]} intensity={0.7} color="#fff0e0" />
       <gridHelper args={[6, 30, '#cdc7bc', '#e0dbd3']} position={[0, 0, 0]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
         <circleGeometry args={[1.4, 64]} />
