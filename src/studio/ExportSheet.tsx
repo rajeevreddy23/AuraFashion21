@@ -10,6 +10,7 @@ import { Row, Segmented, T, toast } from '@/components/ui';
 import type { Design } from './model';
 import { patternSheet, toDXF, toPDF, toSVG } from './export/pattern';
 import { toGLB, toOBJ } from './export/mesh';
+import { toFBX } from './export/fbx';
 import { liveMeshes, liveSnapshot } from './export/live';
 import { safeName, saveFile } from './saveFile';
 import { utf8, zipFiles } from './export/bytes';
@@ -22,18 +23,18 @@ export default function ExportSheet({ open, onClose, design, onTechPack }: { ope
   const base = safeName(design.name);
 
   const three: Item[] = [
-    { id: 'glb', icon: 'view_in_ar', title: 'GLB (glTF 2.0)', sub: 'Simulated garment with fabric colours, for Blender, web 3D, AR viewers', run: async () => saveFile(`${base}.glb`, toGLB(liveMeshes(false), design.name), 'model/gltf-binary') },
+    { id: 'glb', icon: 'view_in_ar', title: 'GLB (glTF 2.0)', sub: 'Simulated garment with its fabric textures, for Blender, web 3D, AR viewers', run: async () => saveFile(`${base}.glb`, toGLB(liveMeshes(false), design.name), 'model/gltf-binary') },
     { id: 'glb-av', icon: 'accessibility_new', title: 'GLB with avatar', sub: 'Garment plus the body it was fitted to', run: async () => saveFile(`${base}-with-avatar.glb`, toGLB(liveMeshes(true), design.name), 'model/gltf-binary') },
     {
-      id: 'obj', icon: 'deployed_code', title: 'OBJ + MTL', sub: 'Universal mesh: a .zip with the geometry (.obj) and materials (.mtl)',
+      id: 'obj', icon: 'deployed_code', title: 'OBJ + MTL', sub: 'Universal mesh: a .zip with the geometry, materials and texture images',
       run: async () => {
-        const { obj, mtl } = toOBJ(liveMeshes(false), `${base}.mtl`);
-        await saveFile(`${base}-obj.zip`, zipFiles([{ name: `${base}.obj`, data: utf8(obj) }, { name: `${base}.mtl`, data: utf8(mtl) }]), 'application/zip');
+        const { obj, mtl, textures } = toOBJ(liveMeshes(false), `${base}.mtl`);
+        await saveFile(`${base}-obj.zip`, zipFiles([{ name: `${base}.obj`, data: utf8(obj) }, { name: `${base}.mtl`, data: utf8(mtl) }, ...textures.map((t) => ({ name: t.name, data: t.png }))]), 'application/zip');
       },
     },
     { id: 'png', icon: 'image', title: 'PNG render', sub: 'The 3D view as it is now', run: async () => saveFile(`${base}.png`, { base64: await liveSnapshot('png') }, 'image/png') },
     { id: 'jpg', icon: 'photo', title: 'JPG render', sub: 'Smaller image for sharing', run: async () => saveFile(`${base}.jpg`, { base64: await liveSnapshot('jpeg') }, 'image/jpeg') },
-    { id: 'fbx', icon: 'block', title: 'FBX', sub: '', unavailable: 'Not available yet. Export GLB and convert it in Blender (File → Export → FBX).' },
+    { id: 'fbx', icon: 'deployed_code_update', title: 'FBX (binary 7.4)', sub: 'For Maya, 3ds Max, Unity, Unreal; fabric colours (use GLB or OBJ for the printed textures)', run: async () => saveFile(`${base}.fbx`, toFBX(liveMeshes(false), 'Dressmate Studio'), 'application/octet-stream') },
   ];
   const sheet = () => patternSheet(design, Number(seam));
   const flat: Item[] = [

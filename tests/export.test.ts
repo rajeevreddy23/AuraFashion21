@@ -118,3 +118,26 @@ test('darts, pleats and grading reach the pattern and the files', async () => {
   assert.ok(dxf.includes('\nDART\n') && dxf.includes('\nPLEAT\n'));
   if (out) { writeFileSync(`${out}/graded.dxf`, dxf); writeFileSync(`${out}/graded.svg`, toSVG(patternSheet(g, 1.5, 150, true), 'graded')); writeFileSync(`${out}/graded.pdf`, toPDF(patternSheet(g, 1.5, 150, true), 'graded')); }
 });
+
+test('FBX binary and textured GLB/OBJ are written', async () => {
+  const { toFBX } = await import('../src/studio/export/fbx');
+  const { encodePNG } = await import('../src/studio/export/png');
+  const m = skirtMesh();
+  const uvs = new Float32Array((m.positions.length / 3) * 2).map((_, i) => (i % 2 ? 0.5 : (i / 2) % 1));
+  const rgba = new Uint8Array(16 * 8 * 4).map((_, i) => (i % 4 === 3 ? 255 : (i * 37) % 256));
+  const png = encodePNG(rgba, 16, 8);
+  assert.deepEqual(Array.from(png.slice(1, 4)), [0x50, 0x4e, 0x47]);
+  const textured = { ...m, uvs, texture: { png, name: 'Skirt.png' } };
+  const fbx = toFBX([textured, { ...m, name: 'Copy' }]);
+  assert.equal(Buffer.from(fbx.slice(0, 20)).toString('latin1'), 'Kaydara FBX Binary  ');
+  assert.equal(new DataView(fbx.buffer).getUint32(23, true), 7400);
+  const glb = toGLB([textured]);
+  const jl = new DataView(glb.buffer).getUint32(12, true);
+  const json = JSON.parse(Buffer.from(glb.subarray(20, 20 + jl)).toString('utf8'));
+  assert.equal(json.images.length, 1);
+  assert.equal(json.materials[0].pbrMetallicRoughness.baseColorTexture.index, 0);
+  const { mtl, textures } = toOBJ([textured]);
+  assert.match(mtl, /map_Kd Skirt\.png/);
+  assert.equal(textures.length, 1);
+  if (out) { writeFileSync(`${out}/garment.fbx`, fbx); writeFileSync(`${out}/textured.glb`, glb); writeFileSync(`${out}/Skirt.png`, png); }
+});

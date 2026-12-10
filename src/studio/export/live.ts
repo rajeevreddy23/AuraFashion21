@@ -5,6 +5,16 @@
 import { Platform } from 'react-native';
 import * as THREE from 'three';
 import type { MeshData } from './mesh';
+import { encodePNG } from './png';
+
+const pngCache = new WeakMap<object, Uint8Array>();
+function texturePNG(tex: THREE.Texture | null | undefined): Uint8Array | null {
+  const img = tex?.image as { data?: ArrayLike<number>; width?: number; height?: number } | undefined;
+  if (!tex || !img?.data || !img.width || !img.height) return null;
+  let png = pngCache.get(tex);
+  if (!png) { png = encodePNG(img.data, img.width, img.height); pngCache.set(tex, png); }
+  return png;
+}
 
 interface Live { group: THREE.Group | null; gl: THREE.WebGLRenderer | null; scene: THREE.Scene | null; camera: THREE.Camera | null }
 const live: Live = { group: null, gl: null, scene: null, camera: null };
@@ -67,8 +77,11 @@ export function liveMeshes(includeAvatar: boolean): MeshData[] {
     }
     const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
     const c = new THREE.Color(mesh.userData.color ?? tag.color ?? mat.color ?? '#cccccc');
+    const meshName = mesh.userData.name ?? `${tag.name ?? tag.part}_${++n}`;
+    const png = uvs ? texturePNG(mat.map) : null;
     out.push({
-      name: mesh.userData.name ?? `${tag.name ?? tag.part}_${++n}`,
+      name: meshName,
+      texture: png ? { png, name: `${String(meshName).replace(/[^A-Za-z0-9_-]+/g, '_')}.png` } : undefined,
       positions, normals, uvs, indices,
       color: [c.r, c.g, c.b, mat.transparent ? mat.opacity : 1],
       roughness: mat.roughness ?? 0.8,
