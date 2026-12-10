@@ -175,7 +175,7 @@ export function SiteFooter({ area }: { area: Exclude<NavArea, 'none'> }) {
   );
 }
 
-const shadowTop = Platform.OS === 'web' ? ({ boxShadow: '0 4px 18px rgba(43,18,48,0.06)' } as object) : {};
+const shadowTop = Platform.OS === 'web' ? ({ boxShadow: '0 4px 18px rgba(70,30,20,0.06)' } as object) : {};
 const st = StyleSheet.create({
   top: { backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: colors.hairline, zIndex: 10, ...shadowTop },
   topIn: { width: '100%', maxWidth: 1240, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, height: 68, gap: 16 },

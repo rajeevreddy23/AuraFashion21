@@ -459,7 +459,7 @@ export function Notice({ icon = 'verified_user', title, text, tone = 'green', st
 
 export const s = StyleSheet.create({
   btn: { minHeight: 50, borderRadius: radius.full, borderWidth: BW, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  btnLift: GENZ ? sticker(3) : Platform.select({ web: { boxShadow: '0 8px 20px rgba(46,16,51,0.22)' } as object, default: { shadowColor: '#2E1033', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 } }) as ViewStyle,
+  btnLift: GENZ ? sticker(3) : Platform.select({ web: { boxShadow: '0 8px 20px rgba(85,19,32,0.22)' } as object, default: { shadowColor: '#551320', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 } }) as ViewStyle,
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   iconRing: { backgroundColor: colors.surfaceLowest, borderWidth: BW, borderColor: GENZ ? EDGE : colors.hairline },
   badge: { position: 'absolute', top: -3, right: -3, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: colors.maroon, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
@@ -470,7 +470,7 @@ export const s = StyleSheet.create({
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full, alignSelf: 'flex-start' },
   sectionH: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 26, marginBottom: 12 },
   sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 11, borderRadius: radius.full, backgroundColor: colors.primarySoft },
-  footer: { backgroundColor: '#FFFFFF', paddingTop: 10, paddingHorizontal: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22, ...(Platform.OS === 'web' ? ({ boxShadow: '0 -6px 20px rgba(43,18,48,0.10)' } as object) : { elevation: 12, shadowColor: '#2B1230', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } }) },
+  footer: { backgroundColor: '#FFFFFF', paddingTop: 10, paddingHorizontal: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22, ...(Platform.OS === 'web' ? ({ boxShadow: '0 -6px 20px rgba(70,30,20,0.10)' } as object) : { elevation: 12, shadowColor: '#46200F', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } }) },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: colors.surface, borderBottomWidth: BW, borderBottomColor: GENZ ? EDGE : colors.hairline },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, borderRadius: radius.lg, borderWidth: GENZ ? 2 : 1, borderColor: colors.inputBorder, backgroundColor: colors.surfaceLowest, paddingHorizontal: 16 },
   check: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: colors.outline, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

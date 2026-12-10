@@ -1,5 +1,5 @@
 /**
- * Dressmate launch intro (≈9 s: sketch → try on → tailor → logo). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
+ * Dressmate launch intro (≈11 s: celebrate → runway → tailor → design → logo). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -71,4 +71,4 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
   );
 }
 
-const st = StyleSheet.create({ root: { flex: 1, backgroundColor: GENZ ? '#14082A' : '#050505' } });
+const st = StyleSheet.create({ root: { flex: 1, backgroundColor: GENZ ? '#12072A' : '#12040A' } });

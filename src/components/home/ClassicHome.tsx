@@ -26,12 +26,12 @@ import { PRESETS, THEMES } from '@/data/groupThemes';
 
 const DEMO_FAMILY = PRESETS[1].members.map((m, i) => ({ ...m, id: 'f' + i }));
 
-const INK = '#24131F';
-const PAPER = '#FBF7F2';
-const LINE = '#E8DED3';
-const GOLD = '#B6843F';
-const MUTED = '#6E5E68';
-const AUB = colors.primary; // aubergine
+const INK = colors.onSurface;
+const PAPER = colors.surface;
+const LINE = colors.hairline;
+const GOLD = colors.gold;
+const MUTED = colors.onSurfaceVariant;
+const AUB = colors.primary; // maroon
 
 const shop = (cat?: string) => () => router.push(cat ? { pathname: '/(tabs)/shop', params: { cat } } : '/(tabs)/shop');
 const CATS: { label: string; t: TemplateId; cat: string }[] = [
@@ -158,7 +158,7 @@ export default function ClassicHome() {
           <View style={[st.hero, wide && st.heroWide]}>
             <View style={[st.heroImgWrap, wide ? { flex: 1, aspectRatio: undefined, minHeight: 560 } : { aspectRatio: 0.78 }]}>
               <TopPhoto src="purple-silk-front" ratio={2.6} />
-              <LinearGradient colors={['rgba(20,8,18,0)', 'rgba(20,8,18,0.25)', 'rgba(20,8,18,0.7)', 'rgba(20,8,18,0.9)']} locations={[0, 0.32, 0.52, 1]} style={StyleSheet.absoluteFill} />
+              <LinearGradient colors={['rgba(30,8,12,0)', 'rgba(30,8,12,0.25)', 'rgba(30,8,12,0.7)', 'rgba(30,8,12,0.9)']} locations={[0, 0.32, 0.52, 1]} style={StyleSheet.absoluteFill} />
               {wide ? null : (
                 <View style={st.heroText}>
                   <Text style={st.heroKick}>{first ? `WELCOME, ${first.toUpperCase()}` : 'THE FESTIVE EDIT'}</Text>
@@ -279,12 +279,12 @@ export default function ClassicHome() {
         {/* bespoke */}
         <FadeInUp style={st.sec}>
           <PressScale onPress={() => router.push('/(tabs)/design')}>
-            <LinearGradient colors={['#24131F', '#3A1840', '#4B1D52']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.bespoke, wide && { flexDirection: 'row', alignItems: 'center', padding: 40 }]}>
+            <LinearGradient colors={['#2B0A11', '#551320', '#7A1F2B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.bespoke, wide && { flexDirection: 'row', alignItems: 'center', padding: 40 }]}>
               <View style={{ flex: wide ? 1 : undefined }}>
-                <Text style={[st.kick, { color: '#EBCB9E' }]}>BESPOKE</Text>
+                <Text style={[st.kick, { color: colors.goldLight }]}>BESPOKE</Text>
                 <Text style={[st.h2, { color: '#fff', fontSize: fit(width, 0.08, 26, 40), lineHeight: fit(width, 0.088, 30, 44) }]}>Design your own.{'\n'}A master tailor makes it.</Text>
                 <Text style={[st.body, { color: 'rgba(255,255,255,0.78)', marginTop: 8 }]}>Choose the neckline, sleeves, fabric and border, see it in 3D, and a verified boutique stitches it to your measurements.</Text>
-                <View style={[st.btnLight, { alignSelf: 'flex-start', marginTop: 20, backgroundColor: '#EBCB9E' }]}><Text style={[st.btnLightT, { color: INK }]}>Open the design studio</Text></View>
+                <View style={[st.btnLight, { alignSelf: 'flex-start', marginTop: 20, backgroundColor: colors.goldLight }]}><Text style={[st.btnLightT, { color: INK }]}>Open the design studio</Text></View>
               </View>
               <Row gap={10} style={{ marginTop: wide ? 0 : 22, justifyContent: 'center' }}>
                 {(['lehenga', 'anarkali', 'saree'] as TemplateId[]).map((t, i) => (
@@ -352,10 +352,10 @@ const st = StyleSheet.create({
   heroWide: { flexDirection: 'row', alignItems: 'stretch', marginTop: 28 },
   heroImgWrap: { width: '100%', borderRadius: 18, overflow: 'hidden', backgroundColor: '#E9DFD4', justifyContent: 'flex-end' },
   heroText: { padding: 20, paddingBottom: 22 },
-  heroKick: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 2.6, color: '#EBCB9E' },
+  heroKick: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 2.6, color: colors.goldLight },
   h1: { fontFamily: fonts.serif, color: '#fff', marginTop: 8 },
   heroLead: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: 'rgba(255,255,255,0.86)', marginTop: 8 },
-  btnLight: { minHeight: 46, paddingHorizontal: 20, borderRadius: 999, backgroundColor: '#FBF7F2', justifyContent: 'center' },
+  btnLight: { minHeight: 46, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.surfaceLowest, justifyContent: 'center' },
   btnLightT: { fontFamily: fonts.bodySemi, fontSize: 14, color: INK },
   btnGhost: { minHeight: 46, paddingHorizontal: 20, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', justifyContent: 'center' },
   btnGhostT: { fontFamily: fonts.bodySemi, fontSize: 14, color: '#fff' },
@@ -388,10 +388,10 @@ const st = StyleSheet.create({
   listS: { fontFamily: fonts.body, fontSize: 12.5, color: MUTED, marginTop: 2 },
 
   bespoke: { borderRadius: 20, padding: 24, overflow: 'hidden' },
-  mini: { width: 84, height: 120, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(235,203,158,0.5)' },
+  mini: { width: 84, height: 120, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(233,199,123,0.55)' },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: LINE, backgroundColor: '#F6F0FA' },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: LINE, backgroundColor: colors.goldSoft },
   foot: { marginTop: 28, marginBottom: 24, backgroundColor: INK, borderRadius: 20, padding: 22 },
   footLink: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   footLinkT: { fontFamily: fonts.bodyMedium, fontSize: 13, color: '#fff' },

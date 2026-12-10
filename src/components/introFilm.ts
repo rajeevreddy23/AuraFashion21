@@ -1,16 +1,17 @@
 /**
- * Dressmate intro — a short premium story of what the app does, then the luxury logo (≈9 s, tap skips).
- * Pure scene description: scene(t, theme, photos) returns the SVG element tree for time t (s) on a
- * 360 x 640 portrait stage. Rendered every frame by CinematicIntro.
+ * Dressmate intro — four short scenes that mix the app's worlds, then the luxury logo (≈10.8 s, tap skips).
+ * Pure scene description: scene(t, theme) returns the SVG element tree for time t (s) on a 360 x 640 portrait
+ * stage (fitView grows it to fill any screen). Rendered every frame by CinematicIntro.
  *
- *  0.2–1.9  01 SKETCH  — a pencil draws a dress; colour and a zari border fill it in
- *  1.9–3.8  02 TRY ON  — the design moves into a phone; a scan line reveals the real try-on photo
- *  3.8–5.4  03 TAILOR  — measurements pop onto the dress, a needle stitches the hem, a verified badge
- *  5.4–9.2  the name   — gold dust, halo, crest, metallic letters with a shine, tagline, fade into the app
+ *  0.0–2.0  01 CELEBRATE — a mandap arch draws itself, lights glow, marigold petals fall, a lehenga twirls
+ *  1.9–3.9  02 RUNWAY    — spotlights on a ramp, a model walks towards you, the outfit changes with camera flashes
+ *  3.8–5.8  03 TAILOR    — fabric bolts, a measuring tape unrolls, a needle stitches the dress on a dress form
+ *  5.7–7.6  04 DESIGN    — silk ribbons in many colours flow across and twist into one golden thread
+ *  7.4–10.8 the name     — gold dust, halo, crest, metallic letters with a shine, tagline, fade into the app
  */
-export const DURATION = 9.2;
-const LOGO_AT = 5.4;   // the logo film starts here
-const LOGO_SPEED = 1.2; // and runs a little faster than on its own
+export const DURATION = 10.8;
+const LOGO_AT = 7.4;   // the logo film starts here
+const LOGO_SPEED = 1.5; // and runs faster than on its own
 export const W = 360;
 export const H = 640;
 export type IntroTheme = 'classic' | 'genz';
@@ -44,7 +45,7 @@ interface Look {
 }
 const LOOKS: Record<IntroTheme, Look> = {
   classic: {
-    bg: '#050404', bg2: '#1A1210', thread: '#D8B878', glow: '#F4E2BE', sub: '#D8B878',
+    bg: '#12040A', bg2: '#3A0C17', thread: '#D9B66C', glow: '#F6E3B4', sub: '#E3C27E',
     metal: ['#B8893E', '#EBCB8B', '#FFF7E0'], dust: ['#F4DFA8', '#D8B878', '#FFF3D1'],
     word: 'DRESSMATE', font: 'CormorantGaramond_600SemiBold', size: 40, spacingFrom: 16, spacing: 6,
     tagFont: 'DMSans_500Medium', tagSize: 10.5, tagSpacing: 2.2,
@@ -57,27 +58,21 @@ const LOOKS: Record<IntroTheme, Look> = {
   },
 };
 const TAG = 'Imagine It. Sketch It. Wear It.';
+const STEP_NAMES = ['CELEBRATE', 'RUNWAY', 'TAILOR', 'DESIGN'];
 const STEPS: Record<IntroTheme, { n: string; title: string; sub: string }[]> = {
   classic: [
-    { n: '01', title: 'Sketch your dream outfit', sub: 'Draw it yourself, or begin from 100+ designs' },
-    { n: '02', title: 'Try it on, virtually', sub: 'See it on your own photo in seconds' },
-    { n: '03', title: 'Stitched to your size', sub: 'A verified boutique tailors it for you' },
+    { n: '01', title: 'For every celebration', sub: 'Weddings, festivals and family themes' },
+    { n: '02', title: 'Walk in every look', sub: 'Try outfits on yourself in seconds' },
+    { n: '03', title: 'Stitched to your size', sub: 'Verified boutiques tailor it for you' },
+    { n: '04', title: 'Your colours, your fabric', sub: 'Design it and see it drape in 3D' },
   ],
   genz: [
-    { n: '01', title: 'sketch your fit', sub: 'draw it, or pick from 100+ designs' },
-    { n: '02', title: 'try it on you', sub: 'your photo, your look, in seconds' },
-    { n: '03', title: 'we stitch it', sub: 'a real boutique makes it your size' },
+    { n: '01', title: 'fits for every party', sub: 'weddings, sangeet, festivals, squads' },
+    { n: '02', title: 'serve every look', sub: 'try it on you in seconds' },
+    { n: '03', title: 'stitched your size', sub: 'real boutiques make it for you' },
+    { n: '04', title: 'your colours, your vibe', sub: 'design it, watch it move in 3D' },
   ],
 };
-const FABRIC: Record<IntroTheme, [string, string, string]> = {
-  classic: ['#7A1E3A', '#4A0E22', '#D8B878'], // wine silk, deep shade, zari gold
-  genz: ['#C9A6FF', '#FF7AB6', '#FFE27A'],
-};
-/** the dress the story draws: one closed outline, neckline last (x 92..268, y 168..432) */
-const DRESS: [number, number][] = [
-  [180, 186], [168, 170], [150, 176], [138, 196], [146, 206], [154, 214], [158, 252], [136, 300], [116, 350], [100, 400], [92, 432],
-  [268, 432], [260, 400], [244, 350], [224, 300], [202, 252], [206, 214], [214, 206], [222, 196], [210, 176], [192, 170], [180, 186],
-];
 const CY = 330; // baseline of the word
 const CX = 180;
 
@@ -225,28 +220,6 @@ function partial(p: [number, number][], k: number): { pts: [number, number][]; e
   }
   return { pts: outp, end: outp[outp.length - 1] };
 }
-/** a point at fraction f along the hem (from left to right) */
-const hemAt = (f: number): [number, number] => [lerp(94, 266, f), 430];
-
-/** the dress at scale s around (cx, cy): outline drawn up to k, fill alpha, zari alpha */
-function dressEl(L: Look, z: boolean, theme: IntroTheme, k: number, fillA: number, s = 1, cx = 180, cy = 300, a = 1): El {
-  const [c1, , zari] = FABRIC[theme];
-  const kids: El[] = [];
-  if (fillA > 0) {
-    kids.push({ tag: 'polygon', props: { points: pts(DRESS), fill: 'url(#fabric)', opacity: r2(fillA) } });
-    kids.push({ tag: 'polyline', props: { points: pts([[154, 252], [206, 252]]), stroke: zari, strokeWidth: 2.5, opacity: r2(fillA) } }); // waistband
-    kids.push({ tag: 'polyline', props: { points: pts([[96, 422], [264, 422]]), stroke: zari, strokeWidth: 5, strokeDasharray: '2 3', opacity: r2(fillA) } }); // zari border
-    kids.push({ tag: 'polyline', props: { points: pts([[180, 252], [180, 430]]), stroke: '#000000', strokeOpacity: 0.12, strokeWidth: 1 } }); // centre fold
-  }
-  if (k > 0) {
-    const pr = partial(DRESS, k);
-    kids.push({ tag: 'polyline', props: { points: pts(pr.pts), fill: 'none', stroke: fillA > 0.5 ? zari : L.thread, strokeWidth: z ? 2.4 : 1.4, strokeLinejoin: 'round', strokeLinecap: 'round' } });
-    if (k < 1) kids.push(star(pr.end[0], pr.end[1], z ? 7 : 6, L.glow, 0.95)); // the pencil tip
-  }
-  void c1;
-  return { tag: 'g', props: { opacity: r2(a), transform: `translate(${r1(cx)} ${r1(cy)}) scale(${r2(s * 1000) / 1000}) translate(-180 -300)` }, children: kids };
-}
-
 /** a thin gold frame with ornamental corners, inset from the screen edge; draws itself at the start */
 function frame(t: number, L: Look, z: boolean, v: View, fadeOut: number): El[] {
   const k = ease(seg(t, 0.05, 1.0));
@@ -270,152 +243,271 @@ function frame(t: number, L: Look, z: boolean, v: View, fadeOut: number): El[] {
   return out;
 }
 
-/** fabric swatches that pop in beside the dress while it is coloured */
-function swatches(t: number, theme: IntroTheme, z: boolean): El[] {
-  const L = LOOKS[theme];
-  const [c1, c2, zari] = FABRIC[theme];
-  const list = [
-    { x: 44, y: 236, fill: c1, ring: c2, label: z ? 'silk' : 'SILK' },
-    { x: 316, y: 268, fill: zari, ring: '#FFFFFF', label: z ? 'zari' : 'ZARI' },
-    { x: 44, y: 326, fill: z ? '#FFC9DF' : '#E9C9C4', ring: '#FFFFFF', label: z ? 'organza' : 'ORGANZA' },
-  ];
-  const out: El[] = [];
-  list.forEach((sw, i) => {
-    const k = Math.max(0, easeBack(seg(t, 1.25 + i * 0.12, 1.6 + i * 0.12))) * (1 - seg(t, 1.85, 2.1));
-    if (k <= 0.01) return;
-    out.push({ tag: 'g', props: { transform: `translate(${sw.x} ${sw.y}) scale(${r2(k)})` }, children: [
-      { tag: 'circle', props: { cx: 0, cy: 0, r: 15, fill: 'none', stroke: L.thread, strokeWidth: 0.8, opacity: 0.8 } },
-      { tag: 'circle', props: { cx: 0, cy: 0, r: 11, fill: sw.fill, stroke: sw.ring, strokeWidth: 1, opacity: 0.95 } },
-      { tag: 'circle', props: { cx: -3.5, cy: -3.5, r: 3, fill: '#FFFFFF', opacity: 0.35 } },
-      { tag: 'text', props: { x: 0, y: 30, fill: '#FFFFFF', fontSize: 8, letterSpacing: z ? 0.2 : 1.6, textAnchor: 'middle', fontFamily: 'DMSans_600SemiBold', opacity: 0.85 }, children: [sw.label] },
-    ] });
-  });
-  return out;
-}
-
 /** step caption at the bottom: number, title, sub line */
 function caption(L: Look, z: boolean, theme: IntroTheme, i: number, a: number): El[] {
   if (a <= 0) return [];
   const st = STEPS[theme][i];
   const dy = lerp(10, 0, a);
   return [
-    { tag: 'text', props: { x: CX, y: r1(522 + dy), fill: L.thread, fontSize: z ? 12 : 10.5, letterSpacing: z ? 1 : 3.2, textAnchor: 'middle', fontFamily: z ? 'PlusJakartaSans_800ExtraBold' : 'DMSans_600SemiBold', opacity: r2(a) }, children: [z ? `step ${st.n}` : `${st.n}  ·  ${['SKETCH', 'TRY ON', 'TAILOR'][i]}`] },
-    { tag: 'text', props: { x: CX, y: r1(556 + dy), fill: '#FFFFFF', fontSize: z ? 26 : 28, letterSpacing: z ? -0.6 : 0.2, textAnchor: 'middle', fontFamily: z ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', opacity: r2(a) }, children: [st.title] },
+    { tag: 'text', props: { x: CX, y: r1(522 + dy), fill: L.thread, fontSize: z ? 12 : 10.5, letterSpacing: z ? 1 : 3.2, textAnchor: 'middle', fontFamily: z ? 'PlusJakartaSans_800ExtraBold' : 'DMSans_600SemiBold', opacity: r2(a) }, children: [z ? `${st.n} · ${STEP_NAMES[i].toLowerCase()}` : `${st.n}  ·  ${STEP_NAMES[i]}`] },
+    { tag: 'text', props: { x: CX, y: r1(556 + dy), fill: '#FFFFFF', fontSize: z ? 25 : 27, letterSpacing: z ? -0.6 : 0.2, textAnchor: 'middle', fontFamily: z ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', opacity: r2(a) }, children: [st.title] },
     { tag: 'text', props: { x: CX, y: r1(580 + dy), fill: L.sub, fontSize: 12, textAnchor: 'middle', fontFamily: 'DMSans_500Medium', opacity: r2(a * 0.85) }, children: [st.sub] },
   ];
 }
 
-/** the three-step story (t < LOGO_AT + a short overlap) */
-function story(t: number, theme: IntroTheme, photos: PhotoSrc[]): El[] {
-  const L = LOOKS[theme];
-  const z = theme === 'genz';
+/* ---------------------------------------------------------------- the four scenes */
+const ACTS: [number, number][] = [[0, 2.0], [1.9, 3.9], [3.8, 5.8], [5.7, 7.6]];
+/** local time and visibility of act i (fades 0.25 s in and out) */
+const act = (t: number, i: number) => {
+  const [a, b] = ACTS[i];
+  return { k: seg(t, a, b), lt: t - a, al: seg(t, a, a + 0.25) * (1 - seg(t, b - 0.25, b)) };
+};
+const OUTFITS: Record<IntroTheme, [string, string][]> = {
+  classic: [['#B0182F', '#5E0A19'], ['#0F6B4E', '#063A2A'], ['#1F3A8A', '#0E1D4A'], ['#C2185B', '#6E0C33']],
+  genz: [['#FF4F9A', '#B3125F'], ['#7FF5D2', '#1E9E7A'], ['#B98CFF', '#6C3BD1'], ['#FFE27A', '#E39A00']],
+};
+
+/**
+ * A figure in a lehenga or gown, standing at (cx, foot) with height scale s. spin turns the skirt's kali lines
+ * (the eye reads them as the skirt rotating), flare widens the hem, step swings the arms when walking.
+ */
+function figure(o: { cx: number; foot: number; s: number; spin: number; flare: number; step: number; c: [string, string]; zari: string; skin: string; id: string; a: number }): El {
+  const { s, spin, flare, step, c, zari } = o;
+  const hemW = 62 + flare * 46;
+  const waistY = -150, hemY = 0;
+  const kids: El[] = [];
+  // skirt
+  const bulge = 8 + flare * 10;
+  kids.push({ tag: 'path', props: { d: `M-22 ${waistY} L22 ${waistY} L${r1(hemW)} ${hemY - 4} Q0 ${r1(hemY + bulge)} ${r1(-hemW)} ${hemY - 4} Z`, fill: `url(#${o.id})` } });
+  // kali lines turning with the spin
+  for (let i = 0; i < 14; i++) {
+    const th = (i / 14) * Math.PI * 2 + spin;
+    const fr = Math.cos(th);
+    if (fr <= 0.05) continue;
+    const x0 = Math.sin(th) * 20, x1 = Math.sin(th) * hemW * 0.96;
+    kids.push({ tag: 'polyline', props: { points: `${r1(x0)},${waistY + 2} ${r1(x1)},${r1(hemY - 4 + bulge * fr * 0.9)}`, stroke: zari, strokeWidth: 0.9, strokeOpacity: r2(0.15 + 0.5 * fr), fill: 'none' } });
+  }
+  // zari border at the hem
+  kids.push({ tag: 'path', props: { d: `M${r1(-hemW + 3)} ${hemY - 12} Q0 ${r1(hemY - 8 + bulge)} ${r1(hemW - 3)} ${hemY - 12}`, stroke: zari, strokeWidth: 5, strokeDasharray: '2 2.5', fill: 'none' } });
+  // bodice, arms, neck, head
+  const sw = Math.sin(step) * 14;
+  kids.push({ tag: 'polyline', props: { points: `-24,${waistY - 62} ${r1(-34 + sw * 0.2)},${waistY - 20} ${r1(-38 + sw)},${waistY + 22}`, stroke: o.skin, strokeWidth: 6, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } });
+  kids.push({ tag: 'polyline', props: { points: `24,${waistY - 62} ${r1(34 - sw * 0.2)},${waistY - 20} ${r1(38 - sw)},${waistY + 22}`, stroke: o.skin, strokeWidth: 6, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } });
+  kids.push({ tag: 'path', props: { d: `M-24 ${waistY - 64} Q0 ${waistY - 52} 24 ${waistY - 64} L21 ${waistY} L-21 ${waistY} Z`, fill: c[0] } });
+  kids.push({ tag: 'polyline', props: { points: `-21,${waistY} 21,${waistY}`, stroke: zari, strokeWidth: 2.4 } });
+  kids.push({ tag: 'rect', props: { x: -5, y: waistY - 78, width: 10, height: 14, fill: o.skin } });
+  kids.push({ tag: 'circle', props: { cx: 0, cy: waistY - 92, r: 15, fill: o.skin } });
+  kids.push({ tag: 'path', props: { d: `M-15 ${waistY - 94} Q0 ${waistY - 116} 15 ${waistY - 94} Q12 ${waistY - 104} 0 ${waistY - 106} Q-12 ${waistY - 104} -15 ${waistY - 94} Z`, fill: '#1C0D0A' } });
+  // a sheer dupatta over one shoulder
+  kids.push({ tag: 'path', props: { d: `M18 ${waistY - 64} Q${r1(46 + sw * 0.5)} ${waistY - 10} ${r1(40 + sw * 0.6)} ${waistY + 70} L${r1(30 + sw * 0.6)} ${waistY + 72} Q32 ${waistY - 10} 10 ${waistY - 60} Z`, fill: zari, opacity: 0.35 } });
+  return { tag: 'g', props: { opacity: r2(o.a), transform: `translate(${r1(o.cx)} ${r1(o.foot)}) scale(${r2(s * 1000) / 1000})` }, children: kids };
+}
+
+/** 01 — wedding: mandap arch, glowing lights, marigold petals, a twirling lehenga */
+function sceneWedding(t: number, L: Look, z: boolean, theme: IntroTheme, v: View): El[] {
+  const { lt, al } = act(t, 0);
+  if (al <= 0) return [];
   const out: El[] = [];
-  // step progress dots
-  const dotsA = seg(t, 0.2, 0.6) * (1 - seg(t, 5.2, 5.6));
-  if (dotsA > 0) {
-    const cur = t < 1.9 ? 0 : t < 3.8 ? 1 : 2;
-    for (let i = 0; i < 3; i++) out.push({ tag: 'circle', props: { cx: 168 + i * 12, cy: 604, r: i === cur ? 3 : 2, fill: i === cur ? L.thread : '#FFFFFF', opacity: r2(dotsA * (i === cur ? 1 : 0.35)) } });
+  // the arch draws itself
+  const arch: [number, number][] = [];
+  for (let i = 0; i <= 40; i++) {
+    const f = i / 40;
+    arch.push(f < 0.25 ? [62, lerp(470, 200, f / 0.25)] : f < 0.75 ? (() => { const g = (f - 0.25) / 0.5; const ang = Math.PI * (1 - g); return [180 + Math.cos(ang) * 118, 200 - Math.sin(ang) * 92] as [number, number]; })() : [298, lerp(200, 470, (f - 0.75) / 0.25)]);
   }
-
-  // ---------- 01 SKETCH: the pencil draws, colour fills in; then the design shrinks into the phone
-  const draw = ease(seg(t, 0.25, 1.45));
-  const fill = ease(seg(t, 1.3, 1.8));
-  const toPhone = ease(seg(t, 1.85, 2.3));
-  if (t < 2.4) out.push(dressEl(L, z, theme, draw, fill, lerp(1, 0.42, toPhone), 180, lerp(300, 236, toPhone), 1 - seg(t, 2.15, 2.4)));
-  out.push(...swatches(t, theme, z));
-  out.push(...caption(L, z, theme, 0, seg(t, 0.35, 0.75) * (1 - seg(t, 1.7, 1.95))));
-
-  // ---------- 02 TRY ON: a phone rises; a scan line reveals the real photo; small UI labels
-  const phIn = easeOut(seg(t, 1.9, 2.35));
-  const phOut = ease(seg(t, 3.75, 4.1));
-  if (phIn > 0 && phOut < 1) {
-    const P = { x: 108, y: 112, w: 144, h: 300, r: z ? 26 : 22 };
-    const scan = ease(seg(t, 2.45, 3.35));
-    const sy = P.y + 8 + (P.h - 16) * scan;
-    const kids: El[] = [
-      { tag: 'defs', children: [
-        { tag: 'clipPath', props: { id: 'screen' }, children: [{ tag: 'rect', props: { x: P.x + 6, y: P.y + 8, width: P.w - 12, height: P.h - 16, rx: P.r - 6 } }] },
-        { tag: 'clipPath', props: { id: 'revealed' }, children: [{ tag: 'rect', props: { x: P.x + 6, y: P.y + 8, width: P.w - 12, height: r1(sy - P.y - 8), rx: 0 } }] },
-      ] },
-      { tag: 'rect', props: { x: P.x, y: P.y, width: P.w, height: P.h, rx: P.r, fill: '#0C0A0C', stroke: z ? '#FFFFFF' : L.thread, strokeWidth: z ? 2.5 : 1.2 } },
-      { tag: 'rect', props: { x: P.x + 6, y: P.y + 8, width: P.w - 12, height: P.h - 16, rx: P.r - 6, fill: z ? '#24103E' : '#1A1414' } },
-    ];
-    // before the scan: the design sits on the screen
-    kids.push({ tag: 'g', props: { clipPath: 'url(#screen)' }, children: [dressEl(L, z, theme, 1, 1, 0.42, 180, 262, 0.9)] });
-    // after the scan: the real try-on photo
-    if (photos[0] !== undefined && scan > 0) {
-      kids.push({ tag: 'g', props: { clipPath: 'url(#revealed)' }, children: [
-        { tag: 'rect', props: { x: P.x + 6, y: P.y + 8, width: P.w - 12, height: P.h - 16, fill: '#EDE6DC' } },
-        { tag: 'image', props: { href: photos[0] as string, x: P.x + 6, y: P.y + 8, width: P.w - 12, height: P.h - 16, preserveAspectRatio: 'xMidYMin slice' } },
-      ] });
-    }
-    if (scan > 0 && scan < 1) {
-      kids.push({ tag: 'rect', props: { x: P.x + 6, y: r1(sy - 1), width: P.w - 12, height: 2, fill: L.glow } });
-      kids.push({ tag: 'rect', props: { x: P.x + 6, y: r1(sy - 14), width: P.w - 12, height: 14, fill: L.glow, opacity: 0.18 } });
-    }
-    // labels: "AI try-on" while scanning, "Ready" after
-    const lab = scan < 1 ? (z ? 'ai try-on…' : 'AI TRY-ON') : z ? 'ready ✓' : 'READY ✓';
-    kids.push({ tag: 'rect', props: { x: CX - 38, y: P.y + P.h - 46, width: 76, height: 20, rx: 10, fill: '#000000', opacity: 0.6 } });
-    kids.push({ tag: 'text', props: { x: CX, y: P.y + P.h - 32, fill: scan < 1 ? '#FFFFFF' : L.sub, fontSize: 9, letterSpacing: z ? 0.3 : 1.6, textAnchor: 'middle', fontFamily: 'DMSans_600SemiBold' }, children: [lab] });
-    kids.push({ tag: 'rect', props: { x: CX - 18, y: P.y + P.h - 14, width: 36, height: 3, rx: 1.5, fill: '#FFFFFF', opacity: 0.5 } }); // home bar
-    const sc = lerp(0.9, 1, phIn) * lerp(1, 0.9, phOut);
-    out.push({ tag: 'circle', props: { cx: CX, cy: 262, r: 200, fill: 'url(#pglow)', opacity: r2(phIn * (1 - phOut) * (0.8 + 0.2 * Math.sin(t * 4))) } });
-    out.push({ tag: 'g', props: { opacity: r2(phIn * (1 - phOut)), transform: `translate(${CX} ${r1(262 + lerp(40, 0, phIn))}) scale(${r2(sc * 1000) / 1000}) translate(-180 -262)` }, children: kids });
-  }
-  out.push(...caption(L, z, theme, 1, seg(t, 2.05, 2.45) * (1 - seg(t, 3.6, 3.85))));
-
-  // ---------- 03 TAILOR: the dress returns; measurements pop; a needle stitches the hem; verified badge
-  const tIn = easeOut(seg(t, 3.85, 4.25));
-  const tOut = ease(seg(t, 5.15, 5.6));
-  if (tIn > 0 && tOut < 1) {
-    const a = tIn * (1 - tOut);
-    out.push(dressEl(L, z, theme, 1, 1, lerp(0.86, 0.9, tIn), 180, 282, a));
-    const sc = 0.9, ox = 180 - 180 * sc, oy = 282 - 300 * sc; // where the scaled dress sits
-    const P = (x: number, y: number): [number, number] => [ox + x * sc, oy + y * sc];
-    // measurement tags with leader lines
-    const tags: { at: [number, number]; to: [number, number]; text: string; t0: number }[] = [
-      { at: P(150, 200), to: [40, 192], text: z ? 'bust 34' : 'BUST 34"', t0: 4.15 },
-      { at: P(206, 252), to: [322, 240], text: z ? 'waist 28' : 'WAIST 28"', t0: 4.35 },
-      { at: P(112, 360), to: [36, 352], text: z ? 'length 42' : 'LENGTH 42"', t0: 4.55 },
-    ];
-    for (const g of tags) {
-      const k = easeOut(seg(t, g.t0, g.t0 + 0.3)) * (1 - tOut);
-      if (k <= 0) continue;
-      const ex = lerp(g.at[0], g.to[0], k), ey = lerp(g.at[1], g.to[1], k);
-      out.push({ tag: 'circle', props: { cx: r1(g.at[0]), cy: r1(g.at[1]), r: 2.4, fill: L.thread, opacity: r2(k) } });
-      out.push({ tag: 'polyline', props: { points: pts([g.at, [ex, ey]]), stroke: L.thread, strokeWidth: 0.8, strokeDasharray: '2 2', fill: 'none', opacity: r2(k) } });
-      const right = g.to[0] > 180;
-      out.push({ tag: 'text', props: { x: r1(ex), y: r1(ey - 5), fill: '#FFFFFF', fontSize: 9.5, letterSpacing: z ? 0.2 : 1.4, textAnchor: right ? 'end' : 'start', fontFamily: 'DMSans_600SemiBold', opacity: r2(k) }, children: [g.text] });
-    }
-    // the needle stitches along the hem
-    const st = ease(seg(t, 4.3, 5.0));
-    if (st > 0) {
-      const [hx] = hemAt(st);
-      const y = oy + 437 * sc;
-      out.push({ tag: 'polyline', props: { points: pts([[ox + 94 * sc, y], [ox + hx * sc, y]]), stroke: L.sub, strokeWidth: z ? 2 : 1.3, strokeDasharray: '5 3', fill: 'none', opacity: r2(a) } });
-      if (st < 1) {
-        const nx = ox + hx * sc;
-        out.push({ tag: 'polyline', props: { points: pts([[nx - 3, y + 8], [nx + 5, y - 12]]), stroke: '#FFFFFF', strokeWidth: 1.6, strokeLinecap: 'round', opacity: r2(a) } }); // needle
-        out.push(star(nx + 5, y - 12, 4, L.glow, a));
+  const dk = ease(seg(lt, 0.05, 0.9));
+  const pa = partial(arch, dk);
+  out.push({ tag: 'polyline', props: { points: pts(pa.pts), stroke: L.thread, strokeWidth: z ? 3 : 2, fill: 'none', strokeLinejoin: 'round' } });
+  out.push({ tag: 'polyline', props: { points: pts(partial(arch.map(([x, y]) => [lerp(180, x, 0.92), y + 8] as [number, number]), dk).pts), stroke: L.thread, strokeWidth: 0.8, strokeOpacity: 0.6, fill: 'none' } });
+  if (dk < 1) out.push(star(pa.end[0], pa.end[1], 7, L.glow, 0.95));
+  // garlands of lights hanging from the arch
+  const lights = ease(seg(lt, 0.6, 1.1));
+  if (lights > 0) {
+    for (let g = 0; g < 3; g++) {
+      const x0 = 92 + g * 58, x1 = x0 + 118 * 0.5 + 6;
+      for (let i = 0; i <= 8; i++) {
+        const f = i / 8;
+        const x = lerp(x0, x1, f), y = 150 + g * 6 + Math.sin(Math.PI * f) * 34 + (g === 1 ? -14 : 0);
+        const tw = 0.45 + 0.55 * Math.abs(Math.sin(t * 5 + i * 1.7 + g));
+        out.push({ tag: 'circle', props: { cx: r1(x), cy: r1(y), r: 2.2, fill: i % 2 ? L.glow : '#FFB347', opacity: r2(lights * tw) } });
       }
     }
-    // verified boutique badge
-    const b = Math.max(0, easeBack(seg(t, 4.75, 5.1))) * (1 - tOut);
-    if (b > 0.01) {
-      out.push({ tag: 'g', props: { transform: `translate(${CX} 470) scale(${r2(b)})` }, children: [
-        { tag: 'rect', props: { x: -78, y: -13, width: 156, height: 26, rx: 13, fill: z ? '#FFE27A' : '#1E1714', stroke: z ? '#0B0B0B' : L.thread, strokeWidth: z ? 2 : 0.8 } },
-        { tag: 'text', props: { x: 0, y: 4, fill: z ? '#0B0B0B' : L.sub, fontSize: 10, letterSpacing: z ? 0.2 : 1.6, textAnchor: 'middle', fontFamily: 'DMSans_600SemiBold' }, children: [z ? '✓ verified boutique' : '✓  VERIFIED BOUTIQUE'] },
-      ] });
+    // marigold toran along the top
+    for (let i = 0; i < 11; i++) {
+      const ang = Math.PI * (1 - (i + 0.5) / 11);
+      const x = 180 + Math.cos(ang) * 112, y = 206 - Math.sin(ang) * 86;
+      out.push({ tag: 'circle', props: { cx: r1(x), cy: r1(y + 8), r: 4.2, fill: i % 2 ? '#F7B731' : '#F07C1E', opacity: r2(lights) } });
     }
   }
-  out.push(...caption(L, z, theme, 2, seg(t, 3.95, 4.35) * (1 - seg(t, 5.1, 5.35))));
+  // the bride twirls
+  const fa = easeOut(seg(lt, 0.45, 0.9));
+  const spinV = lerp(0, 9, ease(seg(lt, 0.7, 1.4)));
+  out.push(figure({ cx: 180, foot: 468, s: lerp(0.9, 1, fa), spin: lt * spinV, flare: 0.3 + 0.7 * ease(seg(lt, 0.8, 1.5)), step: 0, c: OUTFITS[theme][0], zari: L.thread, skin: z ? '#F1C3A1' : '#D9A07A', id: 'out0', a: fa }));
+  // marigold petals falling
+  const nP = Math.round(34 * Math.max(1, (v.w * v.h) / (W * H)) ** 0.7);
+  for (let i = 0; i < nP; i++) {
+    const x = v.x + rnd(i, 11) * v.w + Math.sin(lt * 2 + i) * 10;
+    const y = v.y - 20 + ((rnd(i, 12) * v.h + lt * (90 + rnd(i, 13) * 70)) % (v.h + 40));
+    const a = seg(lt, 0.2 + rnd(i, 14) * 0.5, 0.6 + rnd(i, 14) * 0.5);
+    if (a <= 0) continue;
+    out.push({ tag: 'path', props: { d: 'M0 -4.5 Q3.2 0 0 4.5 Q-3.2 0 0 -4.5 Z', fill: i % 3 ? '#F7A21B' : z ? '#FF4F9A' : '#E8431C', opacity: r2(a * 0.9), transform: `translate(${r1(x)} ${r1(y)}) rotate(${r1(lt * 160 + i * 47)}) scale(${r2(0.8 + rnd(i, 15) * 0.8)})` } });
+  }
+  return [{ tag: 'g', props: { opacity: r2(al) }, children: out }];
+}
+
+/** 02 — runway: spotlights, a ramp, a model walking towards the camera, outfit changes with flashes */
+function sceneRunway(t: number, L: Look, z: boolean, theme: IntroTheme): El[] {
+  const { lt, al } = act(t, 1);
+  if (al <= 0) return [];
+  const out: El[] = [];
+  // ramp in perspective with edge lights
+  out.push({ tag: 'polygon', props: { points: '150,250 210,250 330,640 30,640', fill: 'url(#ramp)' } });
+  for (let i = 0; i < 12; i++) {
+    const f = ((i / 12 + lt * 0.35) % 1) ** 1.6;
+    for (const side of [-1, 1]) {
+      const x = 180 + side * lerp(30, 150, f), y = lerp(250, 640, f);
+      out.push({ tag: 'circle', props: { cx: r1(x), cy: r1(y), r: r2(lerp(0.8, 3, f)), fill: L.glow, opacity: r2(0.4 + 0.5 * f) } });
+    }
+  }
+  // spotlight cones
+  const sp = ease(seg(lt, 0, 0.4));
+  for (const [x0, sway] of [[40, 1], [320, -1]] as const) {
+    const tx = 180 + Math.sin(lt * 1.6) * 30 * sway;
+    out.push({ tag: 'polygon', props: { points: `${x0 - 8},40 ${x0 + 8},40 ${r1(tx + 70)},470 ${r1(tx - 70)},470`, fill: 'url(#spot)', opacity: r2(sp * 0.9) } });
+  }
+  // the model walks closer; the outfit changes on each beat
+  const d = easeOut(seg(lt, 0.15, 1.9));
+  const beat = Math.min(3, Math.floor(seg(lt, 0.2, 1.75) * 3) + 1);
+  const foot = lerp(330, 500, d), sc = lerp(0.5, 1.02, d);
+  const step = lt * 9;
+  out.push(figure({ cx: 180 + Math.sin(step) * 3 * sc, foot: foot + Math.abs(Math.sin(step)) * -3 * sc, s: sc, spin: Math.sin(step) * 0.6, flare: 0.25, step, c: OUTFITS[theme][beat], zari: L.thread, skin: z ? '#F1C3A1' : '#D9A07A', id: `out${beat}`, a: seg(lt, 0.1, 0.35) }));
+  // camera flashes from the audience at each outfit change
+  const beatT = 0.2 + ((beat - 1) * 1.55) / 3;
+  const fl = Math.max(0, 1 - (lt - beatT) / 0.22);
+  if (fl > 0 && lt >= beatT) {
+    out.push({ tag: 'rect', props: { x: -400, y: -400, width: 1200, height: 1500, fill: '#FFFFFF', opacity: r2(fl * 0.22) } });
+    for (let i = 0; i < 6; i++) out.push(star(rnd(beat * 7 + i, 21) > 0.5 ? 20 + rnd(beat + i, 22) * 70 : 270 + rnd(beat + i, 22) * 70, 300 + rnd(beat + i, 23) * 240, 9 * fl, '#FFFFFF', fl));
+  }
+  return [{ tag: 'g', props: { opacity: r2(al) }, children: out }];
+}
+
+/** 03 — atelier: fabric bolts, a measuring tape, a needle stitching the dress on a dress form */
+function sceneAtelier(t: number, L: Look, z: boolean, theme: IntroTheme): El[] {
+  const { lt, al } = act(t, 2);
+  if (al <= 0) return [];
+  const out: El[] = [];
+  const bolts = OUTFITS[theme].flat().concat(z ? ['#7FF5D2', '#FFFFFF'] : ['#E9DCC4', '#2B4C7E']);
+  // shelves of fabric bolts on both sides
+  for (let i = 0; i < 8; i++) {
+    const side = i < 4 ? -1 : 1, row = i % 4;
+    const k = Math.max(0, easeBack(seg(lt, 0.05 + i * 0.06, 0.4 + i * 0.06)));
+    if (k <= 0.01) continue;
+    const x = side < 0 ? 18 : 286, y = 150 + row * 64;
+    out.push({ tag: 'g', props: { transform: `translate(${x + (side < 0 ? 28 : 28)} ${y + 22}) scale(${r2(k)}) translate(${-28} ${-22})` }, children: [
+      { tag: 'rect', props: { x: 0, y: 4, width: 56, height: 36, rx: 6, fill: bolts[i % bolts.length] } },
+      { tag: 'rect', props: { x: 0, y: 4, width: 56, height: 8, rx: 4, fill: '#FFFFFF', opacity: 0.18 } },
+      { tag: 'polyline', props: { points: '0,44 56,44', stroke: L.thread, strokeWidth: 1, opacity: 0.6 } },
+    ] });
+  }
+  // dress form on a stand
+  const fa = easeOut(seg(lt, 0.15, 0.5));
+  const form: El[] = [
+    { tag: 'polyline', props: { points: '180,340 180,452', stroke: L.thread, strokeWidth: 3 } },
+    { tag: 'polyline', props: { points: '150,456 210,456', stroke: L.thread, strokeWidth: 3, strokeLinecap: 'round' } },
+    { tag: 'path', props: { d: 'M150 196 Q180 184 210 196 Q222 230 212 268 Q206 300 222 340 L138 340 Q154 300 148 268 Q138 230 150 196 Z', fill: z ? '#3A1C5E' : '#3A1A17' } },
+  ];
+  out.push({ tag: 'g', props: { opacity: r2(fa) }, children: form });
+  // the bodice being stitched along its outline
+  const outline: [number, number][] = [[152, 200], [180, 192], [208, 200], [216, 236], [208, 268], [214, 300], [222, 338], [138, 338], [146, 300], [152, 268], [144, 236], [152, 200]];
+  const sk = ease(seg(lt, 0.45, 1.6));
+  out.push({ tag: 'polygon', props: { points: pts(outline), fill: OUTFITS[theme][0][0], opacity: r2(0.85 * ease(seg(lt, 1.2, 1.7))) } });
+  const pr = partial(outline, sk);
+  out.push({ tag: 'polyline', props: { points: pts(pr.pts), stroke: L.sub, strokeWidth: z ? 2 : 1.4, strokeDasharray: '4 3', fill: 'none' } });
+  if (sk > 0 && sk < 1) {
+    const [nx, ny] = pr.end;
+    out.push({ tag: 'polyline', props: { points: `${r1(nx - 4)},${r1(ny + 10)} ${r1(nx + 6)},${r1(ny - 14)}`, stroke: '#FFFFFF', strokeWidth: 1.8, strokeLinecap: 'round' } });
+    out.push({ tag: 'polyline', props: { points: `${r1(nx + 6)},${r1(ny - 14)} ${r1(nx + 30)},${r1(ny - 40)}`, stroke: L.thread, strokeWidth: 0.8, fill: 'none' } }); // thread
+    out.push(star(nx + 6, ny - 14, 4, L.glow, 1));
+  }
+  // measuring tape unrolls across the bust
+  const tape = ease(seg(lt, 0.35, 1.1));
+  if (tape > 0) {
+    const x0 = 96, len = 168 * tape, y = 226;
+    const kids: El[] = [{ tag: 'rect', props: { x: x0, y, width: r1(len), height: 12, fill: z ? '#FFE27A' : '#E9C77B' } }];
+    for (let c = 0; c * 6 < len; c++) {
+      kids.push({ tag: 'polyline', props: { points: `${x0 + c * 6},${y} ${x0 + c * 6},${y + (c % 5 ? 3 : 6)}`, stroke: '#3A1A10', strokeWidth: 0.7 } });
+      if (c % 5 === 0 && c) kids.push({ tag: 'text', props: { x: x0 + c * 6, y: y + 11, fill: '#3A1A10', fontSize: 5.5, textAnchor: 'middle', fontFamily: 'DMSans_600SemiBold' }, children: [String(c * 2)] });
+    }
+    out.push({ tag: 'g', props: { transform: `rotate(-6 180 232)` }, children: kids });
+  }
+  // measurement tags pop
+  const tags: [number, number, string, number][] = [[64, 300, z ? 'bust 34' : 'BUST 34"', 0.9], [296, 280, z ? 'waist 28' : 'WAIST 28"', 1.1], [64, 360, z ? 'length 42' : 'LENGTH 42"', 1.3]];
+  for (const [x, y, text, t0] of tags) {
+    const k = Math.max(0, easeBack(seg(lt, t0, t0 + 0.3)));
+    if (k <= 0.01) continue;
+    out.push({ tag: 'g', props: { transform: `translate(${x} ${y}) scale(${r2(k)})` }, children: [
+      { tag: 'rect', props: { x: -34, y: -11, width: 68, height: 22, rx: 11, fill: z ? '#FFFFFF' : '#1E0A0E', stroke: L.thread, strokeWidth: 0.8 } },
+      { tag: 'text', props: { x: 0, y: 4, fill: z ? '#12072A' : L.sub, fontSize: 8.5, letterSpacing: z ? 0.2 : 1.2, textAnchor: 'middle', fontFamily: 'DMSans_600SemiBold' }, children: [text] },
+    ] });
+  }
+  return [{ tag: 'g', props: { opacity: r2(al) }, children: out }];
+}
+
+/** 04 — fabric & colour: silk ribbons flow across and twist into one golden thread */
+function sceneFabric(t: number, L: Look, z: boolean, theme: IntroTheme, v: View): El[] {
+  const { lt, al } = act(t, 3);
+  if (al <= 0) return [];
+  const out: El[] = [];
+  const cols = [...OUTFITS[theme].map((c) => c[0]), L.thread];
+  const gather = ease(seg(lt, 1.1, 1.9)); // ribbons converge into a thread
+  cols.forEach((c, i) => {
+    const front = lerp(v.x - 60, v.x + v.w + 60, easeOut(seg(lt, 0.05 + i * 0.08, 0.9 + i * 0.08)));
+    const y0 = lerp(170 + i * 58, CY + 18, gather);
+    const amp = lerp(26 + i * 4, 0, gather), th = lerp(26 - i * 2, 1.5, gather);
+    const top: string[] = [], bot: string[] = [];
+    const step = Math.max(10, v.w / 60);
+    for (let x = v.x - 40; x <= Math.min(front, v.x + v.w + 40); x += step) {
+      const y = y0 + Math.sin(x * 0.022 + lt * 2.4 + i * 1.3) * amp;
+      const w = th * (0.6 + 0.4 * Math.cos(x * 0.03 + lt * 3 + i));
+      top.push(`${x},${r1(y - w / 2)}`);
+      bot.unshift(`${x},${r1(y + w / 2)}`);
+    }
+    if (top.length < 2) return;
+    out.push({ tag: 'polygon', props: { points: [...top, ...bot].join(' '), fill: c, opacity: r2(0.88) } });
+    // silk sheen along the ribbon
+    out.push({ tag: 'polyline', props: { points: top.join(' '), stroke: '#FFFFFF', strokeWidth: 0.8, strokeOpacity: 0.35, fill: 'none' } });
+  });
+  // fabric names float in
+  const names = z ? ['silk', 'zari', 'velvet', 'organza', 'georgette'] : ['SILK', 'ZARI', 'VELVET', 'ORGANZA', 'GEORGETTE'];
+  names.forEach((n, i) => {
+    const k = easeOut(seg(lt, 0.3 + i * 0.12, 0.6 + i * 0.12)) * (1 - seg(lt, 1.1, 1.4));
+    if (k <= 0) return;
+    out.push({ tag: 'text', props: { x: [70, 290, 90, 270, 180][i], y: r1([150, 210, 430, 470, 120][i] + lerp(8, 0, k)), fill: '#FFFFFF', fontSize: z ? 13 : 10, letterSpacing: z ? 0.4 : 3, textAnchor: 'middle', fontFamily: z ? 'PlusJakartaSans_800ExtraBold' : 'DMSans_600SemiBold', opacity: r2(k * 0.85) }, children: [n] });
+  });
+  // zari sparkles
+  for (let i = 0; i < 14; i++) {
+    const a = Math.abs(Math.sin(lt * 4 + i * 2.1)) * seg(lt, 0.2, 0.6) * (1 - gather * 0.7);
+    out.push(star(30 + rnd(i, 31) * 300, 140 + rnd(i, 32) * 340, 3 + rnd(i, 33) * 4, L.glow, a));
+  }
+  return [{ tag: 'g', props: { opacity: r2(al) }, children: out }];
+}
+
+/** the four scenes with their captions and progress dots */
+function story(t: number, theme: IntroTheme, v: View): El[] {
+  const L = LOOKS[theme];
+  const z = theme === 'genz';
+  const out: El[] = [...sceneWedding(t, L, z, theme, v), ...sceneRunway(t, L, z, theme), ...sceneAtelier(t, L, z, theme), ...sceneFabric(t, L, z, theme, v)];
+  ACTS.forEach(([a, b], i) => out.push(...caption(L, z, theme, i, seg(t, a + 0.15, a + 0.5) * (1 - seg(t, b - 0.35, b - 0.1)))));
+  const dotsA = seg(t, 0.2, 0.6) * (1 - seg(t, 7.2, 7.6));
+  if (dotsA > 0) {
+    const cur = t < 1.95 ? 0 : t < 3.85 ? 1 : t < 5.75 ? 2 : 3;
+    for (let i = 0; i < 4; i++) out.push({ tag: 'circle', props: { cx: 162 + i * 12, cy: 604, r: i === cur ? 3 : 2, fill: i === cur ? L.thread : '#FFFFFF', opacity: r2(dotsA * (i === cur ? 1 : 0.35)) } });
+  }
   return out;
 }
 
 export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc[] = [], v: View = { x: 0, y: 0, w: W, h: H }): El[] {
   const L = LOOKS[theme];
   const z = theme === 'genz';
-  const [c1, c2] = FABRIC[theme];
   const lt = (t - LOGO_AT) * LOGO_SPEED; // logo film local time
   const fadeOut = 1 - seg(t, DURATION - 0.6, DURATION);
   const lg = lt > 0 ? logo(lt, theme, v) : null;
@@ -426,8 +518,14 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc
     { tag: 'radialGradient', props: { id: 'pglow', cx: CX, cy: 262, r: 200, gradientUnits: 'userSpaceOnUse' }, children: [
       { tag: 'stop', props: { offset: 0, stopColor: L.glow, stopOpacity: z ? 0.3 : 0.22 } }, { tag: 'stop', props: { offset: 1, stopColor: L.glow, stopOpacity: 0 } },
     ] },
-    { tag: 'linearGradient', props: { id: 'fabric', x1: 0, y1: 170, x2: 0, y2: 432, gradientUnits: 'userSpaceOnUse' }, children: [
-      { tag: 'stop', props: { offset: 0, stopColor: c1 } }, { tag: 'stop', props: { offset: 1, stopColor: c2 } },
+    ...OUTFITS[theme].map(([a, b], i): El => ({ tag: 'linearGradient', props: { id: `out${i}`, x1: 0, y1: -150, x2: 0, y2: 0, gradientUnits: 'userSpaceOnUse' }, children: [
+      { tag: 'stop', props: { offset: 0, stopColor: a } }, { tag: 'stop', props: { offset: 1, stopColor: b } },
+    ] })),
+    { tag: 'linearGradient', props: { id: 'ramp', x1: 0, y1: 250, x2: 0, y2: 640, gradientUnits: 'userSpaceOnUse' }, children: [
+      { tag: 'stop', props: { offset: 0, stopColor: L.bg2, stopOpacity: 0.4 } }, { tag: 'stop', props: { offset: 1, stopColor: z ? '#3B1670' : '#4A1420', stopOpacity: 0.95 } },
+    ] },
+    { tag: 'linearGradient', props: { id: 'spot', x1: 0, y1: 40, x2: 0, y2: 470, gradientUnits: 'userSpaceOnUse' }, children: [
+      { tag: 'stop', props: { offset: 0, stopColor: '#FFFFFF', stopOpacity: 0.32 } }, { tag: 'stop', props: { offset: 1, stopColor: L.glow, stopOpacity: 0.04 } },
     ] },
     ...(lg ? lg.defs : []),
   ];
@@ -437,7 +535,8 @@ export function scene(t: number, theme: IntroTheme = 'classic', photos: PhotoSrc
     ...dust(t, L, z, fadeOut, v),
     ...frame(t, L, z, v, fadeOut),
   ];
-  if (t < LOGO_AT + 0.3) out.push(...story(t, theme, photos));
+  void photos;
+  if (t < LOGO_AT + 0.3) out.push(...story(t, theme, v));
   if (lg) {
     out.push({ tag: 'g', props: { transform: `translate(${CX} ${CY}) scale(${r2(lg.zoom * 1000) / 1000}) translate(${-CX} ${-CY})` }, children: lg.stage });
     out.push(...lg.over);

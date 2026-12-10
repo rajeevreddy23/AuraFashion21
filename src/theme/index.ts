@@ -1,7 +1,6 @@
-// Design tokens — "Aubergine Atelier": a couture-house look built around a tailor's studio.
-// Deep aubergine ink, warm pearl paper, champagne thread and a rose-quartz highlight.
-// The signature detail is a running "tailor's stitch" line (see components/Zari.tsx),
-// not temple borders, retail blue or emerald bridal — those directions were retired.
+// Design tokens — Classic "Ivory & Gold": a bridal-boutique look.
+// Warm ivory paper, deep maroon ink and actions, antique-gold accents. Gen-Z keeps its own palette below.
+// The signature detail is a running "tailor's stitch" line (see components/Zari.tsx).
 import { Platform, TextStyle, ViewStyle } from 'react-native';
 import { readMode } from './mode';
 
@@ -9,52 +8,52 @@ export const MODE = readMode();
 export const GENZ = MODE === 'genz';
 
 const classic = {
-  // pearl paper surfaces
-  surface: '#FAF6F3', // page background
-  surfaceDim: '#EADFDA',
-  surfaceLowest: '#FFFFFF', // cards
-  surfaceLow: '#F7F1EE',
-  surfaceContainer: '#F2EAE6',
-  surfaceHigh: '#ECE1DC',
-  surfaceHighest: '#E4D7D1',
-  onSurface: '#24131F', // aubergine-black ink
-  onSurfaceVariant: '#6F5B67',
-  outline: '#9A8892',
-  outlineVariant: '#D8CACF',
-  ghost: 'rgba(43,18,48,0.07)',
-  inputBorder: '#E4D7D8',
-  tag: '#F4ECEE',
+  // ivory paper surfaces
+  surface: '#FBF6EC', // page background
+  surfaceDim: '#EADFC9',
+  surfaceLowest: '#FFFDF8', // cards
+  surfaceLow: '#F8F1E3',
+  surfaceContainer: '#F3EAD7',
+  surfaceHigh: '#ECE0C8',
+  surfaceHighest: '#E4D5B9',
+  onSurface: '#2A0F15', // maroon-black ink
+  onSurfaceVariant: '#6B4F4C',
+  outline: '#9B8574',
+  outlineVariant: '#DCCDB2',
+  ghost: 'rgba(90,25,30,0.07)',
+  inputBorder: '#E3D4B7',
+  tag: '#F6EDDA',
 
-  // aubergine — brand + primary actions
-  night: '#1E0B22', // darkest hero background
-  primary: '#4B1D52',
-  primaryDark: '#2E1033',
+  // maroon — brand + primary actions
+  night: '#2B0A11', // darkest hero background
+  primary: '#7A1F2B',
+  primaryDark: '#551320',
   onPrimary: '#FFFFFF',
-  primaryFixed: '#E6D2E8',
-  primarySoft: '#F4EAF4',
-  onPrimaryContainer: '#EBCB9E', // champagne on dark (toast icon etc.)
+  primaryFixed: '#F1D6D1',
+  primarySoft: '#F8ECE5',
+  onPrimaryContainer: '#E9C77B', // gold on dark (toast icon etc.)
 
-  // champagne thread — premium accents, ratings, "try" moments
-  gold: '#B6843F',
-  goldLight: '#EBCB9E',
-  secondary: '#8C3A6B', // links: berry
-  secondaryContainer: '#F4E2C8',
-  goldSoft: '#F9F0E3',
+  // antique gold — premium accents, ratings, "try" moments
+  gold: '#B38427',
+  goldLight: '#E9C77B',
+  secondary: '#8A5A12', // links: deep gold (AA on ivory)
+  secondaryContainer: '#F4E4BE',
+  goldSoft: '#FAF1DC',
 
-  // rose quartz — fashion highlights, badges
-  maroon: '#C0466F',
-  tertiaryContainer: '#9E2F57',
-  maroonSoft: '#FBE7EE',
-  blush: '#FBE7EE',
+  // garnet — fashion highlights, badges
+  maroon: '#A6303D',
+  tertiaryContainer: '#8C2232',
+  maroonSoft: '#F9E5E1',
+  blush: '#F9E5E1',
 
   error: '#C62E3D',
   errorContainer: '#FCE3E5',
   success: '#2D8A5A',
   emerald: '#1F6B4A',
   warning: '#D98A1C',
-  charcoal: '#24131F',
-  ivory: '#FFFFFF',
-  hairline: '#EFE4E1',
+  charcoal: '#2A0F15',
+  ivory: '#FFFDF8',
+  hairline: '#EEE3CD',
   white: '#ffffff',
   black: '#000000',
 };
@@ -73,24 +72,24 @@ export const colors = GENZ ? genz : classic;
 /** Pastel blocks (Home, tiles, stickers). Classic maps them to soft couture tones. */
 export const pal = GENZ
   ? { lilac: '#E6D6FF', butter: '#FFF0A3', mint: '#C6F1DC', peach: '#FFD5C2', bubble: '#FFC9DF', sky: '#CFE6FF', hot: '#FF4F9A', sun: '#FFD84D', grape: '#6C3BD1' }
-  : { lilac: '#F1E4F3', butter: '#F9F0E3', mint: '#E4F1EA', peach: '#FBE9E0', bubble: '#FBE7EE', sky: '#E8EEF6', hot: '#C0466F', sun: '#EBCB9E', grape: '#4B1D52' };
+  : { lilac: '#F6E9E3', butter: '#FAF1DC', mint: '#EDF0E1', peach: '#FBEADC', bubble: '#F9E5E1', sky: '#F0ECE2', hot: '#A6303D', sun: '#E9C77B', grape: '#7A1F2B' };
 /** Outline colour / width for cards, buttons and chips. */
-export const EDGE = GENZ ? '#24131F' : '#E4D7D8';
+export const EDGE = GENZ ? '#24131F' : '#E3D4B7';
 export const BW = GENZ ? 2 : 1;
 /** Sticker (hard offset) shadow in Gen-Z, soft lift in Classic. */
 export const sticker = (x = 4, c = '#24131F'): ViewStyle =>
   GENZ
     ? (Platform.select({ web: { boxShadow: `${x}px ${x}px 0 ${c}` } as ViewStyle, default: { shadowColor: c, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: x, height: x }, elevation: 4 } }) as ViewStyle)
-    : (Platform.select({ web: { boxShadow: `0 ${x + 2}px ${x * 4}px rgba(43,18,48,0.10)` } as ViewStyle, default: { shadowColor: '#2B1230', shadowOpacity: 0.1, shadowRadius: x * 2, shadowOffset: { width: 0, height: x }, elevation: 3 } }) as ViewStyle);
+    : (Platform.select({ web: { boxShadow: `0 ${x + 2}px ${x * 4}px rgba(70,30,20,0.10)` } as ViewStyle, default: { shadowColor: '#46200F', shadowOpacity: 0.1, shadowRadius: x * 2, shadowOffset: { width: 0, height: x }, elevation: 3 } }) as ViewStyle);
 
-/** Hero gradients (night → aubergine → berry) used by headers, banners and login. */
+/** Hero gradients (night → maroon → garnet) used by headers, banners and login. */
 type Grad = readonly [string, string] | readonly [string, string, string];
 const gradClassic: Record<'hero' | 'silk' | 'champagne' | 'rose' | 'dusk', Grad> = {
-  hero: ['#1E0B22', '#4B1D52', '#7A2B63'] as const,
-  silk: ['#4B1D52', '#8C3A6B'] as const,
-  champagne: ['#F4E2C8', '#E2BE86'] as const,
-  rose: ['#9E2F57', '#C0466F'] as const,
-  dusk: ['#2E1033', '#5A2A4F'] as const,
+  hero: ['#2B0A11', '#6B1A26', '#8E2A34'] as const,
+  silk: ['#7A1F2B', '#A6303D'] as const,
+  champagne: ['#F6E7C4', '#E2BE6E'] as const,
+  rose: ['#8C2232', '#A6303D'] as const,
+  dusk: ['#3A0F18', '#5E1A24'] as const,
 };
 const gradGenz: typeof gradClassic = {
   hero: ['#24131F', '#6C3BD1', '#FF4F9A'],
@@ -135,10 +134,10 @@ export const type = {
 export const radius = GENZ ? { sm: 8, base: 12, md: 14, lg: 18, xl: 24, full: 9999 } : { sm: 6, base: 10, md: 12, lg: 16, xl: 20, full: 9999 };
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, gutter: 12, margin: 16 };
 
-/** Soft aubergine-tinted lift. */
+/** Soft warm lift. */
 export const shadow: ViewStyle = GENZ ? sticker(3) : Platform.select({
-  web: { boxShadow: '0 6px 18px rgba(43,18,48,0.08), 0 1px 3px rgba(43,18,48,0.06)' } as ViewStyle,
-  default: { shadowColor: '#2B1230', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  web: { boxShadow: '0 6px 18px rgba(70,30,20,0.08), 0 1px 3px rgba(70,30,20,0.06)' } as ViewStyle,
+  default: { shadowColor: '#46200F', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
 }) as ViewStyle;
 
 export const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
