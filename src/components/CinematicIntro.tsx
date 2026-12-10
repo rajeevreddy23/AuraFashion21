@@ -1,5 +1,5 @@
 /**
- * Dressmate launch intro (≈11 s: celebrate → runway → tailor → design → logo). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
+ * Dressmate launch intro (≈9 s: four real-photo shots with slow camera moves, then the name). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -10,8 +10,8 @@ import { DURATION, El, fitView, scene } from './introFilm';
 import { INTRO_IMAGES } from '@/data/images';
 
 const THEME = GENZ ? 'genz' : 'classic';
-// the try-on result shown on the phone in step 02 (bundled with the app, no download)
-const PHOTOS = INTRO_IMAGES[THEME].slice(0, 1);
+// the real photographs of the film (bundled with the app, no download)
+const PHOTOS = INTRO_IMAGES[THEME];
 const START = 0;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -71,4 +71,4 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
   );
 }
 
-const st = StyleSheet.create({ root: { flex: 1, backgroundColor: GENZ ? '#12072A' : '#12040A' } });
+const st = StyleSheet.create({ root: { flex: 1, backgroundColor: GENZ ? '#0D0716' : '#0B0506' } });
