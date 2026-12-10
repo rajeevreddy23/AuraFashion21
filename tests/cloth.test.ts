@@ -63,23 +63,35 @@ test('the cloth never passes through a body collider or the floor', () => {
   }
 });
 
-test('drape follows the fabric: stiff denim and leather stand out wider than soft georgette', () => {
-  // the textile "drape coefficient" test: a stiff fabric keeps a wider hem, a soft one falls close to the body
-  const capsule: Collider = { kind: 'capsule', a: [0, 0.3, 0], b: [0, 1.1, 0], r: 0.16 };
+test('drape follows the fabric: stiff fabrics fold less and stand out wider than soft ones', () => {
+  // the textile "drape coefficient" idea: a stiff fabric keeps a wider hem and bends less sharply
+  const body: Collider[] = [
+    { kind: 'ring', y0: 0.8, r0: 0.14, y1: 0.95, r1: 0.16 },
+    { kind: 'capsule', a: [-0.07, 0.1, 0], b: [-0.07, 0.82, 0], r: 0.08 },
+    { kind: 'capsule', a: [0.07, 0.1, 0], b: [0.07, 0.82, 0], r: 0.08 },
+  ];
   const drape = (name: string) => {
-    const { cloth, cols, rows } = buildSkirt({ rings: 16, segs: 64, waistY: 1.05, waistR: 0.12, hipR: 0.16, hemR: 0.5, length: 0.9, kalis: 8, phys: fabricPhysics(byName(name)) });
-    run(cloth, 3, calm, [capsule], 8);
-    const r: number[] = [];
-    for (let s = 0; s < cols; s++) { const i = (rows - 1) * cols + s; r.push(Math.hypot(cloth.pos[i * 3], cloth.pos[i * 3 + 2])); }
-    const mean = r.reduce((x, y) => x + y) / r.length;
-    let folds = 0;
-    for (let s = 0; s < cols; s++) if ((r[s] - mean) * (r[(s + 1) % cols] - mean) < 0) folds++;
-    return { hem: mean, folds: folds / 2 };
+    const { cloth, cols, rows } = buildSkirt({ rings: 20, segs: 72, waistY: 1.05, waistR: 0.13, hipR: 0.18, hemR: 0.5, length: 0.9, kalis: 8, phys: fabricPhysics(byName(name)) });
+    run(cloth, 3, calm, body, 10);
+    let hem = 0;
+    for (let s = 0; s < cols; s++) { const i = (rows - 1) * cols + s; hem += Math.hypot(cloth.pos[i * 3], cloth.pos[i * 3 + 2]); }
+    return { hem: hem / cols, fold: cloth.foldiness(), speed: cloth.stats.maxSpeed };
   };
-  const soft = drape('Georgette'), stiff = drape('Denim'), leather = drape('Leather');
-  assert.ok(stiff.hem > soft.hem * 1.15, `hem radius denim ${stiff.hem} vs georgette ${soft.hem}`);
-  assert.ok(leather.hem > soft.hem * 1.1, `hem radius leather ${leather.hem} vs georgette ${soft.hem}`);
-  assert.ok(soft.folds >= 2, `georgette breaks into folds (${soft.folds})`);
+  const soft = drape('Georgette'), denim = drape('Denim'), silk = drape('Kanchipuram');
+  assert.ok(denim.hem > soft.hem * 1.04, `hem radius denim ${denim.hem} vs georgette ${soft.hem}`);
+  assert.ok(soft.fold > denim.fold * 2 && soft.fold > silk.fold * 2, `fold sharpness georgette ${soft.fold} vs denim ${denim.fold}, silk ${silk.fold}`);
+  for (const r of [soft, denim, silk]) assert.ok(r.speed < 2, `settles (max speed ${r.speed})`);
+});
+
+test('every fabric in the library stays stable at every resolution', () => {
+  for (const [rings, segs, sub] of [[14, 48, 5], [28, 112, 18]]) {
+    for (const f of FABRIC_PRESETS) {
+      const { cloth } = buildSkirt({ rings, segs, waistY: 1.05, waistR: 0.13, hipR: 0.18, hemR: 0.5, length: 0.9, kalis: 8, phys: fabricPhysics(f) });
+      run(cloth, 1.5, { gravity: 9.81, wind: [0.4, 0, -1.5], gust: 0.4, floor: 0 }, [{ kind: 'capsule', a: [0, 0.3, 0], b: [0, 1.1, 0], r: 0.15 }], sub);
+      assert.ok(Array.from(cloth.pos).every(Number.isFinite), f.name);
+      assert.equal(cloth.stats.resets, 0, `${f.name} never needed a reset`);
+    }
+  }
 });
 
 test('the simulation is stable at a low frame rate and recovers from bad input', () => {
@@ -106,4 +118,23 @@ test('a full skirt simulates in real time', () => {
   run(cloth, 1, calm, [{ kind: 'capsule', a: [0, 0.3, 0], b: [0, 1.1, 0], r: 0.16 }], 8);
   const perFrame = (performance.now() - t0) / 60;
   assert.ok(perFrame < 12, `${perFrame.toFixed(2)} ms per frame`);
+});
+
+test('self-collision: cloth piling on the floor does not pass through itself', () => {
+  const pile = (self: boolean) => {
+    const { cloth } = buildSheet({ cols: 10, rows: 40, width: 0.4, length: 1.6, top: (u) => [(u - 0.5) * 0.4, 0.7, 0], phys: fabricPhysics(byName('Georgette')) });
+    cloth.selfCollision = self;
+    // a little side wind makes the excess fold over onto itself
+    run(cloth, 3, { gravity: 9.81, wind: [0, 0, 1.2], gust: 0.6, floor: 0 }, [], 10);
+    return cloth.interpenetrations();
+  };
+  const off = pile(false), on = pile(true);
+  assert.ok(on <= off * 0.25, `with self-collision ${on} vs without ${off}`);
+});
+
+test('a box collider (stool) holds the cloth up', () => {
+  const { cloth } = buildSheet({ cols: 10, rows: 10, width: 0.4, length: 0.4, top: (u) => [(u - 0.5) * 0.4, 0.9, 0], phys: fabricPhysics(byName('Cotton')) });
+  for (let i = 0; i < 10; i++) cloth.invMass[i] = cloth.invMass[30];
+  run(cloth, 2, calm, [{ kind: 'box', min: [-0.3, 0, -0.5], max: [0.3, 0.45, 0.5] }]);
+  for (let i = 0; i < cloth.n; i++) assert.ok(cloth.pos[i * 3 + 1] > 0.45 - 1e-4 || Math.abs(cloth.pos[i * 3]) > 0.3, `particle ${i} inside the stool`);
 });

@@ -18,7 +18,9 @@ export interface Capsule { kind: 'capsule'; a: Vec3; b: Vec3; r: number }
 export interface Sphere { kind: 'sphere'; c: Vec3; r: number }
 /** a vertical surface of revolution around the y axis between two heights (torso, hips, an inner skirt) */
 export interface Ring { kind: 'ring'; y0: number; r0: number; y1: number; r1: number; cx?: number; cz?: number }
-export type Collider = Capsule | Sphere | Ring;
+/** axis-aligned box (a stool, a table edge) */
+export interface Box { kind: 'box'; min: Vec3; max: Vec3 }
+export type Collider = Capsule | Sphere | Ring | Box;
 
 /** physical behaviour of one fabric */
 export interface FabricPhysics {
@@ -27,6 +29,7 @@ export interface FabricPhysics {
   /** XPBD compliance (m/N, lower = stiffer) */
   stretchCompliance: number;
   shearCompliance: number;
+  /** bending compliance relative to particle inertia (dimensionless, lower = stiffer, keep ≥ 0.5) */
   bendCompliance: number;
   /** velocity loss per second (0..1) */
   damping: number;
@@ -60,9 +63,10 @@ export function fabricPhysics(f: { gsm: number; bending: number; shear: number; 
     // nearly inextensible for woven silk, a little give for stretch fabrics
     stretchCompliance: 1e-7 + stretch * 4e-4,
     shearCompliance: Math.pow(10, -2 - shear * 3),
-    // particles weigh grams, so a compliance of ~0.1 is floppy (chiffon) and ~1e-4 is stiff (denim, leather);
-    // a log scale makes the 0..100 bending slider feel even
-    bendCompliance: Math.pow(10, -0.5 - bend * 4),
+    // bending is expressed relative to the particles' inertia (see Cloth.step): ~5 is floppy chiffon, ~0.6 is
+    // leather; softer than ~6 makes a fine mesh crumple and jitter. Distance-based bending goes unstable when it is made stiffer than its own inertia (ratio < ~0.5),
+    // so the stiff end stops there; a log scale makes the 0..100 bending value feel even.
+    bendCompliance: Math.pow(10, 0.8 - bend * 1.1),
     damping: 0.04 + bend * 0.12,
     // linear air drag, kg/(m²·s): light fabric (low density) reaches the wind speed quickly, heavy fabric barely moves
     drag: 0.06,
@@ -87,6 +91,14 @@ export class Cloth {
   private kind: Uint8Array;
   private initial: Float32Array;
   private time = 0;
+  /** keep the cloth from passing through itself (spatial-hash particle repulsion) */
+  selfCollision = true;
+  private selfDist = 0;
+  /** mean inverse mass of the free particles (scales the bending compliance) */
+  private wMean = 1;
+  private restPos: Float32Array;
+  private hashCount: Int32Array;
+  private hashIds: Int32Array;
   stats: ClothStats;
 
   constructor(
@@ -122,6 +134,16 @@ export class Cloth {
       this.rest[i] = e.rest ?? dist(positions, e.a, e.b);
     });
     this.stats = { particles: this.n, constraints: k, substeps: 0, ms: 0, maxSpeed: 0, resets: 0 };
+    // self-collision distance: a little under the shortest structural edge, so neighbours never fight it
+    let minEdge = Infinity;
+    for (let i = 0; i < k; i++) if (this.kind[i] === C.Stretch && this.rest[i] > 1e-5) minEdge = Math.min(minEdge, this.rest[i]);
+    this.selfDist = Number.isFinite(minEdge) ? minEdge * 0.55 : 0;
+    this.restPos = positions.slice();
+    let ws = 0, wn = 0;
+    for (let i = 0; i < this.n; i++) if (this.invMass[i] > 0) { ws += this.invMass[i]; wn++; }
+    this.wMean = wn ? ws / wn : 1;
+    this.hashCount = new Int32Array(2 * this.n + 1);
+    this.hashIds = new Int32Array(this.n);
   }
 
   /** back to the starting shape (the Reset button) */
@@ -155,7 +177,7 @@ export class Cloth {
     const damp = Math.max(0, 1 - phys.damping * h);
     const alphaS = phys.stretchCompliance / (h * h);
     const alphaH = phys.shearCompliance / (h * h);
-    const alphaB = phys.bendCompliance / (h * h);
+    const alphaB = Math.max(0.5, phys.bendCompliance) * this.wMean;
     // drag acceleration per unit relative velocity: area / mass = 1 / density
     const dragK = phys.drag / phys.density;
 
@@ -203,14 +225,17 @@ export class Cloth {
         pos[ax] -= sx * wa; pos[ax + 1] -= sy * wa; pos[ax + 2] -= sz * wa;
         pos[bx] += sx * wb; pos[bx + 1] += sy * wb; pos[bx + 2] += sz * wb;
       }
-      // 3. collisions (body + floor), with friction
+      // 3. collisions (body + floor), with friction; self-collision every third sub-step and on the last one
+      if (this.selfCollision && this.selfDist > 0 && (s % 3 === 0 || s === substeps)) this.selfCollide();
       this.collide(colliders, env.floor);
-      // 4. velocity from the positional change
+      // 4. velocity from the positional change (capped at 12 m/s: real garments never move faster, and a cap
+      //    stops a single over-corrected particle from feeding energy back into the cloth)
       for (let i = 0; i < n; i++) {
         const ix = i * 3;
-        vel[ix] = (pos[ix] - prev[ix]) / h;
-        vel[ix + 1] = (pos[ix + 1] - prev[ix + 1]) / h;
-        vel[ix + 2] = (pos[ix + 2] - prev[ix + 2]) / h;
+        let vx = (pos[ix] - prev[ix]) / h, vy = (pos[ix + 1] - prev[ix + 1]) / h, vz = (pos[ix + 2] - prev[ix + 2]) / h;
+        const sp = vx * vx + vy * vy + vz * vz;
+        if (sp > 144) { const k = 12 / Math.sqrt(sp); vx *= k; vy *= k; vz *= k; }
+        vel[ix] = vx; vel[ix + 1] = vy; vel[ix + 2] = vz;
       }
     }
     // safety: a blown-up simulation never reaches the screen; it restarts from the rest shape
@@ -251,6 +276,21 @@ export class Cloth {
           }
           continue;
         }
+        if (col.kind === 'box') {
+          const th2 = th;
+          const x = pos[ix], y = pos[ix + 1], z = pos[ix + 2];
+          const lo = col.min, hi = col.max;
+          if (x > lo[0] - th2 && x < hi[0] + th2 && y > lo[1] - th2 && y < hi[1] + th2 && z > lo[2] - th2 && z < hi[2] + th2) {
+            // push out through the nearest face
+            const d = [x - (lo[0] - th2), hi[0] + th2 - x, y - (lo[1] - th2), hi[1] + th2 - y, z - (lo[2] - th2), hi[2] + th2 - z];
+            let k = 0;
+            for (let q = 1; q < 6; q++) if (d[q] < d[k]) k = q;
+            const axis = k >> 1, sign = k & 1 ? 1 : -1;
+            pos[ix + axis] += sign * d[k];
+            for (let a = 0; a < 3; a++) if (a !== axis) pos[ix + a] -= (pos[ix + a] - prev[ix + a]) * fr;
+          }
+          continue;
+        }
         if (col.kind === 'sphere') { cx = col.c[0]; cy = col.c[1]; cz = col.c[2]; r = col.r; } else {
           // closest point on the capsule's segment
           const [ax, ay, az] = col.a, [bx, by, bz] = col.b;
@@ -278,6 +318,73 @@ export class Cloth {
         pos[ix] -= (pos[ix] - prev[ix]) * 0.8; pos[ix + 2] -= (pos[ix + 2] - prev[ix + 2]) * 0.8; // floor friction
       }
     }
+  }
+
+  /**
+   * Particle-particle self-collision with a dense spatial hash (Müller, "Ten Minute Physics" #11):
+   * any two particles closer than selfDist that were not already that close in the flat cloth are pushed apart,
+   * so folds stack instead of passing through each other.
+   */
+  private selfCollide() {
+    const { pos, prev, invMass, restPos } = this;
+    const n = this.n, d = this.selfDist, d2 = d * d;
+    const size = this.hashCount.length - 1;
+    const cell = (x: number) => Math.floor(x / d);
+    const hash = (xi: number, yi: number, zi: number) => Math.abs((xi * 92837111) ^ (yi * 689287499) ^ (zi * 283923481)) % size;
+    const cnt = this.hashCount, ids = this.hashIds;
+    cnt.fill(0);
+    for (let i = 0; i < n; i++) cnt[hash(cell(pos[i * 3]), cell(pos[i * 3 + 1]), cell(pos[i * 3 + 2]))]++;
+    let start = 0;
+    for (let i = 0; i < size; i++) { start += cnt[i]; cnt[i] = start; }
+    cnt[size] = start;
+    for (let i = 0; i < n; i++) { const h = hash(cell(pos[i * 3]), cell(pos[i * 3 + 1]), cell(pos[i * 3 + 2])); ids[--cnt[h]] = i; }
+    for (let i = 0; i < n; i++) {
+      const wi = invMass[i];
+      if (wi === 0) continue;
+      const ix = i * 3;
+      const cx = cell(pos[ix]), cy = cell(pos[ix + 1]), cz = cell(pos[ix + 2]);
+      for (let ox = -1; ox <= 1; ox++)
+        for (let oy = -1; oy <= 1; oy++)
+          for (let oz = -1; oz <= 1; oz++) {
+            const h = hash(cx + ox, cy + oy, cz + oz);
+            for (let q = cnt[h]; q < cnt[h + 1]; q++) {
+              const j = ids[q];
+              if (j <= i) continue;
+              const jx = j * 3;
+              const dx = pos[jx] - pos[ix], dy = pos[jx + 1] - pos[ix + 1], dz = pos[jx + 2] - pos[ix + 2];
+              const dd = dx * dx + dy * dy + dz * dz;
+              if (dd >= d2 || dd < 1e-14) continue;
+              // particles that are neighbours in the flat fabric are allowed to be close
+              const rx = restPos[jx] - restPos[ix], ry = restPos[jx + 1] - restPos[ix + 1], rz = restPos[jx + 2] - restPos[ix + 2];
+              const rd2 = rx * rx + ry * ry + rz * rz;
+              if (rd2 < d2 * 4.84) continue;
+              const wj = invMass[j];
+              const w = wi + wj;
+              if (w === 0) continue;
+              const dist = Math.sqrt(dd);
+              const corr = (d - dist) / (dist * w);
+              // move prev with pos: the separation removes the overlap without adding velocity (no jitter)
+              const ax = dx * corr * wi, ay = dy * corr * wi, az = dz * corr * wi;
+              const bx = dx * corr * wj, by = dy * corr * wj, bz = dz * corr * wj;
+              pos[ix] -= ax; pos[ix + 1] -= ay; pos[ix + 2] -= az; prev[ix] -= ax; prev[ix + 1] -= ay; prev[ix + 2] -= az;
+              pos[jx] += bx; pos[jx + 1] += by; pos[jx + 2] += bz; prev[jx] += bx; prev[jx + 1] += by; prev[jx + 2] += bz;
+            }
+          }
+    }
+  }
+
+  /** count particle pairs closer than the self-collision distance that are far apart in the fabric (tests) */
+  interpenetrations(): number {
+    let bad = 0;
+    const { pos, restPos } = this, d2 = (this.selfDist * 0.5) ** 2;
+    for (let i = 0; i < this.n; i++)
+      for (let j = i + 1; j < this.n; j++) {
+        const dx = pos[j * 3] - pos[i * 3], dy = pos[j * 3 + 1] - pos[i * 3 + 1], dz = pos[j * 3 + 2] - pos[i * 3 + 2];
+        if (dx * dx + dy * dy + dz * dz >= d2) continue;
+        const rx = restPos[j * 3] - restPos[i * 3], ry = restPos[j * 3 + 1] - restPos[i * 3 + 1], rz = restPos[j * 3 + 2] - restPos[i * 3 + 2];
+        if (rx * rx + ry * ry + rz * rz > this.selfDist ** 2 * 4.84) bad++;
+      }
+    return bad;
   }
 
   /** mean squared curvature along the mesh's bend constraints: how much the cloth folds (used by tests) */

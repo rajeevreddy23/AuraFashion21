@@ -8,6 +8,8 @@ import Viewport3D from '@/studio/Viewport3D';
 import PatternCanvas from '@/studio/PatternCanvas';
 import { Motion, SimStatsOut, View3D } from '@/studio/Garment3D';
 import SimPanel, { withFabric } from '@/studio/SimPanel';
+import TimelinePanel, { DEFAULT_SEQUENCE, MOTIONS } from '@/studio/TimelinePanel';
+import type { Clip } from '@/studio/physics/rig';
 import ExportSheet from '@/studio/ExportSheet';
 import { DEFAULT_SIM, SimSettings } from '@/studio/physics/rig';
 import { useApp } from '@/store/useApp';
@@ -31,6 +33,8 @@ export default function Drape() {
   const { width } = useWindowDimensions();
   const [mode, setMode] = useState<Mode>('3d');
   const [motion, setMotion] = useState<Motion>('drape');
+  const [seq, setSeq] = useState<Clip[]>(DEFAULT_SEQUENCE);
+  const [useSeq, setUseSeq] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [view, setView] = useState<View3D>('front');
   const [wire, setWire] = useState(false);
@@ -55,7 +59,7 @@ export default function Drape() {
 
   const viewport = (h: number, heat = false) => (
     <View style={{ height: h }}>
-      <Viewport3D style={{ flex: 1 }} design={d} motion={motion} playing={playing} view={view} wireframe={wire} sim={sim} restartKey={restart} heatmap={heat ? strain : null} onStats={setStats} />
+      <Viewport3D style={{ flex: 1 }} design={d} motion={motion} sequence={useSeq ? seq : undefined} playing={playing} view={view} wireframe={wire} sim={sim} restartKey={restart} heatmap={heat ? strain : null} onStats={setStats} />
       {/* HUD */}
       <Row gap={6} style={[st.hud, { pointerEvents: "none" }]}>
         <View style={[st.dot, { backgroundColor: stats.fps > 40 ? '#2EBD6B' : '#E0A800' }]} />
@@ -87,13 +91,16 @@ export default function Drape() {
           <IconBtn name="replay" size={20} onPress={() => setRestart((r) => r + 1)} style={{ width: 32, height: 32 }} />
           <Num v="labelMd" numberOfLines={1}>{(stats.time ?? 0).toFixed(1)}<T v="labelMd" color={colors.outline}> s</T></Num>
           <Row gap={2} style={st.wind}><Icon name="air" size={14} color={colors.primary} /><Num v="labelMd" color={colors.primary}>{wind.toFixed(1)} m/s</Num></Row>
-          <Row style={[st.motion, { marginLeft: 'auto' }]}>
-            {(['drape', 'walk', 'turn', 'twirl'] as Motion[]).map((m) => (
-              <Pressable key={m} onPress={() => { setMotion(m); setPlaying(true); }} style={[st.motionBtn, motion === m && { backgroundColor: '#fff', ...shadow }]}>
-                <T v="labelMd" color={motion === m ? colors.primary : colors.onSurfaceVariant}>{m[0].toUpperCase() + m.slice(1)}</T>
-              </Pressable>
-            ))}
-          </Row>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, maxWidth: '100%' }} contentContainerStyle={st.motion}>
+            {MOTIONS.map(({ k: m, l }) => {
+              const on = useSeq ? seq[stats.clip ?? -1]?.motion === m : motion === m;
+              return (
+                <Pressable key={m} onPress={() => { setUseSeq(false); setMotion(m); setPlaying(true); }} style={[st.motionBtn, on && { backgroundColor: '#fff', ...shadow }]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                  <T v="labelMd" color={on ? colors.primary : colors.onSurfaceVariant}>{l}</T>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </Row>
         <Row gap={8} style={{ marginTop: 2 }}>
           <T v="labelSm" color={colors.outline}>Wind</T>
@@ -176,6 +183,18 @@ export default function Drape() {
       )}
 
       <View style={{ paddingHorizontal: 16 }}>
+        {(mode === '3d' || mode === 'stress' || mode === 'split') && (
+          <View style={st.panel}>
+            <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+              <T v="titleSm">Motion timeline</T>
+              <Pressable onPress={() => { setUseSeq(!useSeq); setPlaying(true); setRestart((r) => r + 1); }} style={[st.seqBtn, useSeq && { backgroundColor: colors.primary }]} accessibilityRole="switch" accessibilityState={{ checked: useSeq }} accessibilityLabel="Play the timeline">
+                <Icon name={useSeq ? 'stop' : 'play_arrow'} size={16} color={useSeq ? '#fff' : colors.primary} />
+                <T v="labelMd" color={useSeq ? '#fff' : colors.primary}>{useSeq ? 'Stop timeline' : 'Play timeline'}</T>
+              </Pressable>
+            </Row>
+            <TimelinePanel seq={seq} onChange={setSeq} active={useSeq} current={stats.clip ?? -1} />
+          </View>
+        )}
         {(mode === '3d' || mode === 'stress' || mode === 'split') && (
           <SimPanel
             design={d}
@@ -290,7 +309,9 @@ const st = StyleSheet.create({
   viewBtn: { width: 52, height: 38, borderRadius: radius.base, alignItems: 'center', justifyContent: 'center' },
   timeline: { position: 'absolute', left: 10, right: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: radius.lg, paddingHorizontal: 10, paddingTop: 8, ...shadow },
   wind: { backgroundColor: colors.primarySoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.base },
-  motion: { backgroundColor: colors.surfaceContainer, borderRadius: radius.base, padding: 2 },
+  motion: { backgroundColor: colors.surfaceContainer, borderRadius: radius.base, padding: 2, flexDirection: 'row' },
+  panel: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost, marginTop: 16 },
+  seqBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   motionBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.base },
   num: { width: 26, height: 26, borderRadius: 6, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   layer: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: radius.lg, padding: 10, borderWidth: 1, borderColor: colors.ghost },

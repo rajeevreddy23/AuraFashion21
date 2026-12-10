@@ -16,13 +16,14 @@ import { Design, Fabric, StrainPoint, strainColor } from './model';
 import { partTexture } from './motifs';
 import { buildSheet, buildSkirt, Collider, fabricPhysics, FabricPhysics, Vec3 } from './physics/cloth';
 import { clearLive, registerLive } from './export/live';
-import { BodyDims, bodyColliders, bodyDims, DEFAULT_SIM, hipJointY, newPose, Pose, SHEET_GRID, SimSettings, simEnv, SKIRT_GRID, stepPose, SUBSTEPS, yawXZ } from './physics/rig';
+import { BodyDims, bodyColliders, bodyDims, Clip, clipAt, DEFAULT_SIM, hipJointY, kneeY, newPose, petticoatShape, Pose, SHEET_GRID, SimSettings, simEnv, SKIRT_GRID, stepPose, stool, SUBSTEPS, toStage } from './physics/rig';
+export type { Clip } from './physics/rig';
 export type { SimSettings } from './physics/rig';
 
-export type Motion = 'drape' | 'walk' | 'twirl' | 'turn';
+export type Motion = 'drape' | 'walk' | 'twirl' | 'turn' | 'sit' | 'runway';
 export type View3D = 'front' | 'back' | 'side' | '360';
 
-export interface SimStatsOut { fps: number; frame: number; polys: number; time?: number; particles?: number; simMs?: number; substeps?: number; constraints?: number }
+export interface SimStatsOut { fps: number; frame: number; polys: number; time?: number; clip?: number; particles?: number; simMs?: number; substeps?: number; constraints?: number }
 
 export interface Garment3DProps {
   design: Design;
@@ -37,6 +38,8 @@ export interface Garment3DProps {
   wind?: number; // m/s (shorthand for sim.wind)
   /** cloth simulation settings (the Simulation panel); defaults to DEFAULT_SIM */
   sim?: Partial<SimSettings>;
+  /** a motion timeline that loops; overrides `motion` while set */
+  sequence?: Clip[];
   restartKey?: number;
   onStats?: (s: SimStatsOut) => void;
   background?: string;
@@ -143,7 +146,7 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
       ),
     [bustR, waistR, hipR, waistY, k, sh, male]
   );
-  const legGeo = useMemo(() => lathe(legProfile(k, hipR, male), 28), [k, hipR, male]);
+  const [shinGeo, thighGeo] = useMemo(() => splitProfile(legProfile(k, hipR, male), 0.45 * k).map((pr) => lathe(pr, 28)), [k, hipR, male]);
   const skinMat = (
     mannequin
       ? <meshStandardMaterial color={skin} roughness={0.7} metalness={0} wireframe={wire} />
@@ -163,8 +166,21 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
       <mesh geometry={torso} castShadow scale={male ? [1.06, 1, 0.9] : [1, 1, 0.94]}>{skinMat}</mesh>
       {/* legs */}
       {[-1, 1].map((sgn) => (
-        <LegPivot key={'l' + sgn} side={sgn < 0 ? 0 : 1} x={sgn * legX}>
-          <mesh geometry={legGeo} position={[sgn * legX, 0, 0.005]} castShadow>{skinMat}</mesh>
+        <LegPivot key={'l' + sgn} side={sgn < 0 ? 0 : 1} x={sgn * legX} lower={
+          <>
+            <mesh geometry={shinGeo} position={[sgn * legX, 0, 0.005]} castShadow>{skinMat}</mesh>
+            <mesh position={[sgn * legX, 0.03 + cm(b.heel) * 0.3, 0.05]} scale={[1, 0.8, 1]} castShadow>
+              <capsuleGeometry args={[0.032 * k, 0.12 * k, 6, 12]} />
+              <meshStandardMaterial color={mannequin ? MANNEQUIN : male ? '#2b2b30' : '#6B1E2A'} roughness={0.5} />
+            </mesh>
+          </>
+        }>
+          <mesh geometry={thighGeo} position={[sgn * legX, 0, 0.005]} castShadow>{skinMat}</mesh>
+          {/* knee cap: closes the joint when the leg bends */}
+          <mesh position={[sgn * legX, 0.45 * k, 0.005]} castShadow>
+            <sphereGeometry args={[splitProfile(legProfile(k, hipR, male), 0.45 * k)[0].slice(-1)[0][0], 16, 12]} />
+            {skinMat}
+          </mesh>
         </LegPivot>
       ))}
       {/* neck */}
@@ -260,15 +276,6 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
           </group>
         </group>
       ))}
-      {/* feet / shoes */}
-      {[-1, 1].map((sgn) => (
-        <LegPivot key={'f' + sgn} side={sgn < 0 ? 0 : 1} x={sgn * legX}>
-        <mesh position={[sgn * legX, 0.03 + cm(b.heel) * 0.3, 0.05]} scale={[1, 0.8, 1]} castShadow>
-          <capsuleGeometry args={[0.032 * k, 0.12 * k, 6, 12]} />
-          <meshStandardMaterial color={mannequin ? MANNEQUIN : male ? '#2b2b30' : '#6B1E2A'} roughness={0.5} />
-        </mesh>
-        </LegPivot>
-      ))}
     </group>
   );
 }
@@ -290,7 +297,8 @@ function Pants({ d, wire }: { d: Design; wire: boolean }) {
     const ease = style === 'palazzo' ? 0.022 * k : style === 'salwar' ? 0.04 * k : style === 'churidar' ? 0.004 * k : 0.012 * k;
     const prof = legProfile(k, hipR, male, ease, hem);
     if (style === 'salwar') for (let i = 3; i < prof.length; i++) prof[i][0] += 0.03 * k * (i / prof.length);
-    return lathe(prof, 32);
+    const [lo, hi] = splitProfile(prof, 0.45 * k);
+    return { lo: lathe(lo, 32), hi: lathe(hi, 32), knee: lo[lo.length - 1][0] };
   }, [style, k, hipR, male]);
   const hips = useMemo(
     () =>
@@ -309,8 +317,9 @@ function Pants({ d, wire }: { d: Design; wire: boolean }) {
     <group>
       <mesh geometry={hips} castShadow>{mat}</mesh>
       {[-1, 1].map((sgn) => (
-        <LegPivot key={sgn} side={sgn < 0 ? 0 : 1} x={sgn * legX}>
-          <mesh geometry={leg} position={[sgn * legX, 0, 0.005]} castShadow>{mat}</mesh>
+        <LegPivot key={sgn} side={sgn < 0 ? 0 : 1} x={sgn * legX} lower={<mesh geometry={leg.lo} position={[sgn * legX, 0, 0.005]} castShadow>{mat}</mesh>}>
+          <mesh geometry={leg.hi} position={[sgn * legX, 0, 0.005]} castShadow>{mat}</mesh>
+          <mesh position={[sgn * legX, 0.45 * k, 0.005]}><sphereGeometry args={[leg.knee, 16, 12]} />{mat}</mesh>
         </LegPivot>
       ))}
     </group>
@@ -394,15 +403,64 @@ function tuned(base: FabricPhysics, s: SimSettings): FabricPhysics {
 }
 
 /** advances the body pose once per frame; mounted first so the cloth reads this frame's pose */
-function RigDriver({ motion, timeRef }: { motion: Motion; timeRef: React.MutableRefObject<number> }) {
-  const { pose, playing, settings } = useSim();
+function RigDriver({ motion, sequence, timeRef, clipRef }: { motion: Motion; sequence?: Clip[]; timeRef: React.MutableRefObject<number>; clipRef: React.MutableRefObject<number> }) {
+  const { pose, playing, settings, dims } = useSim();
   useFrame((_s, dt) => {
     if (!playing) return;
     const h = Math.min(dt, 1 / 20) * settings.speed;
     timeRef.current += h;
-    stepPose(pose.current, motion, h);
+    let m: Motion = motion;
+    if (sequence && sequence.length) {
+      const c = clipAt(sequence, timeRef.current);
+      clipRef.current = c.index;
+      if (c.index >= 0) m = sequence[c.index].motion;
+    } else clipRef.current = -1;
+    stepPose(pose.current, m, h, dims);
   });
   return null;
+}
+
+/** the net petticoat (can-can) the skirt rests on; it is a collider, drawn faintly so sheer fabrics show it */
+function Petticoat({ d }: { d: Design }) {
+  const { pose, dims, settings } = useSim();
+  const g = useRef<THREE.Mesh>(null);
+  const length = Math.min(cm(d.pattern.skirtLength) + cm(d.body.heel) * 0.4, dims.waistY - 0.01);
+  const pet = petticoatShape(dims, d.type, d.pattern.flare, length);
+  const geo = useMemo(() => lathe([[pet.r1, pet.bottom], [pet.r0, pet.top], [dims.waistR + 0.005, dims.waistY - 0.02]], 48), [pet.r0, pet.r1, pet.top, pet.bottom, dims.waistR, dims.waistY]);
+  useFrame(() => { if (g.current) g.current.visible = settings.petticoat && pose.current.sit < 0.3; });
+  return (
+    <mesh ref={g} geometry={geo}>
+      <meshStandardMaterial color="#F4F0EA" transparent opacity={0.35} side={THREE.DoubleSide} depthWrite={false} roughness={0.9} />
+    </mesh>
+  );
+}
+
+/** the stool appears when the figure sits */
+function Stool() {
+  const { pose, dims } = useSim();
+  const g = useRef<THREE.Group>(null);
+  const s = stool(dims);
+  useFrame(() => {
+    if (!g.current) return;
+    const v = Math.min(1, pose.current.sit * 1.5);
+    g.current.visible = v > 0.02;
+    g.current.scale.set(1, Math.max(0.001, v), 1);
+  });
+  const h = s.top;
+  return (
+    <group ref={g} visible={false}>
+      <mesh position={[0, h - 0.02, (s.back + s.front - 0.13) / 2]} castShadow receiveShadow>
+        <boxGeometry args={[s.half * 2, 0.04, s.front - 0.08 - s.back + 0.05]} />
+        <meshStandardMaterial color="#6B4A35" roughness={0.6} />
+      </mesh>
+      {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => (
+        <mesh key={`${x}${z}`} position={[x * (s.half - 0.03), (h - 0.04) / 2, (s.back + s.front - 0.13) / 2 + z * ((s.front - s.back - 0.03) / 2 - 0.03)]}>
+          <cylinderGeometry args={[0.018, 0.018, h - 0.04, 10]} />
+          <meshStandardMaterial color="#5A3D2B" roughness={0.6} />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
 /** the avatar, blouse and trousers follow the body's turn and hip sway */
@@ -412,22 +470,50 @@ function BodyGroup({ children }: { children: React.ReactNode }) {
   useFrame(() => {
     if (!g.current) return;
     g.current.rotation.y = pose.current.spin;
-    g.current.position.set(pose.current.hip[0], pose.current.hip[1], 0);
+    g.current.position.set(pose.current.root[0], pose.current.root[1], pose.current.root[2]);
   });
   return <group ref={g}>{children}</group>;
 }
 
-/** a leg that swings about the hip joint with the walk cycle (avatar legs, shoes and trouser legs) */
-function LegPivot({ side, x, children }: { side: 0 | 1; x: number; children: React.ReactNode }) {
+/** a leg that swings at the hip and bends at the knee (avatar legs, shoes and trouser legs) */
+function LegPivot({ side, x, children, lower }: { side: 0 | 1; x: number; children?: React.ReactNode; lower?: React.ReactNode }) {
   const { pose, dims } = useSim();
   const g = useRef<THREE.Group>(null);
+  const kg = useRef<THREE.Group>(null);
   const hj = hipJointY(dims);
-  useFrame(() => { if (g.current) g.current.rotation.x = -pose.current.legs[side]; });
+  const ky = kneeY(dims);
+  useFrame(() => {
+    if (g.current) g.current.rotation.x = -pose.current.legs[side];
+    if (kg.current) kg.current.rotation.x = pose.current.knees[side];
+  });
   return (
     <group ref={g} position={[x, hj, 0]}>
-      <group position={[-x, -hj, 0]}>{children}</group>
+      <group position={[-x, -hj, 0]}>
+        {children}
+        <group ref={kg} position={[x, ky, 0]}>
+          <group position={[-x, -ky, 0]}>{lower}</group>
+        </group>
+      </group>
     </group>
   );
+}
+
+/** split a lathe profile (ankle → hip) at a height: [below, above] */
+function splitProfile(prof: [number, number][], y: number): [[number, number][], [number, number][]] {
+  const lo: [number, number][] = [], hi: [number, number][] = [];
+  for (let i = 0; i < prof.length; i++) {
+    const [r, py] = prof[i];
+    if (py <= y) lo.push([r, py]);
+    if (py >= y) hi.push([r, py]);
+    const nx = prof[i + 1];
+    if (nx && py < y && nx[1] > y) {
+      const t = (y - py) / (nx[1] - py);
+      const at: [number, number] = [r + (nx[0] - r) * t, y];
+      lo.push(at);
+      hi.push(at);
+    }
+  }
+  return [lo, hi];
 }
 
 /* ---------------------------------------------------------------- skirt (XPBD cloth) */
@@ -437,10 +523,17 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
   const p = d.pattern;
   const k = dims.k;
   const waistY = dims.waistY;
-  const waistR = dims.waistR + 0.012;
-  const hipR = dims.hipR + 0.02;
+  // ease: the waistband sits just outside the body and the hip line clears the petticoat
+  const waistR = dims.waistR + 0.02;
+  const hipR = dims.hipR + 0.035;
   const length = Math.min(cm(p.skirtLength) + cm(b.heel) * 0.4, waistY - 0.01);
   const hemR = hipR + 0.08 + p.flare * 0.42;
+  const pet = settings.petticoat ? petticoatShape(dims, d.type, p.flare, length) : null;
+  const colliders = (ps: Pose) => {
+    const c = bodyColliders(dims, ps, false);
+    if (pet && ps.sit < 0.3) c.push({ kind: 'ring', y0: pet.bottom + ps.root[1], r0: pet.r1, y1: pet.top + ps.root[1], r1: pet.r0, cx: ps.root[0], cz: ps.root[2] });
+    return c;
+  };
   const f = d.fabrics.skirt;
   const { rings, segs } = SKIRT_GRID[settings.resolution];
   const base = useMemo(() => fabricPhysics(f), [f]);
@@ -449,7 +542,8 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
     const sk = buildSkirt({ rings, segs, waistY, waistR, hipR, hemR, length, kalis: p.kaliCount, phys: tuned(base, settings) });
     const pinRest = sk.cloth.pos.slice(0, segs * 3);
     // pre-roll one second of real simulation so the skirt appears already hanging instead of as a cone
-    const warm = bodyColliders(dims, newPose(), false);
+    sk.cloth.selfCollision = settings.selfCollision;
+    const warm = colliders(newPose());
     const env = simEnv({ ...settings, wind: 0, gust: 0 });
     for (let i = 0; i < 60; i++) sk.cloth.step(1 / 60, env, warm, 6);
     // render mesh: one extra column duplicates the first so the fabric texture wraps without a seam
@@ -470,10 +564,10 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
     g.setIndex(idx);
     return { ...sk, pinRest, g, pos, col, cols };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rings, segs, waistY, waistR, hipR, hemR, length, p.kaliCount, base, dims, restartKey]);
+  }, [rings, segs, waistY, waistR, hipR, hemR, length, p.kaliCount, base, dims, restartKey, !!pet]);
   useEffect(() => () => sim.g.dispose(), [sim]);
   // slider changes retune the running cloth without restarting it
-  useEffect(() => { sim.cloth.phys = tuned(base, settings); }, [sim, base, settings]);
+  useEffect(() => { sim.cloth.phys = tuned(base, settings); sim.cloth.selfCollision = settings.selfCollision; }, [sim, base, settings]);
 
   const waistHeat = heat?.find((h) => h.id === 'waistband')?.kpa ?? 0;
   const flareHeat = heat?.find((h) => h.id === 'skirt')?.kpa ?? 0;
@@ -482,10 +576,11 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
   const writeMesh = () => {
     const { cloth, pos, col, cols, g } = sim;
     const P = cloth.pos;
+    const ox = pose.current.root[0], oz = pose.current.root[2];
     for (let r = 0; r <= rings; r++) {
       // ring mean radius → how far each point sits out (crest) or in (valley) of a fold, for shading
       let mean = 0;
-      for (let s = 0; s < segs; s++) { const i = (r * segs + s) * 3; mean += Math.hypot(P[i], P[i + 2]); }
+      for (let s = 0; s < segs; s++) { const i = (r * segs + s) * 3; mean += Math.hypot(P[i] - ox, P[i + 2] - oz); }
       mean /= segs;
       const v = r / rings;
       if (heat) tmp.set(strainColor(waistHeat * (1 - v) * (1 - v) + flareHeat * v));
@@ -494,7 +589,7 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
         pos[dst] = P[src]; pos[dst + 1] = P[src + 1]; pos[dst + 2] = P[src + 2];
         if (heat) { col[dst] = tmp.r; col[dst + 1] = tmp.g; col[dst + 2] = tmp.b; }
         else {
-          const crest = (Math.hypot(P[src], P[src + 2]) - mean) / Math.max(0.01, mean * 0.12);
+          const crest = (Math.hypot(P[src] - ox, P[src + 2] - oz) - mean) / Math.max(0.01, mean * 0.12);
           const ao = Math.min(1, Math.max(0.72, 0.92 + crest * 0.08)) * (1 - 0.12 * Math.max(0, 1 - v / 0.12));
           col[dst] = col[dst + 1] = col[dst + 2] = ao;
         }
@@ -508,7 +603,7 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
     const prof: [number, number][] = [];
     for (let r = 0; r <= rings; r += 3) {
       let m = 0, y = 0;
-      for (let s = 0; s < segs; s++) { const i = (r * segs + s) * 3; m += Math.hypot(P[i], P[i + 2]); y += P[i + 1]; }
+      for (let s = 0; s < segs; s++) { const i = (r * segs + s) * 3; m += Math.hypot(P[i] - ox, P[i + 2] - oz); y += P[i + 1]; }
       prof.push([y / segs, (m / segs) * 0.9]);
     }
     skirtProfile.current = prof;
@@ -519,12 +614,9 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
     if (!playing) return;
     const { cloth, pinRest } = sim;
     const ps = pose.current;
-    for (let i = 0; i < segs; i++) {
-      const [x, z] = yawXZ(pinRest[i * 3], pinRest[i * 3 + 2], ps.spin);
-      cloth.setPin(i, x + ps.hip[0], pinRest[i * 3 + 1] + ps.hip[1], z);
-    }
+    for (let i = 0; i < segs; i++) cloth.setPin(i, ...toStage(ps, pinRest[i * 3], pinRest[i * 3 + 1], pinRest[i * 3 + 2]));
     const sub = SUBSTEPS[settings.quality];
-    cloth.step(dt * settings.speed, simEnv(settings), bodyColliders(dims, ps, false), sub);
+    cloth.step(dt * settings.speed, simEnv(settings), colliders(ps), sub);
     simStats.current = { particles: cloth.n, ms: cloth.stats.ms, substeps: sub, constraints: cloth.stats.constraints };
     writeMesh();
   });
@@ -557,6 +649,7 @@ function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey
       return [x, shoulderY + 0.012 - Math.max(0, Math.abs(x) - 0.06) * 0.22, z];
     };
     const sh = buildSheet({ cols, rows, width: wid, length: len, top, phys: tuned(base, settings) });
+    sh.cloth.selfCollision = settings.selfCollision;
     const pinRest = sh.cloth.pos.slice(0, cols * 3);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(sh.cloth.pos, 3));
@@ -573,21 +666,18 @@ function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cols, rows, wid, len, shoulderY, R, base, dims, restartKey]);
   useEffect(() => () => sim.g.dispose(), [sim]);
-  useEffect(() => { sim.cloth.phys = tuned(base, settings); }, [sim, base, settings]);
+  useEffect(() => { sim.cloth.phys = tuned(base, settings); sim.cloth.selfCollision = settings.selfCollision; }, [sim, base, settings]);
 
   useFrame((_s, dt) => {
     if (!playing) return;
     const { cloth, pinRest, g } = sim;
     const ps = pose.current;
-    for (let i = 0; i < cols; i++) {
-      const [x, z] = yawXZ(pinRest[i * 3], pinRest[i * 3 + 2], ps.spin);
-      cloth.setPin(i, x + ps.hip[0], pinRest[i * 3 + 1], z);
-    }
+    for (let i = 0; i < cols; i++) cloth.setPin(i, ...toStage(ps, pinRest[i * 3], pinRest[i * 3 + 1], pinRest[i * 3 + 2]));
     const colliders: Collider[] = bodyColliders(dims, ps, true);
     const prof = skirtProfile.current;
     for (let i = 0; i + 1 < prof.length; i++) {
       const [ya, ra] = prof[i], [yb, rb] = prof[i + 1];
-      colliders.push({ kind: 'ring', y0: Math.min(ya, yb), r0: ya < yb ? ra : rb, y1: Math.max(ya, yb), r1: ya < yb ? rb : ra, cx: ps.hip[0], cz: 0 });
+      colliders.push({ kind: 'ring', y0: Math.min(ya, yb), r0: ya < yb ? ra : rb, y1: Math.max(ya, yb), r1: ya < yb ? rb : ra, cx: ps.root[0], cz: ps.root[2] });
     }
     cloth.step(dt * settings.speed, simEnv(settings), colliders, SUBSTEPS[settings.quality]);
     const s = simStats.current;
@@ -611,6 +701,7 @@ function Stage(props: Garment3DProps) {
   const settings = useMemo<SimSettings>(() => ({ ...DEFAULT_SIM, ...(props.wind !== undefined ? { wind: props.wind } : null), ...props.sim }), [props.sim, props.wind]);
   const group = useRef<THREE.Group>(null);
   const timeRef = useRef(0);
+  const clipRef = useRef(-1);
   const auto = useRef(0);
   const stats = useRef({ frames: 0, acc: 0, fps: 60 });
   const pose = useRef<Pose>(newPose());
@@ -650,7 +741,7 @@ function Stage(props: Garment3DProps) {
       st.frames = 0;
       st.acc = 0;
       const ss = simStats.current;
-      onStats?.({ fps: st.fps, frame: Math.floor((timeRef.current * 30) % 120), polys: state.gl.info.render.triangles, time: timeRef.current, particles: ss.particles, simMs: +ss.ms.toFixed(2), substeps: ss.substeps, constraints: ss.constraints });
+      onStats?.({ fps: st.fps, frame: Math.floor((timeRef.current * 30) % 120), polys: state.gl.info.render.triangles, time: timeRef.current, clip: clipRef.current, particles: ss.particles, simMs: +ss.ms.toFixed(2), substeps: ss.substeps, constraints: ss.constraints });
     }
     // the cloth components add their numbers to this each frame
     simStats.current = { particles: 0, ms: 0, substeps: simStats.current.substeps, constraints: 0 };
@@ -663,10 +754,12 @@ function Stage(props: Garment3DProps) {
   return (
     <SimCtx.Provider value={shared}>
       <group ref={group}>
-        <RigDriver motion={motion} timeRef={timeRef} />
+        <RigDriver motion={motion} sequence={props.sequence} timeRef={timeRef} clipRef={clipRef} />
+        <Stool />
         <BodyGroup>
           {showAvatar && <group userData={{ part: 'avatar', name: 'Avatar' }}><Avatar d={d} wire={wireframe} /></group>}
           {showGarment && !hide('blouse') && <group userData={{ part: 'garment', name: 'Blouse', color: d.fabrics.blouse.color }}><Blouse d={d} heat={heatmap ?? null} wire={wireframe} /></group>}
+          {showGarment && d.type !== 'blouse' && (!d.pants || d.pants === 'none') && !hide('skirt') && !heatmap && <Petticoat d={d} />}
           {showGarment && d.pants && d.pants !== 'none' && !hide('skirt') && <group userData={{ part: 'garment', name: 'Trousers', color: d.pantsColor ?? d.fabrics.skirt.color }}><Pants d={d} wire={wireframe} /></group>}
         </BodyGroup>
         {showGarment && d.type !== 'blouse' && !hide('skirt') && <Skirt d={d} heat={heatmap ?? null} wire={wireframe} restartKey={restartKey} />}

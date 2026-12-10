@@ -65,14 +65,35 @@ export default function SimPanel({ design, settings, onChange, onPickFabric }: {
       <Segmented<SimQuality> small value={settings.quality} onChange={(q) => onChange({ quality: q })} items={[{ key: 'draft', label: 'Draft' }, { key: 'standard', label: 'Standard' }, { key: 'high', label: 'High' }]} />
       <T v="labelLg" style={{ marginTop: 12, marginBottom: 6 }}>Mesh resolution</T>
       <Segmented<SimResolution> small value={settings.resolution} onChange={(r) => onChange({ resolution: r })} items={[{ key: 'low', label: 'Low' }, { key: 'medium', label: 'Medium' }, { key: 'high', label: 'High' }]} />
+      <View style={{ marginTop: 12, gap: 8 }}>
+        <Toggle on={settings.selfCollision} label="Self-collision" sub="Folds stack instead of passing through each other (about 2× the work)" onPress={() => onChange({ selfCollision: !settings.selfCollision })} />
+        <Toggle on={settings.petticoat} label="Petticoat / can-can" sub="The stiff net layer under a lehenga or saree that holds its shape" onPress={() => onChange({ petticoat: !settings.petticoat })} />
+      </View>
       <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>
-        Changing the resolution rebuilds the cloth. Not yet simulated: cloth touching itself (self-collision) and the blouse, which stays a fitted shell.
+        Changing the resolution or the petticoat rebuilds the cloth.
       </T>
     </View>
   );
 }
 
+function Toggle({ on, label, sub, onPress }: { on: boolean; label: string; sub: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={st.toggle} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label}>
+      <View style={{ flex: 1 }}>
+        <T v="labelLg">{label}</T>
+        <T v="bodySm" color={colors.onSurfaceVariant}>{sub}</T>
+      </View>
+      <View style={[st.track, on && { backgroundColor: colors.primary }]}>
+        <View style={[st.knob, on && { transform: [{ translateX: 18 }] }]} />
+      </View>
+    </Pressable>
+  );
+}
+
 const st = StyleSheet.create({
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  track: { width: 42, height: 24, borderRadius: 12, backgroundColor: colors.outline, padding: 3 },
+  knob: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff' },
   box: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost, marginTop: 16 },
   fab: { width: 92, padding: 6, borderRadius: radius.base, borderWidth: 1, borderColor: colors.ghost, backgroundColor: colors.surfaceLow, gap: 3 },
   fabOn: { backgroundColor: colors.primary, borderColor: colors.primary },
