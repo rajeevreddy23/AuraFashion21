@@ -1,3 +1,4 @@
+import type { Accessory } from './accessories';
 import type { MotifPlacement } from './motifs';
 
 /**
@@ -68,6 +69,7 @@ export interface Design {
   fabrics: Record<'skirt' | 'blouse' | 'dupatta' | 'lining', Fabric>;
   trims: string[];
   motifs: MotifPlacement[]; // small designs (buttis) placed on the garment
+  accessories?: Accessory[]; // jewellery, chains, tassels, buttons (simulated in 3D)
   sourceProductId?: string; // when customising a shop dress
   sex?: 'f' | 'm';
   skin?: string;

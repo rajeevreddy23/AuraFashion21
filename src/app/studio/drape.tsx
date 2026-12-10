@@ -8,6 +8,7 @@ import Viewport3D from '@/studio/Viewport3D';
 import PatternCanvas from '@/studio/PatternCanvas';
 import { Motion, SimStatsOut, View3D } from '@/studio/Garment3D';
 import SimPanel, { withFabric } from '@/studio/SimPanel';
+import AccessoryPanel from '@/studio/AccessoryPanel';
 import TimelinePanel, { DEFAULT_SEQUENCE, MOTIONS } from '@/studio/TimelinePanel';
 import type { Clip } from '@/studio/physics/rig';
 import ExportSheet from '@/studio/ExportSheet';
@@ -193,6 +194,12 @@ export default function Drape() {
               </Pressable>
             </Row>
             <TimelinePanel seq={seq} onChange={setSeq} active={useSeq} current={stats.clip ?? -1} />
+          </View>
+        )}
+        {(mode === '3d' || mode === 'stress' || mode === 'split') && (
+          <View style={st.panel}>
+            <T v="titleSm" style={{ marginBottom: 8 }}>Jewellery & accessories</T>
+            <AccessoryPanel design={d} onChange={(list) => update((x) => { x.accessories = list; })} />
           </View>
         )}
         {(mode === '3d' || mode === 'stress' || mode === 'split') && (

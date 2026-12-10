@@ -14,7 +14,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Design, Fabric, StrainPoint, strainColor } from './model';
 import { partTexture } from './motifs';
-import { buildSheet, buildSkirt, Collider, fabricPhysics, FabricPhysics, Vec3 } from './physics/cloth';
+import { buildSheet, buildSkirt, Cloth, Collider, fabricPhysics, FabricPhysics, Vec3 } from './physics/cloth';
+import { Accessory, ACCESSORY_KINDS, buildRope, chainPhysics, METALS, samplePath } from './accessories';
 import { clearLive, registerLive } from './export/live';
 import { BodyDims, bodyColliders, bodyDims, Clip, clipAt, DEFAULT_SIM, hipJointY, kneeY, newPose, petticoatShape, Pose, SHEET_GRID, SimSettings, simEnv, SKIRT_GRID, stepPose, stool, SUBSTEPS, toStage } from './physics/rig';
 export type { Clip } from './physics/rig';
@@ -393,6 +394,8 @@ interface SimShared {
   /** inner skirt surface the dupatta rests on: [y, mean radius] from waist to hem, updated each frame */
   skirtProfile: React.MutableRefObject<[number, number][]>;
   simStats: React.MutableRefObject<{ particles: number; ms: number; substeps: number; constraints: number }>;
+  /** the dupatta's cloth, so tassels can hang from its corners */
+  dupattaCloth: React.MutableRefObject<{ cloth: Cloth; cols: number; rows: number } | null>;
 }
 const SimCtx = createContext<SimShared | null>(null);
 const useSim = () => useContext(SimCtx)!;
@@ -632,7 +635,7 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
 
 /* ---------------------------------------------------------------- dupatta (XPBD cloth) */
 function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey: number }) {
-  const { pose, dims, settings, playing, skirtProfile, simStats } = useSim();
+  const { pose, dims, settings, playing, skirtProfile, simStats, dupattaCloth } = useSim();
   const shoulderY = dims.waistY + 0.38 * dims.k;
   const len = Math.min(cm(d.pattern.dupattaLength) * 0.55, 1.35);
   const wid = cm(d.pattern.dupattaWidth) * 0.42; // gathered across the shoulders
@@ -667,6 +670,10 @@ function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey
   }, [cols, rows, wid, len, shoulderY, R, base, dims, restartKey]);
   useEffect(() => () => sim.g.dispose(), [sim]);
   useEffect(() => { sim.cloth.phys = tuned(base, settings); sim.cloth.selfCollision = settings.selfCollision; }, [sim, base, settings]);
+  useEffect(() => {
+    dupattaCloth.current = { cloth: sim.cloth, cols, rows };
+    return () => { dupattaCloth.current = null; };
+  }, [sim, cols, rows, dupattaCloth]);
 
   useFrame((_s, dt) => {
     if (!playing) return;
@@ -695,6 +702,178 @@ function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey
   );
 }
 
+/* ---------------------------------------------------------------- accessories (simulated chains & tassels) */
+function ellipseHalf(a: number, L: number) {
+  // semi-axis b of a half-ellipse (semi-axis a across) whose half perimeter is L (Ramanujan), by bisection
+  let lo = 0.001, hi = 2;
+  for (let i = 0; i < 40; i++) {
+    const b = (lo + hi) / 2;
+    const half = (Math.PI / 2) * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+    if (half > L) hi = b; else lo = b;
+  }
+  return (lo + hi) / 2;
+}
+
+/** what jewellery rests on: the outside of the blouse and of the skirt (computed once per frame, shared by all ropes) */
+const accCache = new WeakMap<Pose, { t: number; prof: [number, number][]; cols: Collider[] }>();
+function accessoryColliders(dims: BodyDims, ps: Pose, prof: [number, number][]): Collider[] {
+  const hit = accCache.get(ps);
+  if (hit && hit.t === ps.t && hit.prof === prof) return hit.cols;
+  const cols = bodyColliders(dims, ps, true, 0.022);
+  for (let i = 0; i + 1 < prof.length; i++) {
+    // the profile is stored at 90% of the skirt's mean radius (for the dupatta); jewellery sits on the outside
+    const [ya, ra] = prof[i], [yb, rb] = prof[i + 1];
+    cols.push({ kind: 'ring', y0: Math.min(ya, yb), r0: (ya < yb ? ra : rb) / 0.9 + 0.006, y1: Math.max(ya, yb), r1: (ya < yb ? rb : ra) / 0.9 + 0.006, cx: ps.root[0], cz: ps.root[2] });
+  }
+  accCache.set(ps, { t: ps.t, prof, cols });
+  return cols;
+}
+
+type RopeSpec = { pts: [number, number, number][]; pins: number[]; pinLocal?: [number, number, number][]; corner?: 'left' | 'right'; tassel?: boolean; pendant?: boolean };
+
+function ropeSpecs(a: Accessory, dims: BodyDims): RopeSpec[] {
+  const k = dims.k;
+  const L = a.size / 100;
+  const link = Math.max(0.008, (a.bead / 1000) * 1.4);
+  const n = (len: number) => Math.min(90, Math.max(6, Math.round(len / link)));
+  if (a.kind === 'necklace') {
+    const y = dims.waistY + 0.43 * k, za = -0.015, ax = 0.055 * k;
+    const b = ellipseHalf(ax, L);
+    const ctrl: [number, number, number][] = Array.from({ length: 24 }, (_, i) => { const t = (i / 23) * Math.PI; return [-ax * Math.cos(t), y, za + b * Math.sin(t)]; });
+    const pts = samplePath(ctrl, n(L));
+    return [{ pts, pins: [0, pts.length - 1], pinLocal: [pts[0], pts[pts.length - 1]], pendant: true }];
+  }
+  if (a.kind === 'waist-chain') {
+    const y = dims.waistY - 0.03 * k, ax = dims.waistR + 0.035;
+    const b = ellipseHalf(ax, L);
+    const ctrl: [number, number, number][] = Array.from({ length: 24 }, (_, i) => { const t = (i / 23) * Math.PI; return [-ax * Math.cos(t), y, b * Math.sin(t)]; });
+    const pts = samplePath(ctrl, n(L));
+    return [{ pts, pins: [0, pts.length - 1], pinLocal: [pts[0], pts[pts.length - 1]] }];
+  }
+  if (a.kind === 'latkan') {
+    return (['left', 'right'] as const).map((corner) => {
+      const m = n(L);
+      return { pts: Array.from({ length: m }, (_, i) => [0, -i * (L / (m - 1)), 0] as [number, number, number]), pins: [0], corner, tassel: true };
+    });
+  }
+  // back-dori: two strings from the back neckline opening
+  const y = dims.waistY + 0.27 * k, z = -(dims.bustR * 0.9 + 0.01);
+  return [-1, 1].map((s) => {
+    const m = n(L);
+    const pts = Array.from({ length: m }, (_, i) => [s * (0.012 + i * 0.002), y - i * (L / (m - 1)), z - 0.01] as [number, number, number]);
+    return { pts, pins: [0], pinLocal: [pts[0]], tassel: true };
+  });
+}
+
+function AccessoryRope({ a, spec, restartKey }: { a: Accessory; spec: RopeSpec; restartKey: number }) {
+  const { pose, dims, settings, playing, skirtProfile, dupattaCloth } = useSim();
+  const metal = METALS.find((m) => m.metal === a.metal) ?? METALS[0];
+  const beadR = Math.max(0.0015, a.bead / 2000);
+  const rope = useMemo(() => buildRope(spec.pts, spec.pins, chainPhysics(a.bead), a.size / 100 / spec.pts.length), [spec, a.bead, a.size, restartKey]);
+  const inst = useRef<THREE.InstancedMesh>(null);
+  const tassel = useRef<THREE.Mesh>(null);
+  const m4 = useMemo(() => new THREE.Matrix4(), []);
+  const big = spec.pendant ? Math.floor(spec.pts.length / 2) : -1;
+  const write = () => {
+    const P = rope.pos;
+    if (inst.current) {
+      for (let i = 0; i < rope.n; i++) {
+        const s = i === big ? 3.2 : 1;
+        m4.makeScale(s, s, s).setPosition(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+        inst.current.setMatrixAt(i, m4);
+      }
+      inst.current.instanceMatrix.needsUpdate = true;
+      inst.current.computeBoundingSphere();
+    }
+    if (tassel.current) {
+      const e = rope.n - 1;
+      const dx = P[e * 3] - P[(e - 1) * 3], dy = P[e * 3 + 1] - P[(e - 1) * 3 + 1], dz = P[e * 3 + 2] - P[(e - 1) * 3 + 2];
+      tassel.current.position.set(P[e * 3], P[e * 3 + 1], P[e * 3 + 2]);
+      tassel.current.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(dx, dy, dz).normalize());
+    }
+  };
+  const pinsNow = (ps: Pose) => {
+    if (spec.corner) {
+      const dc = dupattaCloth.current;
+      if (!dc) return false;
+      const idx = (dc.rows - 1) * dc.cols + (spec.corner === 'left' ? 0 : dc.cols - 1);
+      rope.setPin(0, dc.cloth.pos[idx * 3], dc.cloth.pos[idx * 3 + 1], dc.cloth.pos[idx * 3 + 2]);
+      return true;
+    }
+    spec.pins.forEach((pi, j) => rope.setPin(pi, ...toStage(ps, ...spec.pinLocal![j])));
+    return true;
+  };
+  useEffect(() => {
+    // settle before showing (and snap latkans to the dupatta corner)
+    if (spec.corner && dupattaCloth.current) {
+      const dc = dupattaCloth.current;
+      const idx = (dc.rows - 1) * dc.cols + (spec.corner === 'left' ? 0 : dc.cols - 1);
+      const [x, y, z] = [dc.cloth.pos[idx * 3], dc.cloth.pos[idx * 3 + 1], dc.cloth.pos[idx * 3 + 2]];
+      for (let i = 0; i < rope.n; i++) { rope.pos[i * 3] = x; rope.pos[i * 3 + 1] = y - (i * a.size) / 100 / rope.n; rope.pos[i * 3 + 2] = z; rope.prev.set(rope.pos.subarray(i * 3, i * 3 + 3), i * 3); }
+      rope.setPin(0, x, y, z);
+    }
+    const cols = accessoryColliders(dims, pose.current, skirtProfile.current);
+    for (let i = 0; i < 40; i++) { pinsNow(pose.current); rope.step(1 / 60, simEnv({ ...settings, wind: 0, gust: 0 }), cols, 8); }
+    write();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rope]);
+  useFrame((_s, dt) => {
+    if (!playing) return;
+    const ps = pose.current;
+    if (!pinsNow(ps)) return;
+    rope.step(dt * settings.speed, simEnv(settings), accessoryColliders(dims, ps, skirtProfile.current), 8);
+    write();
+  });
+  const name = ACCESSORY_KINDS.find((x) => x.kind === a.kind)?.name ?? a.kind;
+  return (
+    <group userData={{ part: 'garment', name: name.split(' (')[0], color: metal.color }}>
+      <instancedMesh ref={inst} args={[undefined, undefined, rope.n]} castShadow frustumCulled={false}>
+        <sphereGeometry args={[beadR, 10, 8]} />
+        <meshStandardMaterial color={metal.color} metalness={metal.metalness} roughness={metal.roughness} />
+      </instancedMesh>
+      {spec.tassel && (
+        <mesh ref={tassel} castShadow>
+          <coneGeometry args={[beadR * 3.2, 0.035, 12, 1, true]} />
+          <meshStandardMaterial color={metal.metal === 'pearl' ? '#9E1B32' : metal.color} metalness={metal.metalness * 0.6} roughness={0.5} side={THREE.DoubleSide} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+/** buttons are fixed to the blouse back opening (they turn with the body) */
+function Buttons({ a }: { a: Accessory }) {
+  const { dims } = useSim();
+  const metal = METALS.find((m) => m.metal === a.metal) ?? METALS[0];
+  const n = Math.max(1, Math.round(a.size));
+  const y0 = dims.waistY + 0.08 * dims.k, y1 = dims.waistY + 0.3 * dims.k;
+  return (
+    <group userData={{ part: 'garment', name: 'Buttons', color: metal.color }}>
+      {Array.from({ length: n }, (_, i) => {
+        const y = n === 1 ? (y0 + y1) / 2 : y0 + ((y1 - y0) * i) / (n - 1);
+        const t = (y - dims.waistY - 0.04 * dims.k) / (0.2 * dims.k);
+        const r = (dims.waistR + (dims.bustR - dims.waistR) * Math.min(1, Math.max(0, t))) * 1.04 + 0.012;
+        return (
+          <mesh key={i} position={[0, y, -r]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[a.bead / 2000, a.bead / 2000, 0.003, 16]} />
+            <meshStandardMaterial color={metal.color} metalness={metal.metalness} roughness={metal.roughness} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
+
+function Accessories({ d, restartKey }: { d: Design; restartKey: number }) {
+  const { dims } = useSim();
+  const list = (d.accessories ?? []).filter((a) => a.kind !== 'buttons');
+  return (
+    <>
+      {list.map((a) => ropeSpecs(a, dims).map((spec, j) => <AccessoryRope key={`${a.uid}-${j}-${a.size}-${a.bead}`} a={a} spec={spec} restartKey={restartKey} />))}
+    </>
+  );
+}
+
 /* ---------------------------------------------------------------- rig & stage */
 function Stage(props: Garment3DProps) {
   const { design: d, motion, playing, view, yaw = 0, heatmap, wireframe = false, showAvatar = true, showGarment = true, onStats, restartKey = 0 } = props;
@@ -707,10 +886,11 @@ function Stage(props: Garment3DProps) {
   const pose = useRef<Pose>(newPose());
   const skirtProfile = useRef<[number, number][]>([]);
   const simStats = useRef({ particles: 0, ms: 0, substeps: 0, constraints: 0 });
+  const dupattaCloth = useRef<{ cloth: Cloth; cols: number; rows: number } | null>(null);
   const b = d.body;
   const dims = useMemo(() => bodyDims(b, d.sex === 'm'), [b, d.sex]);
   useEffect(() => { pose.current = newPose(); timeRef.current = 0; }, [restartKey]);
-  const shared = useMemo<SimShared>(() => ({ pose, dims, settings, playing, skirtProfile, simStats }), [dims, settings, playing]);
+  const shared = useMemo<SimShared>(() => ({ pose, dims, settings, playing, skirtProfile, simStats, dupattaCloth }), [dims, settings, playing]);
   const baseYaw = { front: 0, back: Math.PI, side: Math.PI / 2, '360': 0 }[view];
   const { camera, size, gl, scene } = useThree();
   useEffect(() => {
@@ -758,12 +938,14 @@ function Stage(props: Garment3DProps) {
         <Stool />
         <BodyGroup>
           {showAvatar && <group userData={{ part: 'avatar', name: 'Avatar' }}><Avatar d={d} wire={wireframe} /></group>}
+          {showGarment && !heatmap && !hide('accessories') && (d.accessories ?? []).filter((a) => a.kind === 'buttons').map((a) => <Buttons key={a.uid} a={a} />)}
           {showGarment && !hide('blouse') && <group userData={{ part: 'garment', name: 'Blouse', color: d.fabrics.blouse.color }}><Blouse d={d} heat={heatmap ?? null} wire={wireframe} /></group>}
           {showGarment && d.type !== 'blouse' && (!d.pants || d.pants === 'none') && !hide('skirt') && !heatmap && <Petticoat d={d} />}
           {showGarment && d.pants && d.pants !== 'none' && !hide('skirt') && <group userData={{ part: 'garment', name: 'Trousers', color: d.pantsColor ?? d.fabrics.skirt.color }}><Pants d={d} wire={wireframe} /></group>}
         </BodyGroup>
         {showGarment && d.type !== 'blouse' && !hide('skirt') && <Skirt d={d} heat={heatmap ?? null} wire={wireframe} restartKey={restartKey} />}
         {showGarment && !hide('dupatta') && !heatmap && <Dupatta d={d} wire={wireframe} restartKey={restartKey} />}
+        {showGarment && !heatmap && !hide('accessories') && <Accessories d={d} restartKey={restartKey} />}
       </group>
     </SimCtx.Provider>
   );

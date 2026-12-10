@@ -138,3 +138,19 @@ test('a box collider (stool) holds the cloth up', () => {
   run(cloth, 2, calm, [{ kind: 'box', min: [-0.3, 0, -0.5], max: [0.3, 0.45, 0.5] }]);
   for (let i = 0; i < cloth.n; i++) assert.ok(cloth.pos[i * 3 + 1] > 0.45 - 1e-4 || Math.abs(cloth.pos[i * 3]) > 0.3, `particle ${i} inside the stool`);
 });
+
+test('a necklace chain hangs with gravity and rests on the body instead of passing through', async () => {
+  const { buildRope, chainPhysics, samplePath } = await import('../src/studio/accessories');
+  const pts = samplePath([[-0.06, 1.45, 0], [-0.08, 1.45, 0.2], [0, 1.45, 0.3], [0.08, 1.45, 0.2], [0.06, 1.45, 0]], 40);
+  const rope = buildRope(pts, [0, 39], chainPhysics(5), 0.012);
+  const chest: Collider = { kind: 'ring', y0: 1.1, r0: 0.14, y1: 1.45, r1: 0.1 };
+  run(rope, 3, calm, [chest], 12);
+  const mid = rope.pos[20 * 3 + 1];
+  assert.ok(mid < 1.4, `the middle drops (${mid})`);
+  for (let i = 0; i < rope.n; i++) {
+    const y = rope.pos[i * 3 + 1];
+    if (y < 1.1 || y > 1.45) continue;
+    const R = 0.14 + ((0.1 - 0.14) * (y - 1.1)) / 0.35;
+    assert.ok(Math.hypot(rope.pos[i * 3], rope.pos[i * 3 + 2]) >= R - 1e-3, `bead ${i} inside the chest`);
+  }
+});

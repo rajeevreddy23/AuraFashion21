@@ -43,18 +43,28 @@ export function liveMeshes(includeAvatar: boolean): MeshData[] {
     const N = geo.getAttribute('normal') as THREE.BufferAttribute;
     const UV = geo.getAttribute('uv') as THREE.BufferAttribute | undefined;
     m.multiplyMatrices(inv, mesh.matrixWorld);
-    nm.getNormalMatrix(m);
+    // instanced meshes (chain beads) are written out as one mesh with every instance baked in
+    const im = mesh as THREE.InstancedMesh;
+    const copies = im.isInstancedMesh ? im.count : 1;
     const count = P.count;
-    const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      v.fromBufferAttribute(P, i).applyMatrix4(m);
-      positions[i * 3] = v.x; positions[i * 3 + 1] = v.y; positions[i * 3 + 2] = v.z;
-      v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
-      normals[i * 3] = v.x; normals[i * 3 + 1] = v.y; normals[i * 3 + 2] = v.z;
+    const positions = new Float32Array(count * 3 * copies), normals = new Float32Array(count * 3 * copies);
+    const uvs = UV ? new Float32Array(count * 2 * copies) : undefined;
+    const baseIdx = geo.index ? Array.from(geo.index.array as ArrayLike<number>) : Array.from({ length: count }, (_, i) => i);
+    const indices = new Uint32Array(baseIdx.length * copies);
+    const mi = new THREE.Matrix4(), full = new THREE.Matrix4();
+    for (let c = 0; c < copies; c++) {
+      if (im.isInstancedMesh) { im.getMatrixAt(c, mi); full.multiplyMatrices(m, mi); } else full.copy(m);
+      nm.getNormalMatrix(full);
+      const o = c * count;
+      for (let i = 0; i < count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(full);
+        positions[(o + i) * 3] = v.x; positions[(o + i) * 3 + 1] = v.y; positions[(o + i) * 3 + 2] = v.z;
+        v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
+        normals[(o + i) * 3] = v.x; normals[(o + i) * 3 + 1] = v.y; normals[(o + i) * 3 + 2] = v.z;
+        if (UV && uvs) { uvs[(o + i) * 2] = UV.getX(i); uvs[(o + i) * 2 + 1] = UV.getY(i); }
+      }
+      for (let t = 0; t < baseIdx.length; t++) indices[c * baseIdx.length + t] = baseIdx[t] + o;
     }
-    let uvs: Float32Array | undefined;
-    if (UV) { uvs = new Float32Array(count * 2); for (let i = 0; i < count; i++) { uvs[i * 2] = UV.getX(i); uvs[i * 2 + 1] = UV.getY(i); } }
-    const indices = geo.index ? Uint32Array.from(geo.index.array as ArrayLike<number>) : Uint32Array.from({ length: count }, (_, i) => i);
     const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
     const c = new THREE.Color(mesh.userData.color ?? tag.color ?? mat.color ?? '#cccccc');
     out.push({

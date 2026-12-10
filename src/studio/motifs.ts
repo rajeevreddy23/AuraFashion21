@@ -22,6 +22,8 @@ export interface MotifPlacement {
   color: string;
   /** present when shape === 'image': the design picture itself (see tiles.ts) */
   tile?: Tile;
+  /** a single motif placed by hand at (u, v) on the part (0..1 across, 0..1 top → bottom) instead of a repeat */
+  at?: { u: number; v: number };
 }
 
 export const MOTIF_LIBRARY: { shape: MotifShape; name: string }[] = [
@@ -106,6 +108,7 @@ export function zoneSizeCm(d: Design, zone: Zone): { w: number; h: number } {
 }
 
 export function motifCount(d: Design, m: MotifPlacement) {
+  if (m.at) return 1;
   const z = zoneSizeCm(d, m.zone);
   if (z.w <= 0) return 0;
   const along = Math.floor(z.w / m.spacingCm);
@@ -171,7 +174,12 @@ export function partTexture(d: Design, part: Part): THREE.DataTexture {
         const m = motifs[k];
         const ucm = u * spanU, vcm = v * spanV;
         let cx: number, cy: number;
-        if (m.zone.endsWith('border')) {
+        if (m.at) {
+          cx = m.at.u * spanU;
+          cy = m.at.v * spanV;
+          // the skirt wraps around: measure the shortest way round
+          if (part === 'skirt' && Math.abs(ucm - cx) > spanU / 2) cx += ucm > cx ? spanU : -spanU;
+        } else if (m.zone.endsWith('border')) {
           cy = part === 'skirt' ? spanV * 0.83 : spanV * 0.9;
           if (part === 'dupatta' && m.zone === 'dupatta-border') {
             cy = spanV * 0.88;

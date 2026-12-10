@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { Image, LayoutChangeEvent, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors, radius, shadow } from '@/theme';
 import { BackHeader, Button, Chip, IconBtn, LabeledSlider, Num, Row, Screen, Segmented, T, Tag, toast } from '@/components/ui';
@@ -34,15 +34,18 @@ export default function MotifStudio() {
   const [spacing, setSpacing] = useState(12);
   const [color, setColor] = useState(COLORS[0]);
   const [view, setView] = useState<'3d' | '2d'>('3d');
+  const [mode, setMode] = useState<'repeat' | 'single'>('repeat');
+  const [at, setAt] = useState({ u: 0, v: 0.5 });
 
   const zones = ZONES.filter((z) => !(d.type === 'blouse' && z.zone.startsWith('skirt')));
-  const draft = { uid: 'draft', shape, zone, technique: tech, sizeCm: size, spacingCm: Math.max(spacing, size + 1), color };
+  const single = mode === 'single';
+  const draft = { uid: 'draft', shape, zone, technique: tech, sizeCm: size, spacingCm: Math.max(spacing, size + 1), color, ...(single ? { at } : {}) };
   const count = motifCount(d, draft);
   const total = useMemo(() => d.motifs.reduce((s, m) => s + motifCostEstimate(d, m), 0), [d]);
 
   const add = () => {
     if (count > 3000) return toast('Too many motifs — increase spacing');
-    if (!addMotif({ shape, zone, technique: tech, sizeCm: size, spacingCm: Math.max(spacing, size + 1), color })) {
+    if (!addMotif({ shape, zone, technique: tech, sizeCm: size, spacingCm: Math.max(spacing, size + 1), color, ...(single ? { at } : {}) })) {
       toast('Free plan: up to 3 motif layers — upgrade to add more');
       router.push('/wallet');
       return;
@@ -102,9 +105,22 @@ export default function MotifStudio() {
           {TECHNIQUES.map((t) => <Chip key={t.t} label={t.name} icon={t.metallic ? 'auto_awesome' : undefined} active={tech === t.t} onPress={() => setTech(t.t)} />)}
         </Row>
 
+        <T v="titleSm" style={{ marginTop: 16, marginBottom: 8 }}>4. Placement</T>
+        <Segmented value={mode} onChange={setMode} items={[{ key: 'repeat', label: 'Repeat pattern', icon: 'grid_on' }, { key: 'single', label: 'Place one (drag)', icon: 'pan_tool' }]} />
+        {single && (
+          <PlacementPad
+            part={PART_OF[zone] === 'front' || PART_OF[zone] === 'back' ? 'blouse' : PART_OF[zone] === 'sleeve' ? 'sleeve' : (PART_OF[zone] as 'skirt' | 'dupatta')}
+            fabric={PART_OF[zone] === 'dupatta' ? d.fabrics.dupatta.color : PART_OF[zone] === 'skirt' ? d.fabrics.skirt.color : d.fabrics.blouse.color}
+            at={at}
+            onMove={setAt}
+            placed={d.motifs.filter((m) => m.at && m.zone === zone).map((m) => ({ ...m.at!, color: m.color }))}
+            color={color}
+          />
+        )}
+
         <View style={st.box}>
           <LabeledSlider label="Motif size" value={size} display={`${size.toFixed(1)} cm`} min={1.5} max={15} step={0.5} onChange={setSize} />
-          <LabeledSlider label={zone.endsWith('border') ? 'Gap between motifs' : 'Spacing (grid)'} value={spacing} display={`${spacing} cm`} min={3} max={40} step={1} onChange={setSpacing} />
+          {!single && <LabeledSlider label={zone.endsWith('border') ? 'Gap between motifs' : 'Spacing (grid)'} value={spacing} display={`${spacing} cm`} min={3} max={40} step={1} onChange={setSpacing} />}
           <T v="labelMd" color={colors.onSurfaceVariant} style={{ marginBottom: 6 }}>Colour</T>
           <Row gap={8} style={{ flexWrap: 'wrap' }}>
             {COLORS.map((c) => (
@@ -131,7 +147,7 @@ export default function MotifStudio() {
               <View style={[st.mIcon, { backgroundColor: d.fabrics.skirt.color }]}>{m.tile ? <Image source={{ uri: `data:image/jpeg;base64,${m.tile.jpg}` }} style={{ width: 26, height: 26 }} resizeMode="contain" /> : <MotifIcon shape={m.shape} size={26} color={m.color} />}</View>
               <View style={{ flex: 1 }}>
                 <T v="titleSm" numberOfLines={1}>{motifName(m)} • {TECHNIQUES.find((x) => x.t === m.technique)!.name}</T>
-                <Num v="bodySm" color={colors.onSurfaceVariant}>{ZONES.find((z) => z.zone === m.zone)!.name} • {m.sizeCm} cm every {m.spacingCm} cm • {motifCount(d, m)} pcs</Num>
+                <Num v="bodySm" color={colors.onSurfaceVariant}>{ZONES.find((z) => z.zone === m.zone)!.name} • {m.at ? `${m.sizeCm} cm, placed by hand` : `${m.sizeCm} cm every ${m.spacingCm} cm • ${motifCount(d, m)} pcs`}</Num>
               </View>
               <Num v="labelLg">{rupee(motifCostEstimate(d, m))}</Num>
               <IconBtn name="delete_outline" size={20} color={colors.maroon} onPress={() => removeMotif(m.uid)} />
@@ -154,7 +170,62 @@ export default function MotifStudio() {
   );
 }
 
+/**
+ * Drag-to-place pad for one motif. The skirt runs all the way round, so the pad is centred on the front
+ * (u = 0) with the back seam at both edges.
+ */
+function PlacementPad({ part, fabric, at, onMove, placed, color }: { part: 'skirt' | 'dupatta' | 'blouse' | 'sleeve'; fabric: string; at: { u: number; v: number }; onMove: (p: { u: number; v: number }) => void; placed: { u: number; v: number; color: string }[]; color: string }) {
+  const [size, setSize] = useState({ w: 1, h: 1 });
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+  const wrap = part === 'skirt';
+  const toX = (u: number) => (wrap ? ((u + 0.5) % 1) : u);
+  const fromX = (x: number) => (wrap ? (x + 0.5) % 1 : x);
+  const clamp = (v: number) => Math.min(0.98, Math.max(0.02, v));
+  const set = (lx: number, ly: number) => onMove({ u: fromX(clamp(lx / sizeRef.current.w)), v: clamp(ly / sizeRef.current.h) });
+  const pr = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => set(e.nativeEvent.locationX, e.nativeEvent.locationY),
+      onPanResponderMove: (e) => set(e.nativeEvent.locationX, e.nativeEvent.locationY),
+    })
+  ).current;
+  const h = part === 'dupatta' ? 260 : 180;
+  return (
+    <View style={{ marginTop: 10 }}>
+      <View
+        style={[st.pad, { height: h, backgroundColor: fabric }]}
+        onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+        {...pr.panHandlers}
+        accessibilityLabel="Drag to place the motif"
+      >
+        {wrap && (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <View style={[st.guide, { left: '50%' }]} />
+            <T v="labelSm" color="#fff" style={[st.padLabel, { left: '50%', marginLeft: -16 }]}>FRONT</T>
+            <T v="labelSm" color="#fff" style={[st.padLabel, { left: 6 }]}>BACK</T>
+          </View>
+        )}
+        {placed.map((p, i) => (
+          <View key={i} pointerEvents="none" style={[st.dotPlaced, { left: toX(p.u) * size.w - 6, top: p.v * size.h - 6, backgroundColor: p.color }]} />
+        ))}
+        <View pointerEvents="none" style={[st.marker, { left: toX(at.u) * size.w - 14, top: at.v * size.h - 14, borderColor: color }]}>
+          <Icon name="add" size={18} color="#fff" />
+        </View>
+      </View>
+      <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>Drag on the fabric to choose the spot, then tap “Add to dress”. The 3D preview shows it on the garment.</T>
+    </View>
+  );
+}
+
 const st = StyleSheet.create({
+  pad: { borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: colors.ghost },
+  guide: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.5)' },
+  padLabel: { position: 'absolute', top: 4, opacity: 0.85 },
+  dotPlaced: { position: 'absolute', width: 12, height: 12, borderRadius: 6, borderWidth: 1, borderColor: '#fff' },
+  marker: { position: 'absolute', width: 28, height: 28, borderRadius: 14, borderWidth: 3, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
   stage: { marginHorizontal: 16, marginTop: 10, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.ghost },
   motif: { width: 88, alignItems: 'center', padding: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.ghost, backgroundColor: '#fff' },
   box: { marginTop: 16, backgroundColor: '#fff', borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost },

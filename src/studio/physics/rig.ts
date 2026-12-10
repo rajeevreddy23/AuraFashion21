@@ -167,15 +167,17 @@ export function toStage(p: Pose, x: number, y: number, z: number): [number, numb
 }
 
 /** collision shapes of the body in its current pose (stage frame, y up, front = +z) */
-export function bodyColliders(d: BodyDims, p: Pose, withUpperBody: boolean): Collider[] {
+export function bodyColliders(d: BodyDims, p: Pose, withUpperBody: boolean, pad = 0): Collider[] {
   const [hx, hy, hz] = p.root;
   const out: Collider[] = [];
   // hips and seat: surfaces of revolution matching the avatar's lathe profile
   out.push({ kind: 'ring', y0: d.waistY - 0.22 * d.k + hy, r0: d.hipR * 0.85, y1: d.waistY - 0.12 * d.k + hy, r1: d.hipR, cx: hx, cz: hz });
   out.push({ kind: 'ring', y0: d.waistY - 0.12 * d.k + hy, r0: d.hipR, y1: d.waistY + 0.04 * d.k + hy, r1: d.waistR, cx: hx, cz: hz });
   if (withUpperBody) {
-    out.push({ kind: 'ring', y0: d.waistY + 0.04 * d.k + hy, r0: d.waistR, y1: d.waistY + 0.24 * d.k + hy, r1: d.bustR, cx: hx, cz: hz });
-    out.push({ kind: 'ring', y0: d.waistY + 0.24 * d.k + hy, r0: d.bustR, y1: d.waistY + 0.38 * d.k + hy, r1: d.sh * 0.72, cx: hx, cz: hz });
+    // pad > 0 gives the outside of the blouse (jewellery rests on the garment, not the skin)
+    out.push({ kind: 'ring', y0: d.waistY + 0.04 * d.k + hy, r0: d.waistR + pad, y1: d.waistY + 0.24 * d.k + hy, r1: d.bustR + pad, cx: hx, cz: hz });
+    out.push({ kind: 'ring', y0: d.waistY + 0.24 * d.k + hy, r0: d.bustR + pad, y1: d.waistY + 0.38 * d.k + hy, r1: d.sh * 0.72 + pad, cx: hx, cz: hz });
+    out.push({ kind: 'capsule', a: toStage(p, 0, d.waistY + 0.38 * d.k, 0), b: toStage(p, 0, d.waistY + 0.5 * d.k, 0), r: 0.05 * d.k + pad * 0.3 });
     // shoulders, so a dupatta rests on them
     for (const sgn of [-1, 1]) {
       out.push({ kind: 'capsule', a: toStage(p, sgn * 0.05, d.waistY + 0.4 * d.k, 0), b: toStage(p, sgn * d.sh * 0.95, d.waistY + 0.36 * d.k, 0), r: 0.045 * d.k });
