@@ -38,7 +38,7 @@ Status: ✅ built and tested · 🟡 partly built · ⏭ planned (phase noted)
 | Sewing lines editor (pick two edges → sew; plain / eased / gathered with length checks) | ✅ (arrangement points still planned) | `/studio/cad` → Sew |
 | Topstitch (single / twin needle), piping cord, metal or invisible zip, hooks in 3D; costed in the tech pack | ✅ blouse (skirt hem stitching and elastic still planned) | `/studio/construction`, `construction.ts`, `Construction3D.tsx` |
 | Full blouse cloth sim + arm collision + cloth-on-cloth | ⏭ later (see `docs/STUDIO.md` limits) | |
-| Pose library + custom keyframes per joint | ⏭ later — needs arm rig rework | |
+| Pose library + keyframe timeline (legs, knees, body turn, hip sway, sit); cloth follows; used by Render studio “My pose” | ✅ (arms stay in A-pose: arm keyframes need the arm rig rework) | `/studio/pose`, `rig.sampleKeys` |
 | Measure tool on the 3D garment (tape round the draped cloth and the body, ease table) | ✅ | `/studio/measure`, `measure3d.ts` |
 | Marker making / nesting with fabric width and efficiency %, interlocked 180° pairs, CAD pieces | ✅ | Production workspace → Marker, `nest.ts` |
 | Photo → pattern: skirt shape, panels, lengths, colours, border; AI vision adds sleeve/neckline | ✅ on the phone + `POST /ai/pattern-from-photo` (Anthropic/OpenAI vision) | `/studio/photo?mode=pattern` |

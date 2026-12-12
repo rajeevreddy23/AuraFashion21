@@ -38,6 +38,44 @@ export const SHEET_GRID: Record<SimResolution, { cols: number; rows: number }> =
 
 export type RigMotion = 'drape' | 'walk' | 'twirl' | 'turn' | 'sit' | 'runway';
 
+/** one keyframe of a custom pose timeline: joint angles in rad, body turn in degrees, hip sway in m */
+export interface PoseKey { t: number; legs: [number, number]; knees: [number, number]; spin: number; sway: number; sit: number }
+export type PoseValues = Omit<PoseKey, 't'>;
+
+export const STAND: PoseValues = { legs: [0, 0], knees: [0, 0], spin: 0, sway: 0, sit: 0 };
+/** ready poses for stills and as starting keyframes */
+export const POSE_PRESETS: { id: string; label: string; v: PoseValues }[] = [
+  { id: 'stand', label: 'Stand', v: STAND },
+  { id: 'contrapposto', label: 'Relaxed hip', v: { legs: [0.05, -0.02], knees: [0.3, 0], spin: 0, sway: 0.02, sit: 0 } },
+  { id: 'three-quarter', label: 'Three-quarter', v: { legs: [0.05, -0.02], knees: [0.28, 0], spin: -35, sway: 0.018, sit: 0 } },
+  { id: 'stride', label: 'Stride', v: { legs: [0.34, -0.28], knees: [0.1, 0.22], spin: 0, sway: 0, sit: 0 } },
+  { id: 'cross-step', label: 'Runway cross', v: { legs: [0.2, -0.06], knees: [0.05, 0.32], spin: 0, sway: -0.024, sit: 0 } },
+  { id: 'profile', label: 'Side profile', v: { legs: [0.12, -0.05], knees: [0.18, 0], spin: 90, sway: 0, sit: 0 } },
+  { id: 'back', label: 'Back view', v: { legs: [0, 0], knees: [0.2, 0], spin: 180, sway: 0.015, sit: 0 } },
+  { id: 'seated', label: 'Seated', v: { legs: [Math.PI / 2, Math.PI / 2], knees: [Math.PI / 2, Math.PI / 2], spin: 0, sway: 0, sit: 1 } },
+];
+
+const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
+/** values at time t (s): smooth ease between keys; loops over the timeline's length (a single key is a still) */
+export function sampleKeys(keys: PoseKey[], t: number, loop = true): PoseValues {
+  const ks = [...keys].sort((a, b) => a.t - b.t);
+  if (ks.length === 1) return ks[0];
+  const end = ks[ks.length - 1].t;
+  const tt = loop && end > 0 ? ((t % (end + 1)) + end + 1) % (end + 1) : Math.min(t, end); // 1 s blend back to the first key
+  let a = ks[ks.length - 1], b = ks[0], f = 0;
+  if (tt > end) { f = smooth(tt - end); } else {
+    for (let i = 1; i < ks.length; i++) if (tt <= ks[i].t) { a = ks[i - 1]; b = ks[i]; f = smooth((tt - a.t) / Math.max(1e-6, b.t - a.t)); break; }
+    if (tt <= ks[0].t) { a = ks[0]; b = ks[0]; f = 0; }
+  }
+  return {
+    legs: [lerp(a.legs[0], b.legs[0], f), lerp(a.legs[1], b.legs[1], f)],
+    knees: [lerp(a.knees[0], b.knees[0], f), lerp(a.knees[1], b.knees[1], f)],
+    spin: lerp(a.spin, b.spin, f),
+    sway: lerp(a.sway, b.sway, f),
+    sit: lerp(a.sit, b.sit, f),
+  };
+}
+
 /** one clip of a motion sequence (the timeline) */
 export interface Clip { motion: RigMotion; secs: number }
 
@@ -98,12 +136,26 @@ export function clipAt(seq: Clip[], t: number): { index: number; local: number }
 }
 
 /** advance the pose by dt; spin integrates an angular velocity so a twirl speeds up and slows down */
-export function stepPose(p: Pose, motion: RigMotion, dt: number, d?: BodyDims) {
+export function stepPose(p: Pose, motion: RigMotion, dt: number, d?: BodyDims, keys?: PoseKey[]) {
   p.t += dt;
   if (motion !== p.motion) { p.motion = motion; p.clipT = 0; p.spinBase = p.spin; }
   p.clipT += dt;
   const k = d?.k ?? 1;
   const T = p.clipT;
+  if (keys && keys.length) {
+    // keyframed pose: every joint follows the timeline; the cloth sees the moving colliders like any motion
+    const q = sampleKeys(keys, T);
+    p.sit = q.sit;
+    p.legs = [q.legs[0], q.legs[1]];
+    p.knees = [q.knees[0], q.knees[1]];
+    const target = (q.spin * Math.PI) / 180;
+    p.spinVel = (target - p.spin) / Math.max(dt, 1e-3);
+    p.spin = target;
+    p.root[0] = q.sway;
+    p.root[1] = -(hipJointY(d ?? DIM1) - stool(d ?? DIM1).top - (d ?? DIM1).thigh) * smooth(q.sit);
+    p.root[2] = ease(p.root[2], 0, 1.5, dt);
+    return;
+  }
   // sitting: ease down over ~1.5 s, ease back up when another motion starts
   p.sit = ease(p.sit, motion === 'sit' ? 1 : 0, 2.2, dt);
   const sitS = smooth(p.sit);

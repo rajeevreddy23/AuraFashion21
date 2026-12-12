@@ -133,3 +133,22 @@ test('construction: defaults, notions and the tech pack', () => {
   const ts = constructionNotions(constructionOf(d), { neck: 50, hem: 80, sleeveHem: 30, opening: 30 }).find((l) => l.item.startsWith('Topstitch'))!;
   assert.equal(ts.qty, Math.ceil(((50 + 80 + 60) * 2) / 100 * 3.5));
 });
+
+import { newPose, POSE_PRESETS, sampleKeys, stepPose, bodyDims, type PoseKey } from '../src/studio/physics/rig';
+
+test('pose keyframes: eased in between, loop back to the first key, drive the rig', () => {
+  const a: PoseKey = { t: 0, legs: [0, 0], knees: [0, 0], spin: 0, sway: 0, sit: 0 };
+  const b: PoseKey = { t: 2, legs: [0.4, -0.2], knees: [0.2, 0], spin: 90, sway: 0.02, sit: 0 };
+  assert.equal(sampleKeys([a, b], 1).spin, 45, 'half way');
+  assert.equal(sampleKeys([a, b], 2).spin, 90);
+  assert.ok(sampleKeys([a, b], 0.5).spin < 22.5, 'eases in');
+  assert.equal(sampleKeys([a, b], 2.5).spin, 45, 'blends back over 1 s');
+  assert.equal(sampleKeys([a, b], 3).spin, 0, 'loop restarts');
+  assert.deepEqual(sampleKeys([b], 7), b, 'one key is a still');
+  const p = newPose(), dims = bodyDims({ height: 165, waist: 72, hip: 98, bust: 88, shoulder: 38 }, false);
+  stepPose(p, 'drape', 1 / 60, dims, [{ t: 0, ...POSE_PRESETS.find((x) => x.id === 'seated')!.v }]);
+  assert.equal(p.sit, 1);
+  assert.ok(p.root[1] < -0.1, 'seated pose lowers the body');
+  stepPose(p, 'drape', 1 / 60, dims, [{ t: 0, ...POSE_PRESETS.find((x) => x.id === 'profile')!.v }]);
+  assert.ok(Math.abs(p.spin - Math.PI / 2) < 1e-9 && p.sit === 0);
+});

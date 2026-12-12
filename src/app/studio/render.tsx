@@ -28,6 +28,7 @@ export default function RenderStudio() {
   const [r, setR] = useState<RenderSettings>(DEFAULT_RENDER);
   const [view, setView] = useState<View3D>('front');
   const [motion, setMotion] = useState<Motion>('drape');
+  const [myPose, setMyPose] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [showAvatar, setShowAvatar] = useState(true);
   const [shots, setShots] = useState<{ id: string; b64: string; label: string }[]>([]);
@@ -92,7 +93,7 @@ export default function RenderStudio() {
       </>} />}
     >
       <View style={{ height: vpH, backgroundColor: r.background ?? rig.background }}>
-        <Viewport3D design={d} motion={motion} playing={playing} view={view} render={r} showAvatar={showAvatar} style={{ flex: 1 }} />
+        <Viewport3D design={d} motion={motion} playing={playing} view={view} render={r} showAvatar={showAvatar} poseKeys={myPose ? d.poseKeys : undefined} style={{ flex: 1 }} />
         <View style={st.overlay}>
           <Tag label={view === '360' ? `Turntable ${r.turntable || 6} rpm` : view} color="#fff" bg="rgba(0,0,0,0.55)" />
         </View>
@@ -135,7 +136,8 @@ export default function RenderStudio() {
           <Chip label={showAvatar ? 'Avatar on' : 'Ghost mannequin'} active={!showAvatar} icon="person" onPress={() => setShowAvatar(!showAvatar)} />
         </Row>
         <Row gap={6} style={{ flexWrap: 'wrap' }}>
-          {(['drape', 'walk', 'twirl', 'turn', 'runway', 'sit'] as Motion[]).map((m) => <Chip key={m} label={m} active={motion === m} onPress={() => setMotion(m)} />)}
+          {(['drape', 'walk', 'twirl', 'turn', 'runway', 'sit'] as Motion[]).map((m) => <Chip key={m} label={m} active={!myPose && motion === m} onPress={() => { setMyPose(false); setMotion(m); }} />)}
+          {d.poseKeys?.length ? <Chip label="My pose" icon="accessibility_new" active={myPose} onPress={() => setMyPose(true)} /> : null}
         </Row>
 
         <Row gap={8}>

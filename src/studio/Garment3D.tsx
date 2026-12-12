@@ -20,7 +20,7 @@ import { buildSheet, buildSkirt, Cloth, Collider, fabricPhysics, FabricPhysics, 
 import { Accessory, ACCESSORY_KINDS, buildRope, chainPhysics, METALS, samplePath } from './accessories';
 import { clearLive, registerLive } from './export/live';
 import { DEFAULT_RENDER, RenderSettings, cameraFor, rigOf, rotateY } from './render';
-import { BodyDims, bodyColliders, bodyDims, Clip, clipAt, DEFAULT_SIM, hipJointY, kneeY, newPose, petticoatShape, Pose, SHEET_GRID, SimSettings, simEnv, SKIRT_GRID, stepPose, stool, SUBSTEPS, toStage } from './physics/rig';
+import { BodyDims, bodyColliders, bodyDims, Clip, clipAt, DEFAULT_SIM, hipJointY, kneeY, newPose, petticoatShape, Pose, PoseKey, SHEET_GRID, SimSettings, simEnv, SKIRT_GRID, stepPose, stool, SUBSTEPS, toStage } from './physics/rig';
 export type { Clip } from './physics/rig';
 export type { SimSettings } from './physics/rig';
 
@@ -44,6 +44,8 @@ export interface Garment3DProps {
   sim?: Partial<SimSettings>;
   /** a motion timeline that loops; overrides `motion` while set */
   sequence?: Clip[];
+  /** custom pose timeline (Pose studio); overrides motion and sequence */
+  poseKeys?: PoseKey[];
   restartKey?: number;
   onStats?: (s: SimStatsOut) => void;
   background?: string;
@@ -420,7 +422,7 @@ function tuned(base: FabricPhysics, s: SimSettings): FabricPhysics {
 }
 
 /** advances the body pose once per frame; mounted first so the cloth reads this frame's pose */
-function RigDriver({ motion, sequence, timeRef, clipRef }: { motion: Motion; sequence?: Clip[]; timeRef: React.MutableRefObject<number>; clipRef: React.MutableRefObject<number> }) {
+function RigDriver({ motion, sequence, poseKeys, timeRef, clipRef }: { motion: Motion; sequence?: Clip[]; poseKeys?: PoseKey[]; timeRef: React.MutableRefObject<number>; clipRef: React.MutableRefObject<number> }) {
   const { pose, playing, settings, dims } = useSim();
   useFrame((_s, dt) => {
     if (!playing) return;
@@ -432,7 +434,7 @@ function RigDriver({ motion, sequence, timeRef, clipRef }: { motion: Motion; seq
       clipRef.current = c.index;
       if (c.index >= 0) m = sequence[c.index].motion;
     } else clipRef.current = -1;
-    stepPose(pose.current, m, h, dims);
+    stepPose(pose.current, m, h, dims, poseKeys);
   });
   return null;
 }
@@ -959,7 +961,7 @@ function Stage(props: Garment3DProps) {
   return (
     <SimCtx.Provider value={shared}>
       <group ref={group}>
-        <RigDriver motion={motion} sequence={props.sequence} timeRef={timeRef} clipRef={clipRef} />
+        <RigDriver motion={motion} sequence={props.sequence} poseKeys={props.poseKeys} timeRef={timeRef} clipRef={clipRef} />
         <Stool />
         <BodyGroup>
           {showAvatar && <group userData={{ part: 'avatar', name: 'Avatar' }}><Avatar d={d} wire={wireframe} /></group>}
