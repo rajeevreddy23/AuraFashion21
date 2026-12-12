@@ -112,6 +112,15 @@ export default function DesignHome() {
         )}
       </LinearGradient>
 
+      <Pressable onPress={() => router.push('/studio/pro')} style={st.pro} accessibilityRole="button" accessibilityLabel="Open Pro Studio">
+        <Icon name="workspace_premium" size={26} color={colors.goldLight} />
+        <View style={{ flex: 1 }}>
+          <T v="titleSm" color="#fff">Pro Studio</T>
+          <T v="bodySm" color="rgba(255,255,255,0.75)">Seam check, fit map, marker making, colorways, tech pack and AI renders in one workspace</T>
+        </View>
+        <Icon name="arrow_forward" size={20} color="#fff" />
+      </Pressable>
+
       {tab === 'draw' ? <DrawHome /> : tab === '2d' ? <SketchHome /> : (
         <>
       <SectionHeader title="Or Use Template" action="See All" />
@@ -164,6 +173,7 @@ export default function DesignHome() {
 }
 
 const st = StyleSheet.create({
+  pro: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.primary, borderRadius: radius.lg, padding: 14, marginTop: 14 },
   hero: { marginTop: 16, borderRadius: radius.xl, padding: 20, ...shadow },
   heroPill: { flexDirection: 'row', gap: 4, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.12)', alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.base },
   tpl: { width: 130 },

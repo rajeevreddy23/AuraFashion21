@@ -42,3 +42,18 @@ services:
         sync: false
       - key: FAL_KEY
         sync: false
+      # Pro Studio AI (docs/API_SETUP.md). Each stays in demo mode until its key is pasted and PROVIDER_MODE=live.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-5-5
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: MESHY_API_KEY
+        sync: false
+      - key: AI_REQUIRES_UNLOCK
+        value: "1"
+      - key: AI_PER_HOUR
+        value: "20"

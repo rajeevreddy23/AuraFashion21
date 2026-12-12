@@ -1,5 +1,6 @@
 import type { Accessory } from './accessories';
 import type { MotifPlacement } from './motifs';
+import type { Colorway } from './pro/colorways';
 
 /**
  * Shared garment model. The 2D pattern editor, 3D drape studio, fabric lab, avatar rig and
@@ -80,6 +81,7 @@ export interface Design {
   avatarStyle?: 'mannequin' | 'human';
   pants?: 'straight' | 'palazzo' | 'churidar' | 'salwar' | 'none';
   pantsColor?: string;
+  colorways?: Colorway[]; // saved colour versions of this design (Pro Studio)
   hidden: string[]; // layer ids hidden in 3D
   locked: string[];
 }

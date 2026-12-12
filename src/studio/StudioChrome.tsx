@@ -63,6 +63,7 @@ const NAV = [
   { icon: 'brush', label: 'Motifs', href: '/studio/motifs' },
   { icon: 'texture', label: 'Fabrics', href: '/studio/fabric' },
   { icon: 'animation', label: 'Fit', href: '/studio/strain' },
+  { icon: 'workspace_premium', label: 'Pro', href: '/studio/pro' },
 ] as const;
 
 export function StudioNav({ bare = true }: { bare?: boolean }) {

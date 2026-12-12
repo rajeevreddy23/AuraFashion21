@@ -36,6 +36,19 @@ class Settings:
         self.provider_mode = _env("PROVIDER_MODE", "mock")  # mock | live
         self.fal_key = _env("FAL_KEY")
         self.pixelapi_key = _env("PIXELAPI_KEY")
+        # Pro Studio AI integrations (see docs/API_SETUP.md). Each one is off until its key is set.
+        self.anthropic_api_key = _env("ANTHROPIC_API_KEY")
+        self.anthropic_model = _env("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+        self.openai_api_key = _env("OPENAI_API_KEY")
+        self.openai_model = _env("OPENAI_MODEL")
+        self.openai_base_url = _env("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+        self.meshy_api_key = _env("MESHY_API_KEY")
+        self.fal_texture_model = _env("FAL_TEXTURE_MODEL", "fal-ai/flux/dev")
+        self.fal_render_model = _env("FAL_RENDER_MODEL", "fal-ai/flux-pro/kontext")
+        self.fal_cutout_model = _env("FAL_CUTOUT_MODEL", "fal-ai/birefnet")
+        # live AI calls spend the owner's API credit: only signed-in users with the studio unlocked, capped per hour
+        self.ai_requires_unlock = _env("AI_REQUIRES_UNLOCK", "1") == "1"
+        self.ai_per_hour = int(_env("AI_PER_HOUR", "20"))
         # behind Render/Vercel the client IP is in X-Forwarded-For; only trust it when we know a proxy sets it
         self.trust_proxy = _env("TRUST_PROXY", "0") == "1"
         self.cors_origins = [o for o in _env("CORS_ORIGINS", "http://localhost:8081").split(",") if o]

@@ -52,3 +52,12 @@ export async function pickUploadTile(): Promise<Tile | undefined> {
     throw new Error('Could not read this image — try a JPG or PNG');
   }
 }
+
+/** Any image (file, http or data: URI — e.g. an AI fabric print) → tile, for use as a repeat motif. */
+export async function tileFromImageUri(uri: string, name: string): Promise<Tile> {
+  try {
+    return buildTileFromJpeg(await jpegBytes(uri), name);
+  } catch {
+    throw new Error('Could not use this image as a print');
+  }
+}
