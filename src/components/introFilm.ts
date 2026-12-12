@@ -1,15 +1,16 @@
 /**
- * Dressmate intro — a cinematic brand film made from real photographs (≈12 s, tap skips).
+ * Dressmate intro — a cinematic brand film made from real photographs (≈13 s, tap skips).
  * Opens on black: a gold thread is drawn across the frame like a needle line, then the frame opens from that
  * seam onto the first shot. Four shots — the fabric, the atelier, a three-panel try-on collage and the
  * occasion — with slow camera moves, diagonal wipes edged in gold, a soft light sweep over each photo,
  * letterbox bars, and text that rises from behind a gold rule. The frame closes back to the gold seam, which
- * draws a monogram ring, and the name arrives with one metallic shine and the tagline.
- * No cartoons, particles or flashes. Pure scene description: scene(t, theme, photos, view) returns the SVG
+ * draws a monogram ring, then DRESSMATE builds letter by letter like a movie title (each letter
+ * rushes in, lands with a gold flash), then one metallic shine and the tagline.
+ * No cartoons or particles. Pure scene description: scene(t, theme, photos, view) returns the SVG
  * element tree for time t on a 360 x 640 stage that fitView grows to fill any screen. On wide screens the
  * frame is split into side-by-side panels so portrait photos are never cropped badly.
  */
-export const DURATION = 12.2;
+export const DURATION = 13.4;
 export const W = 360;
 export const H = 640;
 export type IntroTheme = 'classic' | 'genz';
@@ -201,34 +202,80 @@ function thread(t: number, v: View, L: Look, theme: IntroTheme): El[] {
   return out;
 }
 
-/** the name: the seam point draws a monogram ring, the word arrives, a gold rule, one slow shine, the tagline */
+/** rough glyph advances (em) so each flying letter lands in its own slot */
+const ADV: Record<IntroTheme, Record<string, number>> = {
+  classic: { D: 0.72, R: 0.64, E: 0.6, S: 0.5, M: 0.88, A: 0.68, T: 0.62 },
+  genz: { d: 0.62, r: 0.42, e: 0.56, s: 0.46, m: 0.9, a: 0.56, t: 0.4 },
+};
+const LETTER_AT = 0.5; // first letter leaves after the ring has drawn
+const LETTER_GAP = 0.13; // next letter launches this long after the one before
+const FLIGHT = 0.3; // each letter's flight time
+const backOut = (x: number) => { const c = 0.8; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+/** the name: a monogram ring draws, then DRESSMATE builds letter by letter like a movie title:
+ * each letter rushes in from the front, slams into its slot with a gold flash, and the next one follows */
 function title(t: number, L: Look, theme: IntroTheme, v: View): El[] {
   const lt = t - LOGO_AT;
   if (lt < 0) return [];
   const out: El[] = [];
-  const cx = 180, ry = 262, cy = 350;
+  const cx = 180, ry = 258, cy = 350;
   const word = theme === 'genz' ? 'dressmate' : 'DRESSMATE';
-  const size = theme === 'genz' ? 44 : 38;
-  const ring = ease(seg(lt, 0.1, 1.0));
-  const R = 30, C = 2 * Math.PI * R;
-  const sweep = ease(seg(lt, 1.1, 1.9));
+  const font = theme === 'genz' ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold';
+  const size = theme === 'genz' ? 42 : 40;
+  const track = theme === 'genz' ? 1 : 5;
+  const n = word.length;
+  const landed = LETTER_AT + (n - 1) * LETTER_GAP + FLIGHT; // whole name in place
+  const ring = ease(seg(lt, 0.0, 0.6));
+  const R = 28, C = 2 * Math.PI * R;
+  const sweep = ease(seg(lt, landed + 0.05, landed + 0.75));
   out.push({ tag: 'defs', children: [
-    { tag: 'linearGradient', props: { id: 'metal', x1: r1(lerp(40, 320, sweep) - 60), y1: cy - 30, x2: r1(lerp(40, 320, sweep) + 60), y2: cy + 6, gradientUnits: 'userSpaceOnUse' }, children: [
+    { tag: 'linearGradient', props: { id: 'metal', x1: r1(lerp(20, 340, sweep) - 60), y1: cy - 30, x2: r1(lerp(20, 340, sweep) + 60), y2: cy + 6, gradientUnits: 'userSpaceOnUse' }, children: [
       { tag: 'stop', props: { offset: 0, stopColor: L.gold } }, { tag: 'stop', props: { offset: 0.5, stopColor: L.light } }, { tag: 'stop', props: { offset: 1, stopColor: L.gold } },
     ] },
   ] });
   if (ring > 0) {
     out.push({ tag: 'circle', props: { cx, cy: ry, r: R, fill: 'none', stroke: L.gold, strokeWidth: 1, strokeDasharray: `${r2(C)} ${r2(C)}`, strokeDashoffset: r2(C * (1 - ring)), transform: `rotate(-90 ${cx} ${ry})` } });
-    const ma = easeOut(seg(lt, 0.6, 1.2));
-    if (ma > 0) out.push({ tag: 'text', props: { x: cx, y: ry + 11, fill: 'url(#metal)', fontSize: 32, textAnchor: 'middle', fontFamily: theme === 'genz' ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', opacity: r2(ma) }, children: [theme === 'genz' ? 'd' : 'D'] });
+    const ma = easeOut(seg(lt, 0.3, 0.7));
+    if (ma > 0) out.push({ tag: 'text', props: { x: cx, y: ry + 10, fill: 'url(#metal)', fontSize: 30, textAnchor: 'middle', fontFamily: font, opacity: r2(ma) }, children: [theme === 'genz' ? 'd' : 'D'] });
   }
-  const na = easeOut(seg(lt, 0.7, 1.5));
-  const spacing = lerp(theme === 'genz' ? 3 : 14, theme === 'genz' ? -1 : 7, easeOut(seg(lt, 0.7, 2.0)));
-  if (na > 0) out.push({ tag: 'text', props: { x: cx, y: r1(cy + lerp(10, 0, na)), fill: 'url(#metal)', fontSize: size, letterSpacing: r2(spacing), textAnchor: 'middle', fontFamily: theme === 'genz' ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', opacity: r2(na) }, children: [word] });
-  const ul = ease(seg(lt, 1.0, 1.7));
-  if (ul > 0) out.push({ tag: 'rect', props: { x: r1(cx - 46 * ul), y: cy + 16, width: r1(92 * ul), height: 0.8, fill: L.gold, opacity: 0.9 } });
-  const tg = easeOut(seg(lt, 1.4, 1.9));
-  if (tg > 0) out.push({ tag: 'text', props: { x: cx, y: cy + 42, fill: L.light, fontSize: 10, letterSpacing: theme === 'genz' ? 0.4 : 2.4, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(tg * 0.85) }, children: [theme === 'genz' ? 'Imagine it. Sketch it. Wear it.' : 'IMAGINE IT. SKETCH IT. WEAR IT.'] });
+  // slot centres, laid out from the glyph advances and centred on the screen
+  const adv = ADV[theme];
+  const widths = [...word].map((ch) => (adv[ch] ?? 0.6) * size);
+  const total = widths.reduce((a, b) => a + b, 0) + track * (n - 1);
+  let x = cx - total / 2;
+  const centres = widths.map((w) => { const c = x + w / 2; x += w + track; return c; });
+  for (let i = 0; i < n; i++) {
+    const t0 = LETTER_AT + i * LETTER_GAP;
+    const k = seg(lt, t0, t0 + FLIGHT);
+    if (k <= 0) continue;
+    const ch = word[i];
+    const fx = centres[i];
+    const side = i % 2 === 0 ? -1 : 1; // letters come from alternating sides of the camera
+    const letter = (q: number, op: number): El => {
+      const m = backOut(q); // overshoots a touch, then settles
+      const sc = lerp(3.4, 1, m); // starts close to the viewer, rushes back into the line
+      const px = fx + side * lerp(70, 0, easeOut(q));
+      const py = cy + lerp(-40, 0, easeOut(q));
+      return { tag: 'text', props: { x: 0, y: 0, fill: 'url(#metal)', fontSize: size, textAnchor: 'middle', fontFamily: font, opacity: r2(op), transform: `translate(${r1(px)} ${r1(py)}) scale(${r3(Math.max(0.2, sc))})` }, children: [ch] };
+    };
+    if (k < 1) {
+      // speed trail: two fading ghosts a moment behind the letter
+      const g1 = Math.max(0, k - 0.18), g2 = Math.max(0, k - 0.34);
+      if (g2 > 0) out.push(letter(g2, 0.12 * (1 - k)));
+      if (g1 > 0) out.push(letter(g1, 0.25 * (1 - k)));
+    }
+    out.push(letter(k, easeOut(seg(lt, t0, t0 + FLIGHT * 0.45))));
+    // the landing: a short gold flash and a spark line under the slot
+    const hit = seg(lt, t0 + FLIGHT * 0.8, t0 + FLIGHT * 0.8 + 0.28);
+    if (hit > 0 && hit < 1) {
+      out.push({ tag: 'circle', props: { cx: r1(fx), cy: r1(cy - size * 0.32), r: r1(lerp(4, size * 0.75, easeOut(hit))), fill: 'url(#glow)', opacity: r2(0.55 * (1 - hit)) } });
+      out.push({ tag: 'rect', props: { x: r1(fx - widths[i] * 0.5 * easeOut(hit)), y: cy + 8, width: r1(widths[i] * easeOut(hit)), height: 0.8, fill: L.gold, opacity: r2(0.9 * (1 - hit)) } });
+    }
+  }
+  const ul = ease(seg(lt, landed + 0.1, landed + 0.6));
+  if (ul > 0) out.push({ tag: 'rect', props: { x: r1(cx - 52 * ul), y: cy + 16, width: r1(104 * ul), height: 0.8, fill: L.gold, opacity: 0.9 } });
+  const tg = easeOut(seg(lt, landed + 0.35, landed + 0.85));
+  if (tg > 0) out.push({ tag: 'text', props: { x: cx, y: r1(cy + 42 + lerp(6, 0, tg)), fill: L.light, fontSize: 10, letterSpacing: theme === 'genz' ? 0.4 : 2.4, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(tg * 0.85) }, children: [theme === 'genz' ? 'Imagine it. Sketch it. Wear it.' : 'IMAGINE IT. SKETCH IT. WEAR IT.'] });
   return out;
 }
 
