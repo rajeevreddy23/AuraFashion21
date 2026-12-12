@@ -144,11 +144,11 @@ test('pose keyframes: eased in between, loop back to the first key, drive the ri
   assert.ok(sampleKeys([a, b], 0.5).spin < 22.5, 'eases in');
   assert.equal(sampleKeys([a, b], 2.5).spin, 45, 'blends back over 1 s');
   assert.equal(sampleKeys([a, b], 3).spin, 0, 'loop restarts');
-  assert.deepEqual(sampleKeys([b], 7), b, 'one key is a still');
+  assert.deepEqual(sampleKeys([b], 7), { arms: [0, 0], armsFwd: [0, 0], ...b }, 'one key is a still');
   const p = newPose(), dims = bodyDims({ height: 165, waist: 72, hip: 98, bust: 88, shoulder: 38 }, false);
   stepPose(p, 'drape', 1 / 60, dims, [{ t: 0, ...POSE_PRESETS.find((x) => x.id === 'seated')!.v }]);
   assert.equal(p.sit, 1);
   assert.ok(p.root[1] < -0.1, 'seated pose lowers the body');
   stepPose(p, 'drape', 1 / 60, dims, [{ t: 0, ...POSE_PRESETS.find((x) => x.id === 'profile')!.v }]);
-  assert.ok(Math.abs(p.spin - Math.PI / 2) < 1e-9 && p.sit === 0);
+  assert.ok(Math.abs(p.spin - Math.PI / 2) < 1e-9 && (p.sit as number) === 0);
 });

@@ -39,16 +39,18 @@ export const SHEET_GRID: Record<SimResolution, { cols: number; rows: number }> =
 export type RigMotion = 'drape' | 'walk' | 'twirl' | 'turn' | 'sit' | 'runway';
 
 /** one keyframe of a custom pose timeline: joint angles in rad, body turn in degrees, hip sway in m */
-export interface PoseKey { t: number; legs: [number, number]; knees: [number, number]; spin: number; sway: number; sit: number }
+export interface PoseKey { t: number; legs: [number, number]; knees: [number, number]; spin: number; sway: number; sit: number; arms?: [number, number]; armsFwd?: [number, number] }
 export type PoseValues = Omit<PoseKey, 't'>;
 
 export const STAND: PoseValues = { legs: [0, 0], knees: [0, 0], spin: 0, sway: 0, sit: 0 };
 /** ready poses for stills and as starting keyframes */
 export const POSE_PRESETS: { id: string; label: string; v: PoseValues }[] = [
   { id: 'stand', label: 'Stand', v: STAND },
-  { id: 'contrapposto', label: 'Relaxed hip', v: { legs: [0.05, -0.02], knees: [0.3, 0], spin: 0, sway: 0.02, sit: 0 } },
+  { id: 'contrapposto', label: 'Relaxed hip', v: { legs: [0.05, -0.02], knees: [0.3, 0], spin: 0, sway: 0.02, sit: 0, arms: [-0.3, -0.2], armsFwd: [0, 0.1] } },
+  { id: 'one-arm-out', label: 'One arm out', v: { legs: [0.04, -0.02], knees: [0.25, 0], spin: -15, sway: 0.022, sit: 0, arms: [-0.35, 0.35], armsFwd: [0.05, -0.25] } },
+  { id: 'arms-open', label: 'Arms open', v: { legs: [0, 0], knees: [0, 0], spin: 0, sway: 0, sit: 0, arms: [0.55, 0.55], armsFwd: [0.15, 0.15] } },
   { id: 'three-quarter', label: 'Three-quarter', v: { legs: [0.05, -0.02], knees: [0.28, 0], spin: -35, sway: 0.018, sit: 0 } },
-  { id: 'stride', label: 'Stride', v: { legs: [0.34, -0.28], knees: [0.1, 0.22], spin: 0, sway: 0, sit: 0 } },
+  { id: 'stride', label: 'Stride', v: { legs: [0.34, -0.28], knees: [0.1, 0.22], spin: 0, sway: 0, sit: 0, arms: [-0.35, -0.35], armsFwd: [-0.3, 0.3] } },
   { id: 'cross-step', label: 'Runway cross', v: { legs: [0.2, -0.06], knees: [0.05, 0.32], spin: 0, sway: -0.024, sit: 0 } },
   { id: 'profile', label: 'Side profile', v: { legs: [0.12, -0.05], knees: [0.18, 0], spin: 90, sway: 0, sit: 0 } },
   { id: 'back', label: 'Back view', v: { legs: [0, 0], knees: [0.2, 0], spin: 180, sway: 0.015, sit: 0 } },
@@ -59,7 +61,7 @@ const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
 /** values at time t (s): smooth ease between keys; loops over the timeline's length (a single key is a still) */
 export function sampleKeys(keys: PoseKey[], t: number, loop = true): PoseValues {
   const ks = [...keys].sort((a, b) => a.t - b.t);
-  if (ks.length === 1) return ks[0];
+  if (ks.length === 1) return { arms: [0, 0], armsFwd: [0, 0], ...ks[0] };
   const end = ks[ks.length - 1].t;
   const tt = loop && end > 0 ? ((t % (end + 1)) + end + 1) % (end + 1) : Math.min(t, end); // 1 s blend back to the first key
   let a = ks[ks.length - 1], b = ks[0], f = 0;
@@ -73,6 +75,8 @@ export function sampleKeys(keys: PoseKey[], t: number, loop = true): PoseValues 
     spin: lerp(a.spin, b.spin, f),
     sway: lerp(a.sway, b.sway, f),
     sit: lerp(a.sit, b.sit, f),
+    arms: [lerp(a.arms?.[0] ?? 0, b.arms?.[0] ?? 0, f), lerp(a.arms?.[1] ?? 0, b.arms?.[1] ?? 0, f)],
+    armsFwd: [lerp(a.armsFwd?.[0] ?? 0, b.armsFwd?.[0] ?? 0, f), lerp(a.armsFwd?.[1] ?? 0, b.armsFwd?.[1] ?? 0, f)],
   };
 }
 
@@ -92,6 +96,9 @@ export interface Pose {
   /** body translation: x sway, y (bob / sitting down), z (walking forward on the runway) */
   root: [number, number, number];
   sit: number; // 0 standing … 1 seated
+  /** arm raise from the A-pose (rad, + away from the body) and swing forward (rad), left / right */
+  arms: [number, number];
+  armsFwd: [number, number];
 }
 
 export interface BodyDims { k: number; waistY: number; waistR: number; hipR: number; bustR: number; sh: number; legX: number; thigh: number }
@@ -121,7 +128,7 @@ export const stool = (d: BodyDims) => ({ half: 0.2 * d.k, top: 0.43 * d.k, back:
 const smooth = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
 const ease = (cur: number, target: number, rate: number, dt: number) => cur + (target - cur) * Math.min(1, dt * rate);
 
-export const newPose = (): Pose => ({ t: 0, motion: 'drape', clipT: 0, spin: 0, spinVel: 0, spinBase: 0, legs: [0, 0], knees: [0, 0], root: [0, 0, 0], sit: 0 });
+export const newPose = (): Pose => ({ t: 0, motion: 'drape', clipT: 0, spin: 0, spinVel: 0, spinBase: 0, legs: [0, 0], knees: [0, 0], root: [0, 0, 0], sit: 0, arms: [0, 0], armsFwd: [0, 0] });
 
 /** which clip of a looping sequence is playing at time t */
 export function clipAt(seq: Clip[], t: number): { index: number; local: number } {
@@ -148,6 +155,8 @@ export function stepPose(p: Pose, motion: RigMotion, dt: number, d?: BodyDims, k
     p.sit = q.sit;
     p.legs = [q.legs[0], q.legs[1]];
     p.knees = [q.knees[0], q.knees[1]];
+    p.arms = [q.arms?.[0] ?? 0, q.arms?.[1] ?? 0];
+    p.armsFwd = [q.armsFwd?.[0] ?? 0, q.armsFwd?.[1] ?? 0];
     const target = (q.spin * Math.PI) / 180;
     p.spinVel = (target - p.spin) / Math.max(dt, 1e-3);
     p.spin = target;
@@ -180,6 +189,10 @@ export function stepPose(p: Pose, motion: RigMotion, dt: number, d?: BodyDims, k
     p.spin += p.spinVel * dt;
   }
 
+  // arms back to the studio A-pose (walking swings them gently)
+  const sw = motion === 'walk' || motion === 'runway' ? 0.22 * Math.sin(p.t * Math.PI * 2 * 0.95) : 0;
+  p.arms = [ease(p.arms[0], 0, 5, dt), ease(p.arms[1], 0, 5, dt)];
+  p.armsFwd = [ease(p.armsFwd[0], -sw, 8, dt), ease(p.armsFwd[1], sw, 8, dt)];
   // legs
   const walking = motion === 'walk' || (motion === 'runway' && ((T % 8.4) < 3 || ((T % 8.4) >= 4.2 && (T % 8.4) < 7.2)));
   if (walking) {

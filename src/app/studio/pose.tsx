@@ -29,6 +29,8 @@ export default function PoseStudio() {
     if (sel !== null) setKeys((ks) => ks.map((k, i) => (i === sel ? { ...k, ...next } : k)));
   };
   const leg = (i: 0 | 1, val: number) => change({ legs: (i === 0 ? [rad(val), v.legs[1]] : [v.legs[0], rad(val)]) as [number, number] });
+  const arm = (i: 0 | 1, val: number) => { const a = v.arms ?? [0, 0]; change({ arms: (i === 0 ? [rad(val), a[1]] : [a[0], rad(val)]) as [number, number] }); };
+  const fwd = (i: 0 | 1, val: number) => { const a = v.armsFwd ?? [0, 0]; change({ armsFwd: (i === 0 ? [rad(val), a[1]] : [a[0], rad(val)]) as [number, number] }); };
   const knee = (i: 0 | 1, val: number) => change({ knees: (i === 0 ? [rad(val), v.knees[1]] : [v.knees[0], rad(val)]) as [number, number] });
 
   const addKey = () => {
@@ -45,7 +47,7 @@ export default function PoseStudio() {
   };
 
   return (
-    <Screen pad={false} header={<BackHeader title="Pose studio" sub="Pose library and keyframes; the cloth follows" />}>
+    <Screen pad={false} header={<BackHeader title="Pose studio" sub="Pose library and keyframes for legs, arms and body" />}>
       <View style={{ height: Math.min(460, Math.max(340, width * 0.85)), backgroundColor: '#EDEBE6' }}>
         <Viewport3D design={d} motion="drape" playing view="front" poseKeys={shown} style={{ flex: 1 }} />
       </View>
@@ -66,6 +68,14 @@ export default function PoseStudio() {
           <View style={{ flex: 1 }}><LabeledSlider label="Left knee" value={deg(v.knees[0])} display={`${deg(v.knees[0])}°`} min={0} max={100} step={1} onChange={(x) => knee(0, x)} /></View>
           <View style={{ flex: 1 }}><LabeledSlider label="Right knee" value={deg(v.knees[1])} display={`${deg(v.knees[1])}°`} min={0} max={100} step={1} onChange={(x) => knee(1, x)} /></View>
         </Row>
+        <Row gap={12}>
+          <View style={{ flex: 1 }}><LabeledSlider label="Left arm out" value={deg(v.arms?.[0] ?? 0)} display={`${deg(v.arms?.[0] ?? 0)}°`} min={-30} max={80} step={1} onChange={(x) => arm(0, x)} /></View>
+          <View style={{ flex: 1 }}><LabeledSlider label="Right arm out" value={deg(v.arms?.[1] ?? 0)} display={`${deg(v.arms?.[1] ?? 0)}°`} min={-30} max={80} step={1} onChange={(x) => arm(1, x)} /></View>
+        </Row>
+        <Row gap={12}>
+          <View style={{ flex: 1 }}><LabeledSlider label="Left arm forward" value={deg(v.armsFwd?.[0] ?? 0)} display={`${deg(v.armsFwd?.[0] ?? 0)}°`} min={-45} max={90} step={1} onChange={(x) => fwd(0, x)} /></View>
+          <View style={{ flex: 1 }}><LabeledSlider label="Right arm forward" value={deg(v.armsFwd?.[1] ?? 0)} display={`${deg(v.armsFwd?.[1] ?? 0)}°`} min={-45} max={90} step={1} onChange={(x) => fwd(1, x)} /></View>
+        </Row>
         <LabeledSlider label="Sit" value={v.sit * 100} display={`${Math.round(v.sit * 100)}%`} min={0} max={100} step={5} onChange={(s) => change({ sit: s / 100 })} hint="Bend the legs to 90° for a full seated pose" />
 
         <T v="eyebrow" color={colors.onSurfaceVariant}>Keyframe timeline</T>
@@ -83,7 +93,7 @@ export default function PoseStudio() {
         </Row>
         <Button title="Reset to standing" small kind="outline" onPress={() => { setKeys([]); setSel(null); setMode('edit'); setV(STAND); }} />
         <View style={st.note}>
-          <Notice tone="gold" icon="animation" text="The timeline loops and eases back to the first keyframe. Save it, then pick My pose in the Render studio for stills and turntables. Arms stay in the studio A-pose for now." />
+          <Notice tone="gold" icon="animation" text="The timeline loops and eases back to the first keyframe. Save it, then pick My pose in the Render studio for stills and turntables. Sleeves move with the arms." />
         </View>
       </View>
     </Screen>

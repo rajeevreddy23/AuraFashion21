@@ -266,7 +266,7 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
       </group>
       {/* arms: upper + forearm + hand, slightly bent */}
       {[-1, 1].map((sgn) => (
-        <group key={sgn} position={[sgn * sh * 0.95, waistY + 0.36 * k, 0]} rotation={[0, 0, sgn * ARM_ANGLE]}>
+        <ArmPivot key={sgn} sgn={sgn} position={[sgn * sh * 0.95, waistY + 0.36 * k, 0]}>
           <mesh position={[0, -upperL / 2, 0]} castShadow>
             <cylinderGeometry args={[r0, r1, upperL, 20]} />
             {skinMat}
@@ -289,7 +289,7 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
               {skinMat}
             </mesh>
           </group>
-        </group>
+        </ArmPivot>
       ))}
     </group>
   );
@@ -381,13 +381,13 @@ function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire
       </mesh>
       {sleeveLen > 0.01 &&
         [-1, 1].map((sgn) => (
-          <group key={sgn} position={[sgn * sh * 0.95, waistY + 0.36 * k, 0]} rotation={[0, 0, sgn * ARM_ANGLE]}>
+          <ArmPivot key={sgn} sgn={sgn} position={[sgn * sh * 0.95, waistY + 0.36 * k, 0]}>
             <mesh position={[0, -sleeveLen / 2 + 0.02, 0]} castShadow>
               <cylinderGeometry args={[cm(b.bicep) / (2 * Math.PI) * 1.18, cm(b.bicep) / (2 * Math.PI) * 1.12, sleeveLen, 24, 1, true]} />
               <meshPhysicalMaterial map={sleeveTex ?? undefined} color={armpitHeat ? strainColor(armpitHeat.kpa) : sleeveTex ? '#ffffff' : color} {...clothProps(f, !!heat)} {...(sleeveWeave ?? {})} side={THREE.DoubleSide} wireframe={wire} />
             </mesh>
             {!heat ? <SleeveConstruction d={d} hemY={-sleeveLen + 0.02} r={cm(b.bicep) / (2 * Math.PI) * 1.12} /> : null}
-          </group>
+          </ArmPivot>
         ))}
       {!heat ? <BlouseConstruction d={d} frame={frame} /> : null}
       {/* zari neckline trim */}
@@ -480,6 +480,19 @@ function Stool() {
       ))}
     </group>
   );
+}
+
+/** an arm (avatar arm or sleeve) hinged at the shoulder: A-pose plus the pose's raise and forward swing */
+function ArmPivot({ sgn, position, children }: { sgn: number; position: [number, number, number]; children: React.ReactNode }) {
+  const sim = useContext(SimCtx);
+  const g = useRef<THREE.Group>(null);
+  const side = sgn < 0 ? 1 : 0; // sgn -1 is the figure's right arm (screen left from the front)
+  useFrame(() => {
+    if (!g.current) return;
+    const p = sim?.pose.current;
+    g.current.rotation.set(-(p?.armsFwd?.[side] ?? 0), 0, sgn * (ARM_ANGLE + (p?.arms?.[side] ?? 0)), 'XZY');
+  });
+  return <group ref={g} position={position} rotation={[0, 0, sgn * ARM_ANGLE]}>{children}</group>;
 }
 
 /** the avatar, blouse and trousers follow the body's turn and hip sway */
