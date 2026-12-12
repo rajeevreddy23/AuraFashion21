@@ -24,7 +24,7 @@ What the studio does today, and the limits that remain. Everything listed under 
 | Colorways | Six harmonies from any base colour, save and re-apply colour versions per design, zari contrast ratio | `pro/colorways.ts` |
 | Tech pack | Graded points of measure with tolerances for XS–XXL, bill of materials with metres from the marker and fabric weight, trims, closures, accessories, construction steps; CSV export | `pro/techPack.ts` |
 | AI lab | Brief → full design (LLM when connected, on-device otherwise), AI fabric print applied as an all-over skirt print, photoreal render of the 3D view in six scenes, background cut-out, photo → GLB. Demo mode until keys are added: see `docs/API_SETUP.md` | `src/services/integrations.ts`, `server/app/integrations.py` |
-| Sewn blouse (Phase 7) | Turn on Simulation → Sewn blouse: the two fronts, two backs and two sleeves are meshed from the pattern (Delaunay, ~3 cm), placed around the avatar, and pulled together by seam links (shoulders, sides, armholes, sleeve underarms, darts, centre front/back) without gravity for 1.5 s, then hang as one cloth | `physics/sew.ts`, `SewnBlouse` in `Garment3D.tsx` |
+| Sewn blouse (Phase 7) | On by default (Simulation → Sewn blouse turns it off): the two fronts, two backs and two sleeves are meshed from the pattern (Delaunay, ~3 cm), placed around the avatar, and pulled together by seam links (shoulders, sides, armholes, sleeve underarms, darts, centre front/back) without gravity for 1.5 s, then hang as one cloth | `physics/sew.ts`, `SewnBlouse` in `Garment3D.tsx` |
 | Layer order | The dupatta stays on the outside of the sewn blouse (one-way cloth-on-cloth contact against the blouse's outward normals); it rests on the skirt as before | `Cloth.under` in `physics/cloth.ts` |
 | Pin and tack tools | 3D view palette: Pin holds a point of the sewn blouse where it is (click again to release); Tack stitches two clicked points together, which also makes a fold when both are on the same piece. Restart clears them | `drape.tsx`, `Cloth.pin/unpin`, `sew.ts tack` |
 | Arm collision (Phase 6) | Upper arm and forearm capsules match the avatar's arms in every pose, so the dupatta and sleeves rest on them | `armColliders` in `physics/rig.ts` |
@@ -35,7 +35,7 @@ What the studio does today, and the limits that remain. Everything listed under 
 
 ## Limits
 
-- The sewn blouse is off by default; the fitted shell is still used for the strain heat map. Its neckline and hem have no facing or band, and there is no lining layer under it yet.
+- The fitted shell is still used for the strain heat map and when Sewn blouse is turned off. Its neckline and hem have no facing or band, and there is no lining layer under it yet.
 - The dupatta rests on the skirt's surface (rings), not on the skirt cloth itself; the sleeves of the sewn blouse aren't layered against the dupatta's inside.
 - Pins hold a point in the stage, not on the body, so a pinned point stays behind when the avatar walks.
 - The solver runs on the CPU in the page. A WebGPU solver is not built yet.

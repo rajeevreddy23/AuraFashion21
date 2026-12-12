@@ -23,7 +23,7 @@ export interface SimSettings {
   sewn?: boolean; // the blouse is sewn from its pattern pieces as real cloth (instead of the fitted shell)
 }
 
-export const DEFAULT_SIM: SimSettings = { speed: 1, gravity: 9.81, wind: 1.2, gust: 0.4, stretch: 1, bend: 1, damping: 1, quality: 'standard', resolution: 'medium', selfCollision: true, petticoat: true, sewn: false };
+export const DEFAULT_SIM: SimSettings = { speed: 1, gravity: 9.81, wind: 1.2, gust: 0.4, stretch: 1, bend: 1, damping: 1, quality: 'standard', resolution: 'medium', selfCollision: true, petticoat: true, sewn: true };
 
 export const SUBSTEPS: Record<SimQuality, number> = { draft: 5, standard: 10, high: 18 };
 export const SKIRT_GRID: Record<SimResolution, { rings: number; segs: number }> = {

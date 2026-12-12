@@ -1,5 +1,5 @@
 /**
- * Dressmate launch intro (≈9 s: fabric → atelier → try-on → occasion in real photos, then the name). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
+ * Dressmate launch intro (≈12 s: gold thread opens the frame, fabric → atelier → try-on collage → occasion in real photos, then the monogram and name). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';

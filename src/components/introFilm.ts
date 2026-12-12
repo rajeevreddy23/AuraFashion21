@@ -1,13 +1,15 @@
 /**
- * Dressmate intro — a short, film-like brand video made from real photographs (≈9 s, tap skips).
- * Four themed shots — the fabric (embroidery close-ups), the atelier (outfits on dress forms), the try-on (on a
- * model) and the occasion — with slow camera moves (push-in / pull-out, gentle drift), soft cross-dissolves, a
- * warm grade and vignette, one quiet line of text per shot, then the name on black.
+ * Dressmate intro — a cinematic brand film made from real photographs (≈12 s, tap skips).
+ * Opens on black: a gold thread is drawn across the frame like a needle line, then the frame opens from that
+ * seam onto the first shot. Four shots — the fabric, the atelier, a three-panel try-on collage and the
+ * occasion — with slow camera moves, diagonal wipes edged in gold, a soft light sweep over each photo,
+ * letterbox bars, and text that rises from behind a gold rule. The frame closes back to the gold seam, which
+ * draws a monogram ring, and the name arrives with one metallic shine and the tagline.
  * No cartoons, particles or flashes. Pure scene description: scene(t, theme, photos, view) returns the SVG
  * element tree for time t on a 360 x 640 stage that fitView grows to fill any screen. On wide screens the
  * frame is split into side-by-side panels so portrait photos are never cropped badly.
  */
-export const DURATION = 9;
+export const DURATION = 12.2;
 export const W = 360;
 export const H = 640;
 export type IntroTheme = 'classic' | 'genz';
@@ -55,124 +57,231 @@ const LINES: Record<IntroTheme, { eyebrow: string; line: string }[]> = {
   ],
 };
 
-/** shot timing: each shot holds ~2 s and dissolves into the next over 0.5 s */
-const SHOTS = [0, 1.9, 3.8, 5.7];
-const SHOT_LEN = 2.4;
-const LOGO_AT = 7.0;
+/** when each shot starts; a shot stays until the next one has wiped over it */
+const S = [1.05, 3.35, 5.65, 7.85];
+const WIPE = 0.8;
+const CLOSE = [9.5, 10.15]; // the frame closes back to the gold seam
+const LOGO_AT = 10.0;
+const shotEnd = (i: number) => (i < S.length - 1 ? S[i + 1] + WIPE : CLOSE[1]);
 /** camera move per shot: zoom from → to, vertical drift (fraction of the frame), focus height (0 top … 1 bottom) */
 const MOVES = [
-  { z0: 1.14, z1: 1.02, dy0: 0.03, dy1: -0.01, fy: 0.28 },
-  { z0: 1.0, z1: 1.1, dy0: -0.02, dy1: 0.02, fy: 0.45 },
-  { z0: 1.12, z1: 1.03, dy0: 0.0, dy1: 0.03, fy: 0.3 },
-  { z0: 1.02, z1: 1.12, dy0: 0.02, dy1: -0.02, fy: 0.35 },
+  { z0: 1.18, z1: 1.03, dy0: 0.03, dy1: -0.01, fy: 0.3 },
+  { z0: 1.0, z1: 1.12, dy0: -0.02, dy1: 0.02, fy: 0.45 },
+  { z0: 1.1, z1: 1.02, dy0: 0.03, dy1: 0.0, fy: 0.3 },
+  { z0: 1.02, z1: 1.14, dy0: 0.02, dy1: -0.02, fy: 0.35 },
 ];
 
-function shot(t: number, i: number, L: Look, theme: IntroTheme, photos: ShotPhotos, v: View): El[] {
-  const t0 = SHOTS[i];
-  const lt = t - t0;
-  if (lt < 0 || lt > SHOT_LEN) return [];
-  const a = seg(lt, 0, i === 0 ? 0.6 : 0.5) * (i === SHOTS.length - 1 ? 1 - seg(t, LOGO_AT - 0.2, LOGO_AT + 0.4) : 1);
-  const k = lt / SHOT_LEN;
+const panelsFor = (v: View) => Math.max(1, Math.min(4, Math.round(v.w / v.h / 0.62)));
+
+/** the opening of the frame from the gold seam (0 closed … 1 full height) */
+function aperture(t: number) {
+  return ease(seg(t, 1.0, 1.95)) * (1 - ease(seg(t, CLOSE[0], CLOSE[1])));
+}
+
+function photoLayer(i: number, lt: number, len: number, photos: ShotPhotos, v: View, L: Look): El[] {
   const m = MOVES[i];
-  // a little extra zoom so the drift never shows the frame's edge
-  const z = lerp(m.z0, m.z1, ease(k)) + 0.06;
-  // portrait photos: one panel on a phone, more side by side on wide screens
-  const panels = Math.max(1, Math.min(4, Math.round(v.w / v.h / 0.62)));
+  const k = clamp(lt / len);
+  const collage = i === 2;
+  const panels = collage ? Math.max(3, panelsFor(v)) : panelsFor(v);
   const pw = v.w / panels;
   const out: El[] = [];
+  const set = photos[i] ?? [];
   for (let p = 0; p < panels; p++) {
-    const set = photos[i] ?? [];
     const src = set.length ? set[p % set.length] : undefined;
     if (src === undefined) continue;
     const x = v.x + p * pw;
-    // neighbouring panels drift the other way, like separate cameras
     const dir = p % 2 ? -1 : 1;
-    const dy = lerp(m.dy0, m.dy1, ease(k)) * v.h * dir;
+    // the collage panels slide up into place one after another
+    const enter = collage ? easeOut(seg(lt, 0.1 + p * 0.16, 0.85 + p * 0.16)) : 1;
+    const z = lerp(m.z0, m.z1, ease(k)) + 0.06 + (collage ? (1 - enter) * 0.08 : 0);
+    const dy = lerp(m.dy0, m.dy1, ease(k)) * v.h * dir + (1 - enter) * v.h * 0.12 * dir;
     const cx = x + pw / 2, cy = v.y + v.h * m.fy;
-    out.push({ tag: 'g', props: { clipPath: `url(#panel${p})` }, children: [
+    out.push({ tag: 'g', props: { clipPath: `url(#p${i}_${p})`, opacity: r2(collage ? enter : 1) }, children: [
       { tag: 'g', props: { transform: `translate(${r1(cx)} ${r1(cy + dy)}) scale(${r3(z)}) translate(${r1(-cx)} ${r1(-cy)})` }, children: [
         { tag: 'image', props: { href: src as string, x: r1(x), y: r1(v.y), width: r1(pw), height: r1(v.h), preserveAspectRatio: i < 2 ? 'xMidYMid slice' : 'xMidYMin slice' } },
       ] },
     ] });
-    if (p > 0) out.push({ tag: 'rect', props: { x: r1(x - 0.5), y: r1(v.y), width: 1, height: r1(v.h), fill: L.bg, opacity: 0.8 } });
+    if (p > 0) out.push({ tag: 'rect', props: { x: r1(x - (collage ? 1 : 0.5)), y: r1(v.y), width: collage ? 2 : 1, height: r1(v.h), fill: collage ? L.gold : L.bg, opacity: collage ? r2(0.75 * enter) : 0.8 } });
   }
-  // the line of text for this shot, low on the frame
-  const ta = easeOut(seg(lt, 0.35, 0.9)) * (1 - seg(lt, SHOT_LEN - 0.75, SHOT_LEN - 0.35));
-  const txt: El[] = [];
-  if (ta > 0) {
-    const ln = LINES[theme][i];
-    const by = v.y + v.h - Math.max(70, v.h * 0.11);
-    const tx = v.x + Math.max(26, v.w * 0.07);
-    txt.push({ tag: 'text', props: { x: r1(tx), y: r1(by - 30 + lerp(6, 0, ta)), fill: L.gold, fontSize: 10, letterSpacing: L.upper ? 2.6 : 0.6, fontFamily: L.sans, opacity: r2(ta) }, children: [L.upper ? ln.eyebrow.toUpperCase() : ln.eyebrow] });
-    txt.push({ tag: 'text', props: { x: r1(tx), y: r1(by + lerp(8, 0, ta)), fill: L.text, fontSize: L.upper ? 30 : 26, letterSpacing: L.upper ? 0.3 : -0.4, fontFamily: L.serif, opacity: r2(ta) }, children: [ln.line] });
-  }
-  return [{ tag: 'g', props: { opacity: r2(a) }, children: [...out, ...txt] }];
+  // a soft light sweep travelling across the photo, like light moving over silk
+  out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: `url(#sweep${i})` } });
+  return out;
 }
 
-/** the name on black: letters fade up softly, a gold line draws under them, one slow shine, the tagline */
+function shotDefs(t: number, v: View): El[] {
+  const defs: El[] = [];
+  for (let i = 0; i < S.length; i++) {
+    const lt = t - S[i], len = shotEnd(i) - S[i];
+    if (lt < 0 || lt > len) continue;
+    const collage = i === 2;
+    const panels = collage ? Math.max(3, panelsFor(v)) : panelsFor(v);
+    const pw = v.w / panels;
+    for (let p = 0; p < panels; p++) defs.push({ tag: 'clipPath', props: { id: `p${i}_${p}` }, children: [{ tag: 'rect', props: { x: r1(v.x + p * pw), y: r1(v.y), width: r1(pw), height: r1(v.h) } }] });
+    // diagonal wipe that brings this shot in over the last one
+    const w = i === 0 ? 1 : ease(seg(lt, 0, WIPE));
+    const skew = v.h * 0.2;
+    const ex = lerp(v.x - skew, v.x + v.w + skew, w);
+    defs.push({ tag: 'clipPath', props: { id: `wipe${i}` }, children: [{ tag: 'polygon', props: { points: `${r1(v.x - v.w)},${r1(v.y)} ${r1(ex + skew)},${r1(v.y)} ${r1(ex - skew)},${r1(v.y + v.h)} ${r1(v.x - v.w)},${r1(v.y + v.h)}` } }] });
+    const sx = lerp(v.x - v.w * 0.6, v.x + v.w * 1.1, clamp(lt / len));
+    defs.push({ tag: 'linearGradient', props: { id: `sweep${i}`, x1: r1(sx), y1: r1(v.y), x2: r1(sx + v.w * 0.5), y2: r1(v.y + v.h * 0.35), gradientUnits: 'userSpaceOnUse' }, children: [
+      { tag: 'stop', props: { offset: 0, stopColor: '#FFF3D6', stopOpacity: 0 } },
+      { tag: 'stop', props: { offset: 0.5, stopColor: '#FFF3D6', stopOpacity: 0.16 } },
+      { tag: 'stop', props: { offset: 1, stopColor: '#FFF3D6', stopOpacity: 0 } },
+    ] });
+  }
+  return defs;
+}
+
+/** the gold edge that runs along a wipe while it moves */
+function wipeEdge(t: number, v: View, L: Look): El[] {
+  const out: El[] = [];
+  for (let i = 1; i < S.length; i++) {
+    const w = seg(t - S[i], 0, WIPE);
+    if (w <= 0 || w >= 1) continue;
+    const skew = v.h * 0.2;
+    const ex = lerp(v.x - skew, v.x + v.w + skew, ease(w));
+    const a = Math.sin(Math.PI * w);
+    out.push({ tag: 'polygon', props: { points: `${r1(ex + skew - 10)},${r1(v.y)} ${r1(ex + skew)},${r1(v.y)} ${r1(ex - skew)},${r1(v.y + v.h)} ${r1(ex - skew - 10)},${r1(v.y + v.h)}`, fill: L.light, opacity: r2(a * 0.12) } });
+    out.push({ tag: 'polyline', props: { points: `${r1(ex + skew)},${r1(v.y)} ${r1(ex - skew)},${r1(v.y + v.h)}`, stroke: L.gold, strokeWidth: 1.4, fill: 'none', opacity: r2(a) } });
+  }
+  return out;
+}
+
+/** one line per shot: a gold rule draws, the eyebrow fades in, the line rises from behind the rule */
+function shotText(t: number, i: number, L: Look, theme: IntroTheme, v: View, lb: number): El[] {
+  const lt = t - S[i];
+  const len = shotEnd(i) - S[i];
+  if (lt < 0 || lt > len) return [];
+  const out = 1 - seg(lt, len - WIPE - 0.5, len - WIPE);
+  if (out <= 0) return [];
+  const ln = LINES[theme][i];
+  const by = v.y + v.h - lb - Math.max(46, v.h * 0.07);
+  const tx = v.x + Math.max(26, v.w * 0.07);
+  const rule = ease(seg(lt, 0.35, 0.95));
+  const eb = easeOut(seg(lt, 0.55, 1.1));
+  const rise = easeOut(seg(lt, 0.7, 1.35));
+  const size = L.upper ? 30 : 26;
+  const els: El[] = [];
+  els.push({ tag: 'rect', props: { x: r1(tx), y: r1(by - 44), width: r1(36 * rule), height: 1, fill: L.gold, opacity: r2(out) } });
+  els.push({ tag: 'text', props: { x: r1(tx + 44 * rule), y: r1(by - 40), fill: L.gold, fontSize: 9.5, letterSpacing: L.upper ? 2.8 : 0.6, fontFamily: L.sans, opacity: r2(eb * out) }, children: [L.upper ? ln.eyebrow.toUpperCase() : ln.eyebrow] });
+  els.push({ tag: 'g', props: { clipPath: `url(#txt${i})` }, children: [
+    { tag: 'text', props: { x: r1(tx), y: r1(by + lerp(size + 6, 0, rise)), fill: L.text, fontSize: size, letterSpacing: L.upper ? 0.3 : -0.4, fontFamily: L.serif, opacity: r2(out) }, children: [ln.line] },
+  ] });
+  return els;
+}
+
+function textDefs(v: View, lb: number): El[] {
+  const by = v.y + v.h - lb - Math.max(46, v.h * 0.07);
+  return S.map((_, i): El => ({ tag: 'clipPath', props: { id: `txt${i}` }, children: [{ tag: 'rect', props: { x: r1(v.x), y: r1(by - 34), width: r1(v.w), height: 44 } }] }));
+}
+
+/** the opening: a gold thread drawn across the dark frame, with a bright needle point at its head */
+function thread(t: number, v: View, L: Look, theme: IntroTheme): El[] {
+  const out: El[] = [];
+  const cy = v.y + v.h * 0.5;
+  const draw = ease(seg(t, 0.15, 1.0));
+  const ap = aperture(t);
+  if (draw > 0 && t < CLOSE[1] + 0.2) {
+    const x0 = v.x, x1 = v.x + v.w * draw;
+    // the seam line itself; it splits into the aperture's top and bottom edges as the frame opens
+    const half = (v.h * ap) / 2;
+    const edgeA = t < 2.4 ? 1 - seg(t, 1.9, 2.4) : seg(t, CLOSE[0], CLOSE[0] + 0.2);
+    if (edgeA > 0) {
+      out.push({ tag: 'rect', props: { x: r1(x0), y: r1(cy - half - 0.6), width: r1(x1 - x0), height: 1.2, fill: L.gold, opacity: r2(edgeA) } });
+      if (half > 1) out.push({ tag: 'rect', props: { x: r1(x0), y: r1(cy + half - 0.6), width: r1(x1 - x0), height: 1.2, fill: L.gold, opacity: r2(edgeA) } });
+    }
+    if (draw < 1) {
+      out.push({ tag: 'circle', props: { cx: r1(x1), cy: r1(cy), r: 9, fill: 'url(#glow)' } });
+      out.push({ tag: 'circle', props: { cx: r1(x1), cy: r1(cy), r: 1.6, fill: L.light } });
+    }
+  }
+  // a quiet line over the black before the frame opens
+  const pa = easeOut(seg(t, 0.25, 0.7)) * (1 - seg(t, 0.95, 1.3));
+  if (pa > 0) out.push({ tag: 'text', props: { x: r1(v.x + v.w / 2), y: r1(cy - 22), fill: L.gold, fontSize: 9, letterSpacing: theme === 'genz' ? 1 : 3.4, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(pa) }, children: [theme === 'genz' ? 'a dressmate film' : 'A DRESSMATE FILM'] });
+  return out;
+}
+
+/** the name: the seam point draws a monogram ring, the word arrives, a gold rule, one slow shine, the tagline */
 function title(t: number, L: Look, theme: IntroTheme, v: View): El[] {
   const lt = t - LOGO_AT;
   if (lt < 0) return [];
   const out: El[] = [];
-  const cx = 180, cy = 322;
+  const cx = 180, ry = 262, cy = 350;
   const word = theme === 'genz' ? 'dressmate' : 'DRESSMATE';
   const size = theme === 'genz' ? 44 : 38;
-  const bgA = seg(lt, -0.2, 0.5);
-  out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: L.bg, opacity: r2(bgA) } });
-  const na = easeOut(seg(lt, 0.25, 1.1));
-  const spacing = lerp(theme === 'genz' ? 3 : 12, theme === 'genz' ? -1 : 7, easeOut(seg(lt, 0.25, 1.6)));
-  const sweep = ease(seg(lt, 0.9, 1.7));
+  const ring = ease(seg(lt, 0.1, 1.0));
+  const R = 30, C = 2 * Math.PI * R;
+  const sweep = ease(seg(lt, 1.1, 1.9));
   out.push({ tag: 'defs', children: [
     { tag: 'linearGradient', props: { id: 'metal', x1: r1(lerp(40, 320, sweep) - 60), y1: cy - 30, x2: r1(lerp(40, 320, sweep) + 60), y2: cy + 6, gradientUnits: 'userSpaceOnUse' }, children: [
       { tag: 'stop', props: { offset: 0, stopColor: L.gold } }, { tag: 'stop', props: { offset: 0.5, stopColor: L.light } }, { tag: 'stop', props: { offset: 1, stopColor: L.gold } },
     ] },
   ] });
-  if (na > 0) {
-    out.push({ tag: 'text', props: { x: cx, y: r1(cy + lerp(8, 0, na)), fill: 'url(#metal)', fontSize: size, letterSpacing: r2(spacing), textAnchor: 'middle', fontFamily: theme === 'genz' ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', opacity: r2(na) }, children: [word] });
+  if (ring > 0) {
+    out.push({ tag: 'circle', props: { cx, cy: ry, r: R, fill: 'none', stroke: L.gold, strokeWidth: 1, strokeDasharray: `${r2(C)} ${r2(C)}`, strokeDashoffset: r2(C * (1 - ring)), transform: `rotate(-90 ${cx} ${ry})` } });
+    const ma = easeOut(seg(lt, 0.6, 1.2));
+    if (ma > 0) out.push({ tag: 'text', props: { x: cx, y: ry + 11, fill: 'url(#metal)', fontSize: 32, textAnchor: 'middle', fontFamily: theme === 'genz' ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', opacity: r2(ma) }, children: [theme === 'genz' ? 'd' : 'D'] });
   }
-  const ul = ease(seg(lt, 0.7, 1.4));
+  const na = easeOut(seg(lt, 0.7, 1.5));
+  const spacing = lerp(theme === 'genz' ? 3 : 14, theme === 'genz' ? -1 : 7, easeOut(seg(lt, 0.7, 2.0)));
+  if (na > 0) out.push({ tag: 'text', props: { x: cx, y: r1(cy + lerp(10, 0, na)), fill: 'url(#metal)', fontSize: size, letterSpacing: r2(spacing), textAnchor: 'middle', fontFamily: theme === 'genz' ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', opacity: r2(na) }, children: [word] });
+  const ul = ease(seg(lt, 1.0, 1.7));
   if (ul > 0) out.push({ tag: 'rect', props: { x: r1(cx - 46 * ul), y: cy + 16, width: r1(92 * ul), height: 0.8, fill: L.gold, opacity: 0.9 } });
-  const tg = easeOut(seg(lt, 1.2, 1.7));
+  const tg = easeOut(seg(lt, 1.4, 1.9));
   if (tg > 0) out.push({ tag: 'text', props: { x: cx, y: cy + 42, fill: L.light, fontSize: 10, letterSpacing: theme === 'genz' ? 0.4 : 2.4, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(tg * 0.85) }, children: [theme === 'genz' ? 'Imagine it. Sketch it. Wear it.' : 'IMAGINE IT. SKETCH IT. WEAR IT.'] });
   return out;
 }
 
 export function scene(t: number, theme: IntroTheme = 'classic', photos: ShotPhotos = [], v: View = { x: 0, y: 0, w: W, h: H }): El[] {
   const L = LOOKS[theme];
-  const panels = Math.max(1, Math.min(4, Math.round(v.w / v.h / 0.62)));
-  const pw = v.w / panels;
+  const ap = aperture(t);
+  const lb = v.h * 0.065 * ap; // letterbox bars come in with the frame
+  const cy = v.y + v.h * 0.5;
   const defs: El[] = [
-    ...Array.from({ length: panels }, (_, p): El => ({ tag: 'clipPath', props: { id: `panel${p}` }, children: [{ tag: 'rect', props: { x: r1(v.x + p * pw), y: r1(v.y), width: r1(pw), height: r1(v.h) } }] })),
-    // vignette and a soft bottom shade so the text reads; a warm grade over the photos
-    { tag: 'radialGradient', props: { id: 'vig', cx: r1(v.x + v.w / 2), cy: r1(v.y + v.h * 0.42), r: r1(Math.hypot(v.w, v.h) * 0.62), gradientUnits: 'userSpaceOnUse' }, children: [
-      { tag: 'stop', props: { offset: 0.55, stopColor: '#000000', stopOpacity: 0 } }, { tag: 'stop', props: { offset: 1, stopColor: '#000000', stopOpacity: 0.55 } },
+    ...shotDefs(t, v),
+    ...textDefs(v, lb),
+    { tag: 'clipPath', props: { id: 'aperture' }, children: [{ tag: 'rect', props: { x: r1(v.x), y: r1(cy - (v.h * ap) / 2), width: r1(v.w), height: r1(v.h * ap) } }] },
+    { tag: 'radialGradient', props: { id: 'glow' }, children: [
+      { tag: 'stop', props: { offset: 0, stopColor: L.light, stopOpacity: 0.9 } }, { tag: 'stop', props: { offset: 1, stopColor: L.gold, stopOpacity: 0 } },
     ] },
-    { tag: 'linearGradient', props: { id: 'shade', x1: 0, y1: r1(v.y + v.h * 0.55), x2: 0, y2: r1(v.y + v.h), gradientUnits: 'userSpaceOnUse' }, children: [
-      { tag: 'stop', props: { offset: 0, stopColor: '#000000', stopOpacity: 0 } }, { tag: 'stop', props: { offset: 1, stopColor: '#000000', stopOpacity: 0.7 } },
+    { tag: 'radialGradient', props: { id: 'vig', cx: r1(v.x + v.w / 2), cy: r1(v.y + v.h * 0.42), r: r1(Math.hypot(v.w, v.h) * 0.62), gradientUnits: 'userSpaceOnUse' }, children: [
+      { tag: 'stop', props: { offset: 0.5, stopColor: '#000000', stopOpacity: 0 } }, { tag: 'stop', props: { offset: 1, stopColor: '#000000', stopOpacity: 0.6 } },
+    ] },
+    { tag: 'linearGradient', props: { id: 'shade', x1: 0, y1: r1(v.y + v.h * 0.5), x2: 0, y2: r1(v.y + v.h), gradientUnits: 'userSpaceOnUse' }, children: [
+      { tag: 'stop', props: { offset: 0, stopColor: '#000000', stopOpacity: 0 } }, { tag: 'stop', props: { offset: 1, stopColor: '#000000', stopOpacity: 0.75 } },
     ] },
   ];
   const out: El[] = [
     { tag: 'defs', children: defs },
     { tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: L.bg } },
   ];
-  const photosOn = t < LOGO_AT + 0.6;
-  if (photosOn) {
-    const shots: El[] = [];
-    for (let i = 0; i < SHOTS.length; i++) shots.push(...shot(t, i, L, theme, photos, v));
-    // grade and lenses sit between the photos and the text: draw photos first, overlays, then re-draw text on top
-    const imgs = shots.map((g) => ({ ...g, children: (g.children ?? []).filter((c) => typeof c !== 'string' && c.tag !== 'text') }));
-    const texts = shots.map((g) => ({ ...g, children: (g.children ?? []).filter((c) => typeof c !== 'string' && c.tag === 'text') }));
-    out.push(...imgs);
-    out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: L.grade, opacity: 0.12 } });
-    out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: 'url(#shade)' } });
-    out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: 'url(#vig)' } });
-    out.push(...texts);
+  if (ap > 0) {
+    const layers: El[] = [];
+    for (let i = 0; i < S.length; i++) {
+      const lt = t - S[i], len = shotEnd(i) - S[i];
+      if (lt < 0 || lt > len) continue;
+      layers.push({ tag: 'g', props: { clipPath: `url(#wipe${i})` }, children: photoLayer(i, lt, len, photos, v, L) });
+    }
+    const full = (fill: string, opacity?: number): El => ({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill, opacity } });
+    out.push({ tag: 'g', props: { clipPath: 'url(#aperture)' }, children: [
+      ...layers,
+      full(L.grade, 0.14),
+      full('url(#shade)'),
+      full('url(#vig)'),
+      ...wipeEdge(t, v, L),
+      ...S.flatMap((_, i) => shotText(t, i, L, theme, v, lb)),
+    ] });
+    // letterbox bars with a hairline of gold
+    if (lb > 0.5) {
+      out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(lb), fill: L.bg } });
+      out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y + v.h - lb), width: r1(v.w), height: r1(lb), fill: L.bg } });
+      out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y + lb), width: r1(v.w), height: 0.6, fill: L.gold, opacity: 0.35 } });
+      out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y + v.h - lb - 0.6), width: r1(v.w), height: 0.6, fill: L.gold, opacity: 0.35 } });
+    }
   }
+  out.push(...thread(t, v, L, theme));
   out.push(...title(t, L, theme, v));
-  // fade up from black at the start, and out at the end
-  const fadeIn = 1 - seg(t, 0, 0.5);
   const fadeOut = seg(t, DURATION - 0.5, DURATION);
-  const black = Math.max(fadeIn, fadeOut);
-  if (black > 0) out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: L.bg, opacity: r2(black) } });
+  if (fadeOut > 0) out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill: L.bg, opacity: r2(fadeOut) } });
   return out;
 }
