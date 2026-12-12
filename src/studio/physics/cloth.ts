@@ -48,6 +48,9 @@ export interface SimEnv {
   floor: number; // y of the floor
 }
 
+/** a dynamic two-particle constraint: a seam being sewn, a tack stitch; compliance 0 = rigid */
+export interface Link { a: number; b: number; rest: number; compliance: number; kind?: 'seam' | 'tack' }
+
 export interface ClothStats { particles: number; constraints: number; substeps: number; ms: number; maxSpeed: number; resets: number }
 
 /**
@@ -99,7 +102,19 @@ export class Cloth {
   private restPos: Float32Array;
   private hashCount: Int32Array;
   private hashIds: Int32Array;
+  private baseInvMass: Float32Array;
   stats: ClothStats;
+  /** seams and tacks, solved after the fabric's own constraints every sub-step */
+  links: Link[] = [];
+  /** render triangles (needed when another cloth layers over this one) */
+  tris: Uint32Array | null = null;
+  /** cloths this one lies on top of (layer order): its particles stay on their outer side */
+  under: Cloth[] = [];
+  /** how far above an under-layer this cloth stays (m) */
+  layerGap = 0.004;
+  private normals: Float32Array | null = null;
+  /** particle pairs allowed to touch despite self-collision (tacked or folded together) */
+  private exempt = new Set<number>();
 
   constructor(
     positions: Float32Array,
@@ -144,6 +159,65 @@ export class Cloth {
     this.wMean = wn ? ws / wn : 1;
     this.hashCount = new Int32Array(2 * this.n + 1);
     this.hashIds = new Int32Array(this.n);
+    this.baseInvMass = this.invMass.slice();
+  }
+
+  /** pin a particle where it is now (the Pin tool); it then follows setPin targets */
+  pin(i: number) {
+    if (i < 0 || i >= this.n) return;
+    this.invMass[i] = 0;
+    this.pinTarget.set(this.pos.subarray(i * 3, i * 3 + 3), i * 3);
+  }
+
+  /** release a pinned particle back to its own mass */
+  unpin(i: number) {
+    if (i < 0 || i >= this.n) return;
+    this.invMass[i] = this.baseInvMass[i];
+    const ix = i * 3;
+    this.prev[ix] = this.pos[ix]; this.prev[ix + 1] = this.pos[ix + 1]; this.prev[ix + 2] = this.pos[ix + 2];
+    this.vel[ix] = this.vel[ix + 1] = this.vel[ix + 2] = 0;
+  }
+
+  isPinned(i: number) { return this.invMass[i] === 0; }
+
+  /** let two particles touch (a tack), or stop letting them */
+  exemptPair(a: number, b: number, on: boolean) {
+    const key = Math.min(a, b) * this.n + Math.max(a, b);
+    if (on) this.exempt.add(key); else this.exempt.delete(key);
+  }
+
+  /**
+   * Treat the current shape as the "flat" reference for self-collision. A garment sewn from separate pieces
+   * calls this once its seams are closed, so particles on the two sides of a seam count as neighbours.
+   */
+  snapshotRest() { this.restPos.set(this.pos); }
+
+  /** per-vertex normals from `tris` (winding decides which side is outside) */
+  vertexNormals(): Float32Array | null {
+    const t = this.tris;
+    if (!t) return null;
+    const n = (this.normals ??= new Float32Array(this.n * 3));
+    n.fill(0);
+    const p = this.pos;
+    for (let q = 0; q < t.length; q += 3) {
+      const a = t[q] * 3, b = t[q + 1] * 3, c = t[q + 2] * 3;
+      const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
+      const vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      for (const k of [a, b, c]) { n[k] += nx; n[k + 1] += ny; n[k + 2] += nz; }
+    }
+    for (let i = 0; i < this.n; i++) {
+      const k = i * 3, l = Math.hypot(n[k], n[k + 1], n[k + 2]) || 1;
+      n[k] /= l; n[k + 1] /= l; n[k + 2] /= l;
+    }
+    return n;
+  }
+
+  /** mean length of the stretch edges (the mesh spacing) */
+  spacing(): number {
+    let s = 0, k = 0;
+    for (let c = 0; c < this.ca.length; c++) if (this.kind[c] === C.Stretch) { s += this.rest[c]; k++; }
+    return k ? s / k : 0.02;
   }
 
   /** back to the starting shape (the Reset button) */
@@ -180,6 +254,8 @@ export class Cloth {
     const alphaB = Math.max(0.5, phys.bendCompliance) * this.wMean;
     // drag acceleration per unit relative velocity: area / mass = 1 / density
     const dragK = phys.drag / phys.density;
+    // layers underneath: their normals and a hash of their particles, once per frame (they move little within one)
+    const layerData = this.under.map((u) => layerHash(u)).filter((x): x is LayerHash => !!x);
 
     for (let s = 1; s <= substeps; s++) {
       this.time += h;
@@ -225,9 +301,26 @@ export class Cloth {
         pos[ax] -= sx * wa; pos[ax + 1] -= sy * wa; pos[ax + 2] -= sz * wa;
         pos[bx] += sx * wb; pos[bx + 1] += sy * wb; pos[bx + 2] += sz * wb;
       }
+      // 2b. seams and tacks
+      const links = this.links;
+      for (let c = 0; c < links.length; c++) {
+        const L = links[c];
+        const wa = invMass[L.a], wb = invMass[L.b];
+        const w = wa + wb;
+        if (w === 0) continue;
+        const ax = L.a * 3, bx = L.b * 3;
+        const dx = pos[bx] - pos[ax], dy = pos[bx + 1] - pos[ax + 1], dz = pos[bx + 2] - pos[ax + 2];
+        const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-9 || len <= L.rest) continue; // a seam pulls together; it never pushes apart
+        const lambda = -(len - L.rest) / (w + L.compliance / (h * h));
+        const sx = (dx / len) * lambda, sy = (dy / len) * lambda, sz = (dz / len) * lambda;
+        pos[ax] -= sx * wa; pos[ax + 1] -= sy * wa; pos[ax + 2] -= sz * wa;
+        pos[bx] += sx * wb; pos[bx + 1] += sy * wb; pos[bx + 2] += sz * wb;
+      }
       // 3. collisions (body + floor), with friction; self-collision every third sub-step and on the last one
       if (this.selfCollision && this.selfDist > 0 && (s % 3 === 0 || s === substeps)) this.selfCollide();
       this.collide(colliders, env.floor);
+      if (layerData.length && (s % 3 === 0 || s === substeps)) for (const L of layerData) this.layerCollide(L);
       // 4. velocity from the positional change (capped at 12 m/s: real garments never move faster, and a cap
       //    stops a single over-corrected particle from feeding energy back into the cloth)
       for (let i = 0; i < n; i++) {
@@ -358,6 +451,7 @@ export class Cloth {
               const rx = restPos[jx] - restPos[ix], ry = restPos[jx + 1] - restPos[ix + 1], rz = restPos[jx + 2] - restPos[ix + 2];
               const rd2 = rx * rx + ry * ry + rz * rz;
               if (rd2 < d2 * 4.84) continue;
+              if (this.exempt.size && this.exempt.has(i * n + j)) continue;
               const wj = invMass[j];
               const w = wi + wj;
               if (w === 0) continue;
@@ -370,6 +464,44 @@ export class Cloth {
               pos[jx] += bx; pos[jx + 1] += by; pos[jx + 2] += bz; prev[jx] += bx; prev[jx + 1] += by; prev[jx + 2] += bz;
             }
           }
+    }
+  }
+
+  /**
+   * Keep this cloth on the outer side of a cloth underneath it (one-way: the under layer is not pushed).
+   * For each particle, the nearest under-particle's normal says which way is out; a particle closer than
+   * layerGap to that surface (or behind it) moves out along the normal.
+   */
+  private layerCollide(L: LayerHash) {
+    const { pos, prev, invMass } = this;
+    const gap = this.layerGap + L.cloth.phys.thickness * 0.5;
+    const r = L.cell, r2 = r * r;
+    const up = L.cloth.pos, nrm = L.normals;
+    for (let i = 0; i < this.n; i++) {
+      if (invMass[i] === 0) continue;
+      const ix = i * 3;
+      const px = pos[ix], py = pos[ix + 1], pz = pos[ix + 2];
+      const cx = Math.floor(px / r), cy = Math.floor(py / r), cz = Math.floor(pz / r);
+      let best = -1, bestD = r2;
+      for (let ox = -1; ox <= 1; ox++)
+        for (let oy = -1; oy <= 1; oy++)
+          for (let oz = -1; oz <= 1; oz++) {
+            const h = L.hash(cx + ox, cy + oy, cz + oz);
+            for (let q = L.cnt[h]; q < L.cnt[h + 1]; q++) {
+              const j = L.ids[q] * 3;
+              const dx = px - up[j], dy = py - up[j + 1], dz = pz - up[j + 2];
+              const dd = dx * dx + dy * dy + dz * dz;
+              if (dd < bestD) { bestD = dd; best = j; }
+            }
+          }
+      if (best < 0) continue;
+      const nx = nrm[best], ny = nrm[best + 1], nz = nrm[best + 2];
+      const d = (px - up[best]) * nx + (py - up[best + 1]) * ny + (pz - up[best + 2]) * nz;
+      // behind by more than one cell: a different part of the garment (e.g. the inside of the far side), leave it
+      if (d >= gap || d < -r) continue;
+      const k = gap - d;
+      pos[ix] += nx * k; pos[ix + 1] += ny * k; pos[ix + 2] += nz * k;
+      prev[ix] += nx * k * 0.5; prev[ix + 1] += ny * k * 0.5; prev[ix + 2] += nz * k * 0.5;
     }
   }
 
@@ -399,6 +531,29 @@ export class Cloth {
     }
     return k ? s / k : 0;
   }
+}
+
+/* ---------------------------------------------------------------- layers */
+interface LayerHash { cloth: Cloth; normals: Float32Array; cell: number; cnt: Int32Array; ids: Int32Array; hash: (x: number, y: number, z: number) => number }
+const hashStore = new WeakMap<Cloth, { cnt: Int32Array; ids: Int32Array }>();
+function layerHash(u: Cloth): LayerHash | null {
+  const normals = u.vertexNormals();
+  if (!normals) return null;
+  const n = u.n, p = u.pos;
+  const cell = Math.max(0.008, u.spacing() * 1.5);
+  let st = hashStore.get(u);
+  if (!st) { st = { cnt: new Int32Array(2 * n + 1), ids: new Int32Array(n) }; hashStore.set(u, st); }
+  const { cnt, ids } = st;
+  const size = cnt.length - 1;
+  const hash = (x: number, y: number, z: number) => Math.abs((x * 92837111) ^ (y * 689287499) ^ (z * 283923481)) % size;
+  const hp = (i: number) => hash(Math.floor(p[i * 3] / cell), Math.floor(p[i * 3 + 1] / cell), Math.floor(p[i * 3 + 2] / cell));
+  cnt.fill(0);
+  for (let i = 0; i < n; i++) cnt[hp(i)]++;
+  let start = 0;
+  for (let i = 0; i < size; i++) { start += cnt[i]; cnt[i] = start; }
+  cnt[size] = start;
+  for (let i = 0; i < n; i++) ids[--cnt[hp(i)]] = i;
+  return { cloth: u, normals, cell, cnt, ids, hash };
 }
 
 /* ---------------------------------------------------------------- builders */

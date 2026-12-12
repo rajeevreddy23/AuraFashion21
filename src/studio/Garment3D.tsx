@@ -12,7 +12,8 @@ import React, { createContext, useContext, useEffect, useMemo, useRef } from 're
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { Design, Fabric, StrainPoint, strainColor } from './model';
+import { buildPieces, Design, Fabric, StrainPoint, strainColor } from './model';
+import { blouseOutlines, buildSewnBlouse, tack } from './physics/sew';
 import { partTexture } from './motifs';
 import { BlouseConstruction, SleeveConstruction } from './Construction3D';
 import { fabricNormal, weaveOf } from './weave';
@@ -51,7 +52,13 @@ export interface Garment3DProps {
   background?: string;
   /** Render Studio: lighting rig, exposure, camera framing, turntable speed */
   render?: Partial<RenderSettings>;
+  /** 3D garment tools on the sewn blouse: pin a point where it is, or tack two points together */
+  clothTool?: ClothTool;
+  /** called after a pin or tack is placed, with a short description */
+  onToolUse?: (msg: string) => void;
 }
+
+export type ClothTool = 'off' | 'pin' | 'tack';
 
 
 /* ---------------------------------------------------------------- cloth shading */
@@ -412,6 +419,8 @@ interface SimShared {
   simStats: React.MutableRefObject<{ particles: number; ms: number; substeps: number; constraints: number }>;
   /** the dupatta's cloth, so tassels can hang from its corners */
   dupattaCloth: React.MutableRefObject<{ cloth: Cloth; cols: number; rows: number } | null>;
+  /** the sewn blouse's cloth (when the blouse is simulated), so the dupatta layers over it */
+  blouseCloth: React.MutableRefObject<Cloth | null>;
 }
 const SimCtx = createContext<SimShared | null>(null);
 const useSim = () => useContext(SimCtx)!;
@@ -664,9 +673,113 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
   );
 }
 
+/* ---------------------------------------------------------------- sewn blouse (every piece is cloth) */
+/**
+ * The blouse made the way a tailor makes it: front halves, back halves and sleeves cut from the pattern,
+ * placed around the avatar and pulled together by their seams (the first 1.5 s happen before it shows),
+ * then simulated as one cloth. Pin and tack tools act on it with a click.
+ */
+function SewnBlouse({ d, wire, restartKey, tool, onToolUse }: { d: Design; wire: boolean; restartKey: number; tool: ClothTool; onToolUse?: (msg: string) => void }) {
+  const { pose, dims, settings, playing, simStats, blouseCloth } = useSim();
+  const f = d.fabrics.blouse;
+  const base = useMemo(() => fabricPhysics(f), [f]);
+  const h = settings.resolution === 'high' ? 2.2 : settings.resolution === 'low' ? 4 : 3;
+  const sim = useMemo(() => {
+    const o = blouseOutlines(buildPieces(d), d.body, d.pattern);
+    if (!o) return null;
+    const g = buildSewnBlouse(o, dims, tuned(base, settings), h);
+    const warm = bodyColliders(dims, newPose(), true);
+    const env = simEnv({ ...settings, wind: 0, gust: 0 });
+    // sew without gravity (the pieces float into place), then let it hang
+    for (let i = 0; i < 150; i++) {
+      g.sew(Math.min(1, i / 90));
+      g.cloth.step(1 / 60, { ...env, gravity: i < 90 ? 0 : env.gravity }, warm, 8);
+    }
+    g.cloth.selfCollision = settings.selfCollision;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(g.cloth.pos, 3));
+    const uv = new Float32Array(g.uv.length);
+    for (let i = 0; i < uv.length; i++) uv[i] = g.uv[i] / 40; // pattern cm → texture repeats
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(new THREE.BufferAttribute(g.tris, 1));
+    geo.computeVertexNormals();
+    // markers for pins (gold) and tacks (white)
+    const mk = new THREE.BufferGeometry();
+    mk.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 64), 3));
+    mk.setDrawRange(0, 0);
+    return { ...g, geo, mk, pins: [] as number[], tacked: [] as number[], pending: -1 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d.pattern, d.body, dims, base, h, restartKey]);
+  useEffect(() => () => { sim?.geo.dispose(); sim?.mk.dispose(); }, [sim]);
+  useEffect(() => { if (sim) { sim.cloth.phys = tuned(base, settings); sim.cloth.selfCollision = settings.selfCollision; } }, [sim, base, settings]);
+  useEffect(() => {
+    blouseCloth.current = sim?.cloth ?? null;
+    return () => { blouseCloth.current = null; };
+  }, [sim, blouseCloth]);
+
+  const writeMarkers = () => {
+    if (!sim) return;
+    const ids = [...sim.pins, ...sim.tacked, ...(sim.pending >= 0 ? [sim.pending] : [])].slice(0, 64);
+    const a = sim.mk.attributes.position as THREE.BufferAttribute;
+    ids.forEach((i, k) => a.setXYZ(k, sim.cloth.pos[i * 3], sim.cloth.pos[i * 3 + 1], sim.cloth.pos[i * 3 + 2]));
+    a.needsUpdate = true;
+    sim.mk.setDrawRange(0, ids.length);
+  };
+
+  useFrame((_s, dt) => {
+    if (!sim || !playing) return;
+    const ps = pose.current;
+    sim.cloth.step(dt * settings.speed, simEnv(settings), bodyColliders(dims, ps, true), SUBSTEPS[settings.quality]);
+    const s = simStats.current;
+    simStats.current = { ...s, particles: s.particles + sim.cloth.n, ms: s.ms + sim.cloth.stats.ms, constraints: s.constraints + sim.cloth.stats.constraints + sim.cloth.links.length };
+    (sim.geo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    sim.geo.computeVertexNormals();
+    sim.geo.computeBoundingSphere();
+    writeMarkers();
+  });
+
+  const tex = useMemo(() => partTexture(d, 'blouse'), [d]);
+  const weave = useMemo(() => fabricNormal(f, 0.4, 0.4), [f]);
+  if (!sim) return null;
+  const onDown = (e: { stopPropagation: () => void; face?: { a: number; b: number; c: number } | null; point: THREE.Vector3; object: THREE.Object3D }) => {
+    if (tool === 'off' || !e.face) return;
+    e.stopPropagation();
+    const p = e.object.worldToLocal(e.point.clone());
+    const c = sim.cloth;
+    const pick = [e.face.a, e.face.b, e.face.c].reduce((best, i) => {
+      const di = (c.pos[i * 3] - p.x) ** 2 + (c.pos[i * 3 + 1] - p.y) ** 2 + (c.pos[i * 3 + 2] - p.z) ** 2;
+      const db = (c.pos[best * 3] - p.x) ** 2 + (c.pos[best * 3 + 1] - p.y) ** 2 + (c.pos[best * 3 + 2] - p.z) ** 2;
+      return di < db ? i : best;
+    });
+    if (tool === 'pin') {
+      if (c.isPinned(pick)) { c.unpin(pick); sim.pins = sim.pins.filter((i) => i !== pick); onToolUse?.('Pin removed'); }
+      else { c.pin(pick); sim.pins.push(pick); onToolUse?.('Pinned: that point now holds where it is'); }
+    } else if (sim.pending < 0) {
+      sim.pending = pick;
+      onToolUse?.('Tack: now click the second point');
+    } else if (sim.pending !== pick) {
+      tack(c, sim.pending, pick);
+      sim.tacked.push(sim.pending, pick);
+      sim.pending = -1;
+      onToolUse?.('Tacked: the two points are stitched together');
+    }
+    writeMarkers();
+  };
+  return (
+    <group>
+      <mesh geometry={sim.geo} castShadow receiveShadow frustumCulled={false} onPointerDown={onDown} userData={{ part: 'garment', name: 'Blouse', color: f.color }}>
+        <meshPhysicalMaterial map={tex} color="#ffffff" {...clothProps(f, false)} {...weave} side={THREE.DoubleSide} wireframe={wire} />
+      </mesh>
+      <points geometry={sim.mk} frustumCulled={false}>
+        <pointsMaterial color="#E8C77A" size={0.018} sizeAttenuation depthTest={false} />
+      </points>
+    </group>
+  );
+}
+
 /* ---------------------------------------------------------------- dupatta (XPBD cloth) */
 function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey: number }) {
-  const { pose, dims, settings, playing, skirtProfile, simStats, dupattaCloth } = useSim();
+  const { pose, dims, settings, playing, skirtProfile, simStats, dupattaCloth, blouseCloth } = useSim();
   const shoulderY = dims.waistY + 0.38 * dims.k;
   const len = Math.min(cm(d.pattern.dupattaLength) * 0.55, 1.35);
   const wid = cm(d.pattern.dupattaWidth) * 0.42; // gathered across the shoulders
@@ -712,6 +825,8 @@ function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey
     const ps = pose.current;
     for (let i = 0; i < cols; i++) cloth.setPin(i, ...toStage(ps, pinRest[i * 3], pinRest[i * 3 + 1], pinRest[i * 3 + 2]));
     const colliders: Collider[] = bodyColliders(dims, ps, true);
+    // layer order: the dupatta lies over the sewn blouse
+    cloth.under = blouseCloth.current ? [blouseCloth.current] : [];
     const prof = skirtProfile.current;
     for (let i = 0; i + 1 < prof.length; i++) {
       const [ya, ra] = prof[i], [yb, rb] = prof[i + 1];
@@ -922,10 +1037,11 @@ function Stage(props: Garment3DProps) {
   const skirtProfile = useRef<[number, number][]>([]);
   const simStats = useRef({ particles: 0, ms: 0, substeps: 0, constraints: 0 });
   const dupattaCloth = useRef<{ cloth: Cloth; cols: number; rows: number } | null>(null);
+  const blouseCloth = useRef<Cloth | null>(null);
   const b = d.body;
   const dims = useMemo(() => bodyDims(b, d.sex === 'm'), [b, d.sex]);
   useEffect(() => { pose.current = newPose(); timeRef.current = 0; }, [restartKey]);
-  const shared = useMemo<SimShared>(() => ({ pose, dims, settings, playing, skirtProfile, simStats, dupattaCloth }), [dims, settings, playing]);
+  const shared = useMemo<SimShared>(() => ({ pose, dims, settings, playing, skirtProfile, simStats, dupattaCloth, blouseCloth }), [dims, settings, playing]);
   const baseYaw = { front: 0, back: Math.PI, side: Math.PI / 2, '360': 0 }[view];
   useEffect(() => {
     const g = group.current;
@@ -979,11 +1095,12 @@ function Stage(props: Garment3DProps) {
         <BodyGroup>
           {showAvatar && <group userData={{ part: 'avatar', name: 'Avatar' }}><Avatar d={d} wire={wireframe} /></group>}
           {showGarment && !heatmap && !hide('accessories') && (d.accessories ?? []).filter((a) => a.kind === 'buttons').map((a) => <Buttons key={a.uid} a={a} />)}
-          {showGarment && !hide('blouse') && <group userData={{ part: 'garment', name: 'Blouse', color: d.fabrics.blouse.color }}><Blouse d={d} heat={heatmap ?? null} wire={wireframe} /></group>}
+          {showGarment && !hide('blouse') && !(settings.sewn && !heatmap) && <group userData={{ part: 'garment', name: 'Blouse', color: d.fabrics.blouse.color }}><Blouse d={d} heat={heatmap ?? null} wire={wireframe} /></group>}
           {showGarment && d.type !== 'blouse' && (!d.pants || d.pants === 'none') && !hide('skirt') && !hide('lining') && !heatmap && <Petticoat d={d} />}
           {showGarment && d.pants && d.pants !== 'none' && !hide('skirt') && <group userData={{ part: 'garment', name: 'Trousers', color: d.pantsColor ?? d.fabrics.skirt.color }}><Pants d={d} wire={wireframe} /></group>}
         </BodyGroup>
         {showGarment && d.type !== 'blouse' && !hide('skirt') && <Skirt d={d} heat={heatmap ?? null} wire={wireframe} restartKey={restartKey} />}
+        {showGarment && !hide('blouse') && settings.sewn && !heatmap && <SewnBlouse d={d} wire={wireframe} restartKey={restartKey} tool={props.clothTool ?? 'off'} onToolUse={props.onToolUse} />}
         {showGarment && !hide('dupatta') && !heatmap && <Dupatta d={d} wire={wireframe} restartKey={restartKey} />}
         {showGarment && !heatmap && !hide('accessories') && <Accessories d={d} restartKey={restartKey} />}
       </group>

@@ -24,12 +24,21 @@ What the studio does today, and the limits that remain. Everything listed under 
 | Colorways | Six harmonies from any base colour, save and re-apply colour versions per design, zari contrast ratio | `pro/colorways.ts` |
 | Tech pack | Graded points of measure with tolerances for XS–XXL, bill of materials with metres from the marker and fabric weight, trims, closures, accessories, construction steps; CSV export | `pro/techPack.ts` |
 | AI lab | Brief → full design (LLM when connected, on-device otherwise), AI fabric print applied as an all-over skirt print, photoreal render of the 3D view in six scenes, background cut-out, photo → GLB. Demo mode until keys are added: see `docs/API_SETUP.md` | `src/services/integrations.ts`, `server/app/integrations.py` |
+| Sewn blouse (Phase 7) | Turn on Simulation → Sewn blouse: the two fronts, two backs and two sleeves are meshed from the pattern (Delaunay, ~3 cm), placed around the avatar, and pulled together by seam links (shoulders, sides, armholes, sleeve underarms, darts, centre front/back) without gravity for 1.5 s, then hang as one cloth | `physics/sew.ts`, `SewnBlouse` in `Garment3D.tsx` |
+| Layer order | The dupatta stays on the outside of the sewn blouse (one-way cloth-on-cloth contact against the blouse's outward normals); it rests on the skirt as before | `Cloth.under` in `physics/cloth.ts` |
+| Pin and tack tools | 3D view palette: Pin holds a point of the sewn blouse where it is (click again to release); Tack stitches two clicked points together, which also makes a fold when both are on the same piece. Restart clears them | `drape.tsx`, `Cloth.pin/unpin`, `sew.ts tack` |
+| Arm collision (Phase 6) | Upper arm and forearm capsules match the avatar's arms in every pose, so the dupatta and sleeves rest on them | `armColliders` in `physics/rig.ts` |
+| Photoreal stills and video (Phase 6) | Render studio: path-traced still (Quick 64, Studio 160, Final 400 samples, web) and 10 s turntable, 6 s walk or 12 s runway video (MP4 where the browser supports it, else WebM) | `export/live.ts`, `src/app/studio/render.tsx` |
+| Tech pack PDF and AAMA DXF (Phase 6) | Multi-page A4 tech pack PDF with three views, POMs, BOM, costing and construction; AAMA/ASTM D6673 DXF for base size or graded XS–XXL | `techpackPdf.ts`, `export/aama.ts` |
+| Share link (Phase 6) | Pro Studio → share icon copies a read-only 3D link (`/studio/view#d=…`); the design travels inside the link, checked and clamped on open; big uploaded pictures are left out | `share.ts`, `src/app/studio/view.tsx` |
 | Exports | GLB (with fabric textures), GLB + avatar, OBJ + MTL + textures (.zip), FBX 7.4 binary, PNG, JPG; pattern SVG (cm), DXF R12 (mm), PDF 1:1, graded nest SVG/DXF (layer per size) | `ExportSheet.tsx`, `src/studio/export/` |
 
 ## Limits
 
-- The blouse is a fitted shell (fit and strain come from the fit solver), not a free cloth simulation.
-- Cloth does not collide with the arms; the dupatta rests on the skirt's surface rather than full cloth-on-cloth contact.
+- The sewn blouse is off by default; the fitted shell is still used for the strain heat map. Its neckline and hem have no facing or band, and there is no lining layer under it yet.
+- The dupatta rests on the skirt's surface (rings), not on the skirt cloth itself; the sleeves of the sewn blouse aren't layered against the dupatta's inside.
+- Pins hold a point in the stage, not on the body, so a pinned point stays behind when the avatar walks.
+- The solver runs on the CPU in the page. A WebGPU solver is not built yet.
 - FBX carries fabric colours, not texture images (GLB and OBJ include the textures).
 - Bending range is limited for stability: stiff fabrics stand wider and fold less, but very stiff ones (leather, denim) drape closer than in reality.
 - Native (Android/iOS) PNG/JPG capture and file sharing are written against Expo APIs but not yet tested on a device.
@@ -37,7 +46,7 @@ What the studio does today, and the limits that remain. Everything listed under 
 ## Tests
 
 ```bash
-npm run test:physics   # 30 tests (24 + 6 Pro Studio): physics behaviour, stability sweep, chains, motifs, exports, grading, assistant
+npm run test:physics   # 64 tests: physics behaviour, stability sweep, chains, motifs, exports, grading, assistant
 npx tsc --noEmit
 EXPORT_DIR=/tmp/exports npm run test:physics   # also writes sample GLB/FBX/OBJ/SVG/DXF/PDF files
 ```

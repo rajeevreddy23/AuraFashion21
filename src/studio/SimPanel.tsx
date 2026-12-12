@@ -67,6 +67,7 @@ export default function SimPanel({ design, settings, onChange, onPickFabric }: {
       <Segmented<SimResolution> small value={settings.resolution} onChange={(r) => onChange({ resolution: r })} items={[{ key: 'low', label: 'Low' }, { key: 'medium', label: 'Medium' }, { key: 'high', label: 'High' }]} />
       <View style={{ marginTop: 12, gap: 8 }}>
         <Toggle on={settings.selfCollision} label="Self-collision" sub="Folds stack instead of passing through each other (about 2× the work)" onPress={() => onChange({ selfCollision: !settings.selfCollision })} />
+        <Toggle on={!!settings.sewn} label="Sewn blouse" sub="Every blouse piece is real cloth, sewn together at its seams, so it wrinkles and moves. Turn on the Pin and Tack tools under the view." onPress={() => onChange({ sewn: !settings.sewn })} />
         <Toggle on={settings.petticoat} label="Petticoat / can-can" sub="The stiff net layer under a lehenga or saree that holds its shape" onPress={() => onChange({ petticoat: !settings.petticoat })} />
       </View>
       <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>

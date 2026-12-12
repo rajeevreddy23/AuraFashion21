@@ -20,9 +20,10 @@ export interface SimSettings {
   resolution: SimResolution; // particle count
   selfCollision: boolean; // cloth cannot pass through itself (costs ~2× time)
   petticoat: boolean; // the stiff can-can / petticoat under a lehenga or saree that holds its shape
+  sewn?: boolean; // the blouse is sewn from its pattern pieces as real cloth (instead of the fitted shell)
 }
 
-export const DEFAULT_SIM: SimSettings = { speed: 1, gravity: 9.81, wind: 1.2, gust: 0.4, stretch: 1, bend: 1, damping: 1, quality: 'standard', resolution: 'medium', selfCollision: true, petticoat: true };
+export const DEFAULT_SIM: SimSettings = { speed: 1, gravity: 9.81, wind: 1.2, gust: 0.4, stretch: 1, bend: 1, damping: 1, quality: 'standard', resolution: 'medium', selfCollision: true, petticoat: true, sewn: false };
 
 export const SUBSTEPS: Record<SimQuality, number> = { draft: 5, standard: 10, high: 18 };
 export const SKIRT_GRID: Record<SimResolution, { rings: number; segs: number }> = {

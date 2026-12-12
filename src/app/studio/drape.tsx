@@ -6,7 +6,7 @@ import { Button, IconBtn, LabeledSlider, Num, Row, Screen, Segmented, Slider, T,
 import { Icon } from '@/components/Icon';
 import Viewport3D from '@/studio/Viewport3D';
 import PatternCanvas from '@/studio/PatternCanvas';
-import { Motion, SimStatsOut, View3D } from '@/studio/Garment3D';
+import { ClothTool, Motion, SimStatsOut, View3D } from '@/studio/Garment3D';
 import SimPanel, { withFabric } from '@/studio/SimPanel';
 import AccessoryPanel from '@/studio/AccessoryPanel';
 import VersionPanel from '@/studio/VersionPanel';
@@ -48,6 +48,7 @@ export default function Drape() {
   const wind = sim.wind;
   const setWind = (w: number) => setSim((s) => ({ ...s, wind: w }));
   const [restart, setRestart] = useState(0);
+  const [tool, setTool] = useState<ClothTool>('off');
   const [exportOpen, setExportOpen] = useState(false);
   const [stats, setStats] = useState<SimStatsOut>({ fps: 0, frame: 0, polys: 0 });
   const [scale, setScale] = useState(1.25);
@@ -66,7 +67,7 @@ export default function Drape() {
 
   const viewport = (h: number, heat = false) => (
     <View style={{ height: h }}>
-      <Viewport3D style={{ flex: 1 }} design={d} motion={motion} sequence={useSeq ? seq : undefined} playing={playing} view={view} wireframe={wire} sim={sim} restartKey={restart} heatmap={heat ? strain : null} onStats={setStats} />
+      <Viewport3D style={{ flex: 1 }} design={d} motion={motion} sequence={useSeq ? seq : undefined} playing={playing} view={view} wireframe={wire} sim={sim} restartKey={restart} heatmap={heat ? strain : null} onStats={setStats} clothTool={sim.sewn ? tool : 'off'} onToolUse={(m) => toast(m)} />
       {/* HUD */}
       <Row gap={6} style={[st.hud, { pointerEvents: "none" }]}>
         <View style={[st.dot, { backgroundColor: stats.fps > 40 ? '#2EBD6B' : '#E0A800' }]} />
@@ -79,6 +80,32 @@ export default function Drape() {
         <IconBtn name="restart_alt" size={18} accessibilityLabel="Restart simulation" onPress={() => { setRestart((r) => r + 1); toast('Simulation restarted from the pattern'); }} />
         <IconBtn name="view_in_ar" size={18} accessibilityLabel="Edit avatar" onPress={() => router.push('/studio/avatar')} />
         <IconBtn name="texture" size={18} accessibilityLabel="Edit fabric" onPress={() => router.push('/studio/fabric')} />
+        <IconBtn
+          name="push_pin"
+          size={18}
+          bg={sim.sewn && tool === 'pin' ? colors.primarySoft : undefined}
+          color={sim.sewn && tool === 'pin' ? colors.primary : undefined}
+          accessibilityLabel="Pin tool"
+          onPress={() => {
+            if (!sim.sewn) { setSim((s) => ({ ...s, sewn: true })); setTool('pin'); toast('Sewn blouse on. Click the blouse to pin a point'); return; }
+            const next = tool === 'pin' ? 'off' : 'pin';
+            setTool(next);
+            toast(next === 'pin' ? 'Pin: click the blouse to hold a point, click it again to release' : 'Pin tool off');
+          }}
+        />
+        <IconBtn
+          name="link"
+          size={18}
+          bg={sim.sewn && tool === 'tack' ? colors.primarySoft : undefined}
+          color={sim.sewn && tool === 'tack' ? colors.primary : undefined}
+          accessibilityLabel="Tack tool"
+          onPress={() => {
+            if (!sim.sewn) { setSim((s) => ({ ...s, sewn: true })); setTool('tack'); toast('Sewn blouse on. Click two points on the blouse to tack them'); return; }
+            const next = tool === 'tack' ? 'off' : 'tack';
+            setTool(next);
+            toast(next === 'tack' ? 'Tack: click two points on the blouse to stitch them together (or fold)' : 'Tack tool off');
+          }}
+        />
       </View>
       {/* right view controls */}
       <View style={st.views}>
