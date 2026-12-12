@@ -1,5 +1,5 @@
 /**
- * Dressmate launch intro (≈12 s: gold thread opens the frame, fabric → atelier → try-on collage → occasion in real photos, then the monogram and name). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
+ * Dressmate launch intro (≈4.6 s movie-style title: DRESSMATE builds letter by letter). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -7,11 +7,8 @@ import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polygon, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
 import { GENZ } from '@/theme';
 import { DURATION, El, fitView, scene } from './introFilm';
-import { INTRO_IMAGES } from '@/data/images';
 
 const THEME = GENZ ? 'genz' : 'classic';
-// the real photographs of the film (bundled with the app, no download)
-const PHOTOS = INTRO_IMAGES[THEME];
 const START = 0;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -30,7 +27,7 @@ function render(e: El | string, key: number): React.ReactNode {
 let shown = false;
 export function introAlreadyShown(): boolean {
   if (shown) return true;
-  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro')) return true; } catch { /* private mode */ }
+  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v3')) return true; } catch { /* private mode */ }
   return false;
 }
 
@@ -44,7 +41,7 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
     if (done.current) return;
     done.current = true;
     shown = true;
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro', '1'); } catch { /* ignore */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v3', '1'); } catch { /* ignore */ }
     onDone();
   };
   useEffect(() => {
@@ -65,7 +62,7 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
   return (
     <Pressable onPress={finish} style={st.root} accessibilityLabel="Dressmate intro, tap to skip">
       <Svg width="100%" height="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet">
-        {scene(t, THEME, PHOTOS, view).map(render)}
+        {scene(t, THEME, view).map(render)}
       </Svg>
     </Pressable>
   );
