@@ -16,11 +16,12 @@ function texturePNG(tex: THREE.Texture | null | undefined): Uint8Array | null {
   return png;
 }
 
-interface Live { group: THREE.Group | null; gl: THREE.WebGLRenderer | null; scene: THREE.Scene | null; camera: THREE.Camera | null }
+type Frameloop = 'always' | 'demand' | 'never';
+interface Live { group: THREE.Group | null; gl: THREE.WebGLRenderer | null; scene: THREE.Scene | null; camera: THREE.Camera | null; setFrameloop?: (v: Frameloop) => void }
 const live: Live = { group: null, gl: null, scene: null, camera: null };
 
 export function registerLive(v: Live) { Object.assign(live, v); }
-export function clearLive(group: THREE.Group | null) { if (live.group === group) Object.assign(live, { group: null, gl: null, scene: null, camera: null }); }
+export function clearLive(group: THREE.Group | null) { if (live.group === group) Object.assign(live, { group: null, gl: null, scene: null, camera: null, setFrameloop: undefined }); }
 export const hasLive = () => !!live.group;
 
 const tagOf = (o: THREE.Object3D, stop: THREE.Object3D) => {
@@ -108,4 +109,94 @@ export async function liveSnapshot(format: 'png' | 'jpeg'): Promise<string> {
   const uri = typeof snap.uri === 'string' ? snap.uri : '';
   if (!uri) throw new Error('Snapshot failed');
   return FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+}
+
+/**
+ * Photoreal still by path tracing the live scene in the browser (three-gpu-pathtracer): real soft shadows,
+ * light bouncing between the folds, fabric sheen and metal reflections. The live view is paused while it
+ * accumulates samples, then resumes. Web only (the WebGL path tracer needs a browser WebGL 2 context).
+ */
+export async function livePathTrace(samples = 160, onProgress?: (f: number) => void, cancelled?: () => boolean): Promise<string> {
+  const { gl, scene, camera, setFrameloop } = live;
+  if (!gl || !scene || !camera) throw new Error('Open the 3D view first');
+  if (Platform.OS !== 'web') throw new Error('Photoreal tracing runs in the web app');
+  const { WebGLPathTracer } = await import('three-gpu-pathtracer');
+  setFrameloop?.('never');
+  // the contact-shadow disc is a raster trick; the path tracer makes real shadows, so hide it while tracing
+  const hidden: THREE.Object3D[] = [];
+  scene.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+    if ((o as THREE.Mesh).isMesh && m && (m as THREE.ShadowMaterial).isShadowMaterial && o.visible) { o.visible = false; hidden.push(o); }
+    if ((o as THREE.LineSegments).isLineSegments && o.visible) { o.visible = false; hidden.push(o); }
+  });
+  const pt = new WebGLPathTracer(gl);
+  try {
+    pt.renderDelay = 0;
+    pt.fadeDuration = 0;
+    pt.minSamples = 1;
+    pt.dynamicLowRes = false;
+    pt.bounces = 6;
+    pt.filterGlossyFactor = 0.5;
+    pt.tiles.set(2, 2);
+    pt.renderToCanvas = true;
+    pt.setScene(scene, camera);
+    const raf = () => new Promise<void>((res) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => res()) : setTimeout(res, 16)));
+    let url = '';
+    while (pt.samples < samples) {
+      if (cancelled?.()) throw new Error('Cancelled');
+      pt.renderSample();
+      onProgress?.(Math.min(1, pt.samples / samples));
+      if (pt.samples >= samples) url = (gl.domElement as HTMLCanvasElement).toDataURL('image/png');
+      else await raf();
+    }
+    if (!url) { pt.renderSample(); url = (gl.domElement as HTMLCanvasElement).toDataURL('image/png'); }
+    return url.split(',')[1];
+  } finally {
+    pt.dispose();
+    for (const o of hidden) o.visible = true;
+    setFrameloop?.('always');
+  }
+}
+
+/** the best video format this browser can record a canvas in */
+export function videoFormat(): { mime: string; ext: 'mp4' | 'webm' } | null {
+  const MR = (globalThis as { MediaRecorder?: { isTypeSupported(t: string): boolean } }).MediaRecorder;
+  if (!MR) return null;
+  for (const [mime, ext] of [['video/mp4;codecs=avc1', 'mp4'], ['video/mp4', 'mp4'], ['video/webm;codecs=vp9', 'webm'], ['video/webm;codecs=vp8', 'webm'], ['video/webm', 'webm']] as const) {
+    if (MR.isTypeSupported(mime)) return { mime, ext };
+  }
+  return null;
+}
+
+/**
+ * Record the live 3D view as a video (turntable, walk or runway) for `seconds`. Web only: the canvas is
+ * captured with captureStream and encoded by the browser's MediaRecorder (MP4 where supported, else WebM).
+ */
+export async function liveRecord(seconds: number, onProgress?: (f: number) => void): Promise<{ bytes: Uint8Array; ext: 'mp4' | 'webm'; mime: string }> {
+  const { gl } = live;
+  if (!gl) throw new Error('Open the 3D view first');
+  if (Platform.OS !== 'web') throw new Error('Video recording runs in the web app');
+  const fmt = videoFormat();
+  const canvas = gl.domElement as HTMLCanvasElement & { captureStream?: (fps: number) => MediaStream };
+  if (!fmt || !canvas.captureStream) throw new Error('This browser cannot record video');
+  const stream = canvas.captureStream(30);
+  const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 8_000_000 });
+  const chunks: Blob[] = [];
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  const done = new Promise<void>((res) => { rec.onstop = () => res(); });
+  rec.start(250);
+  const t0 = Date.now();
+  await new Promise<void>((res) => {
+    const tick = () => {
+      const f = (Date.now() - t0) / (seconds * 1000);
+      onProgress?.(Math.min(1, f));
+      if (f >= 1) res(); else setTimeout(tick, 200);
+    };
+    tick();
+  });
+  rec.stop();
+  await done;
+  stream.getTracks().forEach((t) => t.stop());
+  const blob = new Blob(chunks, { type: fmt.mime.split(';')[0] });
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), ext: fmt.ext, mime: fmt.mime.split(';')[0] };
 }

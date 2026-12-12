@@ -5,6 +5,7 @@ import { BackHeader, Button, LabeledSlider, Num, Row, Screen, Segmented, T, Tag,
 import { useApp } from '@/store/useApp';
 import { SIZES } from '@/studio/model';
 import { buildTechPack, techPackCSV, techPackHTML } from '@/studio/techpack';
+import { techPackPDF } from '@/studio/techpackPdf';
 import { safeName, saveFile } from '@/studio/saveFile';
 import { hasLive, liveSnapshot } from '@/studio/export/live';
 import { rupee } from '@/config/pricing';
@@ -33,13 +34,28 @@ export default function TechPackScreen() {
     }
     await saveFile(`${safeName(d.name)}-techpack.html`, html, 'text/html').catch((e) => toast(e.message));
   };
+  const exportPDF = async () => {
+    if (!guard('creator')) return;
+    const images: { label: string; jpeg: Uint8Array }[] = [];
+    if (hasLive()) {
+      try {
+        const b64 = await liveSnapshot('jpeg');
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        images.push({ label: '3D view', jpeg: bytes });
+      } catch { /* no 3D view open */ }
+    }
+    await saveFile(`${safeName(d.name)}-techpack.pdf`, techPackPDF(t, images), 'application/pdf').catch((e) => toast(e.message));
+  };
   const exportCSV = () => (guard('creator') ? saveFile(`${safeName(d.name)}-techpack.csv`, techPackCSV(t), 'text/csv').catch((e) => toast(e.message)) : undefined);
 
   return (
     <Screen header={<BackHeader title="Tech Pack" sub={`${d.name} · base size ${t.base}`} />}>
       <PlanBanner need="creator" feature="Tech pack export" />
       <Row gap={8} style={{ marginTop: 12 }}>
-        <Button title="Print / PDF" icon="picture_as_pdf" kind="primary" style={{ flex: 1 }} onPress={exportHTML} />
+        <Button title="PDF" icon="picture_as_pdf" kind="primary" style={{ flex: 1 }} onPress={exportPDF} />
+        <Button title="Print" icon="print" kind="outline" style={{ flex: 1 }} onPress={exportHTML} />
         <Button title="CSV (Excel)" icon="table_view" kind="outline" style={{ flex: 1 }} onPress={exportCSV} />
       </Row>
       <Row gap={8} style={{ marginTop: 12, flexWrap: 'wrap' }}>

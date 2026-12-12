@@ -1,9 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, fonts, gradients, radius, shadow } from '@/theme';
-import { BackHeader, Row, Screen, T, Tag } from '@/components/ui';
+import { BackHeader, IconBtn, Row, Screen, T, Tag, toast } from '@/components/ui';
+import { shareUrl } from '@/studio/share';
 import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
 
@@ -67,7 +69,14 @@ const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
 export default function ProStudio() {
   const d = useApp((s) => s.activeDesign());
   return (
-    <Screen header={<BackHeader title="Pro Studio" sub={`Working on: ${d.name}`} />}>
+    <Screen header={<BackHeader title="Pro Studio" sub={`Working on: ${d.name}`} right={<IconBtn name="share" onPress={async () => {
+      try {
+        const origin = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : 'https://aura-fashion-hazel.vercel.app';
+        const url = shareUrl(origin, d);
+        await Clipboard.setStringAsync(url);
+        toast('3D view link copied. Anyone with the link can view this design.');
+      } catch (e) { toast(e instanceof Error ? e.message : 'Could not make a link'); }
+    }} />} />}>
       <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.hero}>
         <T v="eyebrow" color={colors.goldLight}>Professional workspace</T>
         <T style={{ fontFamily: fonts.serif, fontSize: 28, lineHeight: 32, color: '#fff', marginTop: 6 }}>Pattern to production, in one place</T>

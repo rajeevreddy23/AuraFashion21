@@ -909,7 +909,7 @@ function Accessories({ d, restartKey }: { d: Design; restartKey: number }) {
 /* ---------------------------------------------------------------- rig & stage */
 function Stage(props: Garment3DProps) {
   const { design: d, motion, playing, view, yaw = 0, heatmap, wireframe = false, showAvatar = true, showGarment = true, onStats, restartKey = 0 } = props;
-  const { camera, size, gl, scene } = useThree();
+  const { camera, size, gl, scene, setFrameloop } = useThree();
   // larger screens get a finer cloth mesh by default (more, smaller wrinkles) unless the panel says otherwise
   const big = size.width >= 700;
   const settings = useMemo<SimSettings>(() => ({ ...DEFAULT_SIM, ...(big ? { resolution: 'high' as const } : null), ...(props.wind !== undefined ? { wind: props.wind } : null), ...props.sim }), [props.sim, props.wind, big]);
@@ -929,9 +929,9 @@ function Stage(props: Garment3DProps) {
   const baseYaw = { front: 0, back: Math.PI, side: Math.PI / 2, '360': 0 }[view];
   useEffect(() => {
     const g = group.current;
-    registerLive({ group: g, gl, scene, camera });
+    registerLive({ group: g, gl, scene, camera, setFrameloop });
     return () => clearLive(g);
-  }, [gl, scene, camera]);
+  }, [gl, scene, camera, setFrameloop]);
   const rz = props.render?.zoom ?? 1, rh = props.render?.height ?? 0, rf = props.render?.fov ?? DEFAULT_RENDER.fov;
   const rx = props.render?.exposure ?? DEFAULT_RENDER.exposure;
   const spin = props.render?.turntable ? (props.render.turntable * Math.PI * 2) / 60 : 0.6;

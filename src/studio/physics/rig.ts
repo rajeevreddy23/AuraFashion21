@@ -2,7 +2,7 @@
  * Body rig for the cloth simulation: where the avatar's hips, legs and torso are at time t for each motion,
  * as collision shapes. The avatar mesh reads the same pose, so what you see is what the cloth collides with.
  */
-import type { Collider, SimEnv } from './cloth';
+import type { Capsule, Collider, SimEnv, Vec3 } from './cloth';
 
 export type SimQuality = 'draft' | 'standard' | 'high';
 export type SimResolution = 'low' | 'medium' | 'high';
@@ -101,13 +101,24 @@ export interface Pose {
   armsFwd: [number, number];
 }
 
-export interface BodyDims { k: number; waistY: number; waistR: number; hipR: number; bustR: number; sh: number; legX: number; thigh: number }
+export interface BodyDims {
+  k: number; waistY: number; waistR: number; hipR: number; bustR: number; sh: number; legX: number; thigh: number;
+  /** arm: shoulder radius, upper arm and forearm lengths (m); match the avatar's arm meshes */
+  armR: number; upperL: number; foreL: number;
+}
 
-export function bodyDims(b: { height: number; waist: number; hip: number; bust: number; shoulder: number }, male: boolean): BodyDims {
+/** A-pose arm angle (rad) shared by the avatar, sleeves and the arm colliders */
+export const ARM_ANGLE = 0.52;
+
+export function bodyDims(b: { height: number; waist: number; hip: number; bust: number; shoulder: number; bicep?: number; armLength?: number }, male: boolean): BodyDims {
   const cm = (v: number) => v / 100;
   const k = cm(b.height) / 1.65;
   const hipR = cm(b.hip) / (2 * Math.PI);
+  const armLen = cm(b.armLength ?? 58 * k);
   return {
+    armR: (cm(b.bicep ?? 28) / (2 * Math.PI)) * 0.98,
+    upperL: armLen * 0.8,
+    foreL: armLen * 0.72,
     k,
     waistY: 1.02 * k,
     waistR: cm(b.waist) / (2 * Math.PI),
@@ -217,7 +228,7 @@ export function stepPose(p: Pose, motion: RigMotion, dt: number, d?: BodyDims, k
     if (motion !== 'runway') p.root[2] = ease(p.root[2], 0, 1.5, dt);
   }
 }
-const DIM1: BodyDims = { k: 1, waistY: 1.02, waistR: 0.11, hipR: 0.15, bustR: 0.14, sh: 0.19, legX: 0.07, thigh: 0.085 };
+const DIM1: BodyDims = { k: 1, waistY: 1.02, waistR: 0.11, hipR: 0.15, bustR: 0.14, sh: 0.19, legX: 0.07, thigh: 0.085, armR: 0.044, upperL: 0.46, foreL: 0.42 };
 
 /** rotate (x, z) by the body yaw */
 export function yawXZ(x: number, z: number, a: number): [number, number] {
@@ -248,6 +259,7 @@ export function bodyColliders(d: BodyDims, p: Pose, withUpperBody: boolean, pad 
       out.push({ kind: 'capsule', a: toStage(p, sgn * 0.05, d.waistY + 0.4 * d.k, 0), b: toStage(p, sgn * d.sh * 0.95, d.waistY + 0.36 * d.k, 0), r: 0.045 * d.k });
     }
   }
+  out.push(...armColliders(d, p, pad));
   // legs: hip joint → knee → ankle
   const hj = hipJointY(d);
   const thighL = hj - kneeY(d), shinL = kneeY(d) - 0.06 * d.k;
@@ -279,4 +291,38 @@ export function petticoatShape(d: BodyDims, type: string, flare: number, skirtLe
 export function simEnv(s: SimSettings, floor = 0): SimEnv {
   // wind blows from the front-left towards the back of the figure
   return { gravity: s.gravity, wind: [s.wind * 0.35, 0, -s.wind], gust: s.gust, floor };
+}
+
+/**
+ * The arms as capsules (upper arm and forearm with the hand), posed exactly like the avatar's ArmPivot:
+ * hinged at the shoulder, A-pose angle plus the pose's raise (about z) and forward swing (about x),
+ * with the forearm's small natural bend. Sleeves and dupattas collide with these instead of passing through.
+ */
+export function armColliders(d: BodyDims, p: Pose, pad = 0): Capsule[] {
+  const out: Capsule[] = [];
+  const shY = d.waistY + 0.36 * d.k;
+  for (const sgn of [-1, 1]) {
+    const side = sgn < 0 ? 1 : 0;
+    const th = sgn * (ARM_ANGLE + (p.arms?.[side] ?? 0));
+    const fw = p.armsFwd?.[side] ?? 0;
+    // three.js Euler order XZY on a vector: first z (raise), then x (-forward swing)
+    const rot = (v: Vec3): Vec3 => {
+      const x1 = v[0] * Math.cos(th) - v[1] * Math.sin(th), y1 = v[0] * Math.sin(th) + v[1] * Math.cos(th), z1 = v[2];
+      const phi = -fw;
+      return [x1, y1 * Math.cos(phi) - z1 * Math.sin(phi), y1 * Math.sin(phi) + z1 * Math.cos(phi)];
+    };
+    // forearm in the upper arm's frame: rotation [-0.16, 0, sgn·-0.05] (XYZ) applied to (0, -foreL, 0)
+    const a = sgn * -0.05, b = -0.16;
+    const fx = d.foreL * Math.sin(a), fy0 = -d.foreL * Math.cos(a);
+    const fore: Vec3 = [fx, fy0 * Math.cos(b), fy0 * Math.sin(b)];
+    const sx = sgn * d.sh * 0.95;
+    const elbowL = rot([0, -d.upperL, 0]);
+    const f = rot(fore);
+    const shoulder: Vec3 = [sx, shY, 0];
+    const elbow: Vec3 = [sx + elbowL[0], shY + elbowL[1], elbowL[2]];
+    const hand: Vec3 = [elbow[0] + f[0] * 1.1, elbow[1] + f[1] * 1.1, elbow[2] + f[2] * 1.1];
+    out.push({ kind: 'capsule', a: toStage(p, ...shoulder), b: toStage(p, ...elbow), r: d.armR * 0.92 + pad });
+    out.push({ kind: 'capsule', a: toStage(p, ...elbow), b: toStage(p, ...hand), r: d.armR * 0.7 + pad });
+  }
+  return out;
 }

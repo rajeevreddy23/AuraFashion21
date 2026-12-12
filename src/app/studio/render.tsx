@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { colors, radius } from '@/theme';
 import { BackHeader, Button, Chip, IconBtn, LabeledSlider, Row, Screen, Segmented, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
@@ -7,7 +7,7 @@ import Viewport3D from '@/studio/Viewport3D';
 import { Motion, View3D } from '@/studio/Garment3D';
 import { useApp } from '@/store/useApp';
 import { BACKDROPS, CAMERA_SHOTS, DEFAULT_RENDER, LIGHT_RIGS, RenderSettings, rigOf } from '@/studio/render';
-import { liveSnapshot } from '@/studio/export/live';
+import { livePathTrace, liveRecord, liveSnapshot, videoFormat } from '@/studio/export/live';
 import { safeName, saveFile } from '@/studio/saveFile';
 import { PayChoice } from '@/components/PayChoice';
 import { DEMO_PRICES } from '@/services/backend';
@@ -38,6 +38,11 @@ export default function RenderStudio() {
   const press = useRef<string | null>(null);
   const { job, pct, remaining, cancel } = useJob(jobId);
   const price = DEMO_PRICES.jobs.render_photoreal.price;
+  const [trace, setTrace] = useState<{ pct: number; label: string } | null>(null);
+  const [quality, setQuality] = useState<64 | 160 | 400>(160);
+  const stopTrace = useRef(false);
+  const web = Platform.OS === 'web';
+  const canVideo = web && !!videoFormat();
   const set = (p: Partial<RenderSettings>) => setR((x) => ({ ...x, ...p }));
   const rig = rigOf(r.rig);
   const vpH = Math.min(560, Math.max(380, width * 0.95));
@@ -65,6 +70,36 @@ export default function RenderStudio() {
     setPlaying(true);
     setShots((s) => [...out, ...s].slice(0, 12));
     toast(`${out.length} angles captured`);
+  };
+  const pathTrace = async () => {
+    if (trace) return;
+    const wasPlaying = playing;
+    setPlaying(false);
+    stopTrace.current = false;
+    setTrace({ pct: 0, label: 'Tracing light' });
+    await new Promise((res) => setTimeout(res, 120));
+    try {
+      const b64 = await livePathTrace(quality, (f) => setTrace({ pct: Math.round(f * 100), label: 'Tracing light' }), () => stopTrace.current);
+      setShots((s) => [{ id: String(Date.now()), b64, label: `Photoreal · ${rig.label} · ${view}` }, ...s].slice(0, 12));
+      toast('Photoreal still ready');
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not trace this shot'); }
+    finally { setTrace(null); setPlaying(wasPlaying); }
+  };
+  const record = async (kind: 'turntable' | 'walk' | 'runway') => {
+    if (trace) return;
+    const prev = { view, motion, turntable: r.turntable };
+    const secs = kind === 'turntable' ? 10 : kind === 'walk' ? 6 : 12;
+    if (kind === 'turntable') { setView('360'); set({ turntable: 6 }); setMotion('drape'); } else { setView('front'); setMotion(kind); }
+    setMyPose(false);
+    setPlaying(true);
+    setTrace({ pct: 0, label: 'Recording video' });
+    await new Promise((res) => setTimeout(res, 400));
+    try {
+      const v = await liveRecord(secs, (f) => setTrace({ pct: Math.round(f * 100), label: 'Recording video' }));
+      await saveFile(`${safeName(d.name)}-${kind}.${v.ext}`, v.bytes, v.mime);
+      toast(`${kind === 'turntable' ? 'Turntable' : kind === 'walk' ? 'Walk' : 'Runway'} video saved (${v.ext.toUpperCase()})`);
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not record'); }
+    finally { setTrace(null); setView(prev.view); setMotion(prev.motion); set({ turntable: prev.turntable }); }
   };
   const photoreal = async () => {
     if (!guard('creator')) return;
@@ -144,6 +179,31 @@ export default function RenderStudio() {
           <Button title="Capture still" icon="photo_camera" kind="outline" style={{ flex: 1 }} onPress={still} />
           <Button title="3-angle sheet" icon="3d_rotation" kind="outline" style={{ flex: 1 }} onPress={turntable} />
         </Row>
+
+        <View style={st.card}>
+          <Row gap={8}><Icon name="wb_iridescent" size={20} color={colors.secondary} /><T v="titleSm" style={{ flex: 1 }}>Path-traced still</T><Tag label="Free" /></Row>
+          <T v="bodySm" color={colors.onSurfaceVariant}>Traces real light through this exact scene on your device: soft shadows, light bouncing between folds, sheen on silk and shine on zari. The view pauses while it works.</T>
+          {web ? (
+            <>
+              <Segmented small value={String(quality)} onChange={(v) => setQuality(Number(v) as 64 | 160 | 400)} items={[{ key: '64', label: 'Quick' }, { key: '160', label: 'Studio' }, { key: '400', label: 'Final' }]} />
+              {trace ? (
+                <Row gap={8}><T v="labelLg" style={{ flex: 1 }}>{trace.label}… {trace.pct}%</T>{trace.label === 'Tracing light' ? <Button title="Stop" small kind="outline" onPress={() => { stopTrace.current = true; }} /> : null}</Row>
+              ) : <Button title="Trace photoreal still" icon="auto_awesome" kind="primary" onPress={pathTrace} />}
+            </>
+          ) : <T v="bodySm" color={colors.onSurfaceVariant}>Open Dressmate in a browser to trace photoreal stills.</T>}
+        </View>
+
+        <View style={st.card}>
+          <Row gap={8}><Icon name="movie" size={20} color={colors.secondary} /><T v="titleSm" style={{ flex: 1 }}>Video</T></Row>
+          <T v="bodySm" color={colors.onSurfaceVariant}>Records the live 3D view with your lights and camera, as {canVideo ? (videoFormat()?.ext === 'mp4' ? 'MP4' : 'WebM') : 'video'}.</T>
+          {canVideo ? (
+            <Row gap={8} style={{ flexWrap: 'wrap' }}>
+              <Button title="Turntable 10s" icon="3d_rotation" kind="outline" small disabled={!!trace} onPress={() => record('turntable')} />
+              <Button title="Walk 6s" icon="directions_walk" kind="outline" small disabled={!!trace} onPress={() => record('walk')} />
+              <Button title="Runway 12s" icon="theater_comedy" kind="outline" small disabled={!!trace} onPress={() => record('runway')} />
+            </Row>
+          ) : <T v="bodySm" color={colors.onSurfaceVariant}>Video recording needs a browser that can record its canvas (Chrome, Edge, Firefox or Safari 14.1+).</T>}
+        </View>
 
         {shots.length ? (
           <>
