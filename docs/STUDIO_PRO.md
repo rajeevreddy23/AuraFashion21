@@ -31,6 +31,8 @@ Status: ✅ built and tested · 🟡 partly built · ⏭ planned (phase noted)
 | Embellishment: zari, sequin, mirror, resham, prints, hand placement, heritage library | ✅ | `/studio/motifs`, `/studio/heritage` |
 | Jewellery & accessories simulated (chains, latkans, dori, buttons) | ✅ | `accessories.ts` |
 | Sketch → realistic garment, edit one detail | ✅ | `/studio/generate` |
+| Seam check (sewn pairs measured along curves), fit zones + size chart, multi-size marker with cost | ✅ | `/studio/workspace`, `src/studio/pro/` |
+| AI lab: AI fabric prints, scene renders, background cut-out, photo → 3D (Meshy), LLM designer | ✅ (demo until keys) | `/studio/workspace?panel=ai`, `server/app/integrations.py`, `docs/API_SETUP.md` |
 | Try-on: quick / standard / dual / design (FASHN) / HD | ✅ (server router) | `server/app/providers.py` |
 | Free-form 2D pattern drawing (add points, curves, internal lines, cut/merge pieces) | ⏭ phase 2 | |
 | Sewing lines editor (pick two edges → sew), arrangement points | ⏭ phase 2 | |
@@ -38,9 +40,9 @@ Status: ✅ built and tested · 🟡 partly built · ⏭ planned (phase noted)
 | Full blouse cloth sim + arm collision + cloth-on-cloth | ⏭ phase 2 (see `docs/STUDIO.md` limits) | |
 | Pose library + custom keyframes per joint | ⏭ phase 2 | |
 | Measure tool on the 3D garment (tape on the surface) | ⏭ phase 2 | |
-| Marker making / nesting with fabric width and efficiency % | 🟡 graded nest exists; efficiency + auto-nest phase 2 | |
+| Marker making / nesting with fabric width and efficiency % | ✅ | Production workspace → Marker |
 | Photo → 2D pattern | ⏭ phase 3 — engine slot `pattern_from_photo` | |
-| Text → design with an LLM | 🟡 on-device keyword assistant exists; engine slot `text_to_design` phase 3 | |
+| Text → design with an LLM | ✅ AI lab (Anthropic or OpenAI-compatible key) | `/ai/assistant` |
 | UV / texture placement per piece (rotate, scale, offset a print) | ⏭ phase 2 | |
 | Sculpting / mesh modelling (Blender-style) | Not planned — not needed for garment making | |
 

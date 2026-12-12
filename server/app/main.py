@@ -22,6 +22,7 @@ from . import garments as G
 from .security import (check_media_sig, client_ip, global_limit, hit_or_429, current_user, decrypt, encrypt, issue_token, not_found,
                        rate_limit, require_role, sanitize_image, sign_media, verify_firebase_token)
 from . import services as S
+from . import integrations as AI
 
 log = logging.getLogger("dressmate")
 sec = logging.getLogger("dressmate.security")  # security events: failed sign-ins, blocks, role changes
@@ -42,6 +43,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Dressmate API", lifespan=lifespan,
               docs_url=None if settings.env == "prod" else "/docs", redoc_url=None, openapi_url=None if settings.env == "prod" else "/openapi.json")
+app.include_router(AI.router)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST", "PUT", "DELETE"],
                    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"], allow_credentials=False)
 

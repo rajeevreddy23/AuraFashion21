@@ -21,6 +21,7 @@ const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
   {
     title: '3D simulation', sub: 'Cloth physics, avatars and materials',
     tools: [
+      { icon: 'dashboard_customize', title: 'Production workspace', sub: 'All production tools side by side, with live seam/fit stats', href: '/studio/workspace' },
       { icon: 'view_in_ar', title: '3D drape studio', sub: 'Live cloth sim, motion timeline, layers, exports', href: '/studio/drape' },
       { icon: 'accessibility_new', title: 'Avatar', sub: 'Measurements, body shapes, skin, pose', href: '/studio/avatar' },
       { icon: 'texture', title: 'Fabric lab', sub: '20 physical fabrics: gsm, stretch, bending, sheen', href: '/studio/fabric' },
@@ -31,6 +32,9 @@ const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
     title: 'Fit & production', sub: 'Fit sessions, size runs and factory documents',
     tools: [
       { icon: 'thermostat', title: 'Fit & strain map', sub: 'Pressure and strain heatmap in motion', href: '/studio/strain' },
+      { icon: 'rule', title: 'Seam check', sub: 'Every sewn pair measured along the curve', href: '/studio/workspace?panel=seams' },
+      { icon: 'accessibility', title: 'Fit zones & size chart', sub: 'Ease by body zone, chart size for the body', href: '/studio/workspace?panel=fit' },
+      { icon: 'content_cut', title: 'Marker making', sub: 'Nest all sizes on the roll, fabric use and cost', href: '/studio/workspace?panel=marker' },
       { icon: 'straighten', title: 'Size run fit', sub: 'Every size on any body, ease per point, best size', href: '/studio/sizerun', badge: 'New' },
       { icon: 'assignment', title: 'Tech pack', sub: 'Points of measure, BOM, fabric metres, cost, PDF/CSV', href: '/studio/techpack', badge: 'New' },
     ],
@@ -47,6 +51,7 @@ const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
     tools: [
       { icon: 'auto_fix_high', title: 'Make it real', sub: 'Sketch → realistic garment photo', href: '/studio/generate' },
       { icon: 'checkroom', title: 'Wear my design', sub: 'Try your design on your photo', href: '/studio/wear' },
+      { icon: 'science', title: 'AI lab', sub: 'AI prints, scene renders, cut-outs, photo → 3D, AI designer', href: '/studio/workspace?panel=ai' },
       { icon: 'hub', title: 'API connections', sub: 'Which engines are live and what switches them on', href: '/studio/connections', badge: 'New' },
     ],
   },

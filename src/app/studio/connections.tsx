@@ -4,6 +4,7 @@ import { colors, radius } from '@/theme';
 import { BackHeader, Button, Notice, Row, Screen, T, Tag } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Engine, engineStatus, ENGINES } from '@/services/studioApi';
+import { integrationStatus, IntegrationStatus, KNOWN_INTEGRATIONS } from '@/services/integrations';
 
 const STATE: Record<Engine['state'], { label: string; color: string; icon: string }> = {
   live: { label: 'Live', color: '#1E7A46', icon: 'check_circle' },
@@ -17,8 +18,10 @@ export default function Connections() {
   const [mode, setMode] = useState<string>('…');
   const [list, setList] = useState<Engine[]>(ENGINES.map((e) => ({ ...e, state: 'planned', providers: [] })));
   const [err, setErr] = useState('');
+  const [tools, setTools] = useState<{ mode: string; items: IntegrationStatus[] }>({ mode: 'offline', items: KNOWN_INTEGRATIONS });
   const load = () => {
     setErr('');
+    integrationStatus().then((r) => setTools({ mode: r.mode, items: r.items })).catch(() => {});
     engineStatus().then((r) => { setMode(r.mode); setList(r.engines); }).catch((e) => setErr(e instanceof Error ? e.message : 'Could not reach the server'));
   };
   useEffect(load, []);
@@ -47,7 +50,27 @@ export default function Connections() {
           );
         })}
       </View>
-      <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 14 }}>The request and response each engine expects is written in docs/STUDIO_PRO.md, so any provider can be swapped in on the server without changing the app.</T>
+      <T v="titleLg" style={{ marginTop: 22 }}>Studio AI tools</T>
+      <T v="bodySm" color={colors.onSurfaceVariant}>AI lab: fabric prints, scene renders, cut-outs, photo → 3D and the AI designer</T>
+      <View style={{ gap: 10, marginTop: 10 }}>
+        {tools.items.map((it) => {
+          const s = STATE[tools.mode === 'live' && it.configured ? 'live' : tools.mode === 'live' ? 'off' : 'demo'];
+          return (
+            <View key={it.id} style={st.card}>
+              <Row gap={8}>
+                <Icon name={s.icon} size={20} color={s.color} />
+                <T v="titleSm" style={{ flex: 1 }}>{it.name}</T>
+                <Tag label={s.label} color={s.color} />
+              </Row>
+              <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>{it.purpose}</T>
+              <Row gap={6} style={{ marginTop: 8, flexWrap: 'wrap' }}>
+                {it.env.map((v) => <Tag key={v} label={v} icon="vpn_key" />)}
+              </Row>
+            </View>
+          );
+        })}
+      </View>
+      <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 14 }}>Step-by-step key setup: docs/API_SETUP.md. The request and response each engine expects is written in docs/STUDIO_PRO.md, so any provider can be swapped in on the server without changing the app.</T>
     </Screen>
   );
 }

@@ -34,7 +34,6 @@ export const ENGINES: Omit<Engine, 'state' | 'providers'>[] = [
   { slot: 'fabric_digitize', label: 'Fabric digitiser (PBR maps)', what: 'Swatch photo → albedo, normal, roughness maps', env: ['FABRIC_DIGITIZE_URL', 'FABRIC_DIGITIZE_KEY'], usedBy: 'Fabric Scan (on-device scan works now)' },
   { slot: 'pattern_from_photo', label: 'Photo → 2D pattern', what: 'Reads a dress photo into editable pattern values', env: ['PATTERN_AI_URL', 'PATTERN_AI_KEY'], usedBy: 'Pattern editor (planned)' },
   { slot: 'avatar_from_photo', label: 'Photo → body measurements', what: 'Estimates avatar measurements from 2 photos', env: ['BODY_SCAN_URL', 'BODY_SCAN_KEY'], usedBy: 'Avatar (planned)' },
-  { slot: 'text_to_design', label: 'Text → design (LLM)', what: 'Smarter design assistant than the on-device keyword parser', env: ['DESIGN_LLM_KEY'], usedBy: 'AI Assistant (on-device version works now)' },
 ];
 
 const SERVER_SLOTS = new Set(['tryon_design', 'tryon_advanced', 'tryon_standard', 'tryon_budget', 'garment_generation', 'garment_edit', 'photoreal_render']);
