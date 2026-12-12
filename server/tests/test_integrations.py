@@ -77,3 +77,26 @@ def test_rejects_non_image_data(c):
     assert c.post("/ai/render", json={"image": "data:text/html;base64,PGI+"}, headers=h).status_code == 400
     bad = "data:image/png;base64," + base64.b64encode(b"not an image").decode()
     assert c.post("/ai/cutout", json={"image": bad}, headers=h).status_code == 400
+
+
+def test_pattern_from_photo_mock_and_live_vision(c, monkeypatch):
+    h = token(c)
+    assert c.post("/ai/pattern-from-photo", json={"image": png_uri()}).status_code == 401
+    assert c.post("/ai/pattern-from-photo", json={"image": png_uri()}, headers=h).json() == {"spec": {}, "mock": True}
+    assert c.post("/ai/pattern-from-photo", json={"image": "data:text/html;base64,PGI+"}, headers=h).status_code == 400
+
+    from app import integrations as I
+    from app.config import settings
+    sent = {}
+
+    async def fake(system, jpeg, text):
+        sent["jpeg"] = jpeg
+        return {"type": "lehenga", "silhouette": "flared", "kali_count": 12}
+
+    monkeypatch.setattr(settings, "provider_mode", "live")
+    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(settings, "ai_requires_unlock", False)
+    monkeypatch.setattr(I, "llm_vision_json", fake)
+    r = c.post("/ai/pattern-from-photo", json={"image": png_uri()}, headers=h).json()
+    assert r == {"spec": {"type": "lehenga", "silhouette": "flared", "kali_count": 12}, "mock": False}
+    assert sent["jpeg"][:2] == b"\xff\xd8", "the provider gets a re-encoded JPEG, never the raw upload"

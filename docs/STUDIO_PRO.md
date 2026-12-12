@@ -17,9 +17,9 @@ Status: ✅ built and tested · 🟡 partly built · ⏭ planned (phase noted)
 | Motion: walk, runway, twirl, sit, timeline | ✅ | `rig.ts`, `TimelinePanel.tsx` |
 | Fabric library with physical values | ✅ | `FABRIC_PRESETS` |
 | **Fabric scan** (photo → fabric colour, gloss, texture depth, print repeat) | ✅ new | `fabricScan.ts`, `/studio/fabricscan` |
-| Fabric digitiser (PBR normal/roughness/displacement maps) | ⏭ phase 3 — engine slot `fabric_digitize` | |
+| Fabric digitiser: seamless weave relief from a swatch photo drives the 3D surface | ✅ on the phone (slot `fabric_digitize` can take a lab PBR engine later) | `/studio/fabricscan`, `photoAI.surfaceFromSwatch`, `weave.scanNormal` |
 | Avatar measurements, body archetypes, male/female | ✅ | `/studio/avatar` |
-| Avatar from photos (body scan) | ⏭ phase 3 — engine slot `avatar_from_photo` | |
+| Avatar from photos: front (+ side) photo + height → bust, underbust, waist, hip, shoulder | ✅ on the phone, photos never uploaded (±3–5 cm) | `/studio/photo?mode=body`, `photoAI.bodyFromPhoto` |
 | Strain / pressure fit map | ✅ | `/studio/strain` |
 | **Size-run fit session** (every size on any body, ease per point, recommended size, regrade) | ✅ new | `fitRun.ts`, `/studio/sizerun` |
 | **Colorways** (stories, harmonies, festive presets, zari contrast check) | ✅ new | `colorways.ts`, `/studio/colorways` |
@@ -41,7 +41,7 @@ Status: ✅ built and tested · 🟡 partly built · ⏭ planned (phase noted)
 | Pose library + custom keyframes per joint | ⏭ later — needs arm rig rework | |
 | Measure tool on the 3D garment (tape round the draped cloth and the body, ease table) | ✅ | `/studio/measure`, `measure3d.ts` |
 | Marker making / nesting with fabric width and efficiency %, interlocked 180° pairs, CAD pieces | ✅ | Production workspace → Marker, `nest.ts` |
-| Photo → 2D pattern | ⏭ phase 3 — engine slot `pattern_from_photo` | |
+| Photo → pattern: skirt shape, panels, lengths, colours, border; AI vision adds sleeve/neckline | ✅ on the phone + `POST /ai/pattern-from-photo` (Anthropic/OpenAI vision) | `/studio/photo?mode=pattern` |
 | Text → design with an LLM | ✅ AI lab (Anthropic or OpenAI-compatible key) | `/ai/assistant` |
 | Print placement per part (scale, rotate, offset an all-over print) | ✅ (3D view; 2D pattern view shows the base repeat) | `/studio/colorways` |
 | Sculpting / mesh modelling (Blender-style) | Not planned — not needed for garment making | |
@@ -85,11 +85,11 @@ Authorization: Bearer $BUDGET_TRYON_KEY
 Must be `https://`. Set `BUDGET_TRYON_COST_USD` to the provider's real price per image; above $0.035 the Quick
 tier refuses it. If the provider's format differs, write a 30-line class next to `HttpTryOnProvider`.
 
-### Planned slots (contracts reserved)
-- `fabric_digitize`: swatch photo → `{albedo, normal, roughness, displacement}` PNG maps + suggested physics.
-- `avatar_from_photo`: front + side photo + height → `{bust, waist, hip, shoulder, ...}` in cm.
-- `pattern_from_photo`: dress photo → garment type + pattern values (`Pattern` fields in `model.ts`).
-- `text_to_design`: description → the same spec `designAssistant.ts` produces, so the review/apply UI stays.
+### On-device engines (phase 3) and their upgrade paths
+- `fabric_digitize`: runs on the phone (relief map, 64×64, stored as `Fabric.scanHeight`). A lab engine can later return `{albedo, normal, roughness, displacement}` maps for the same slot.
+- `avatar_from_photo`: runs on the phone (silhouette widths at body levels → ellipse girths; side photo gives depth). A body-scan API can replace `bodyFromPhoto` with the same `Partial<Body>` output.
+- `pattern_from_photo`: phone reads shape and colour; `POST /ai/pattern-from-photo {image}` adds a vision LLM read `{type, silhouette, sleeve, neckline, work, motif, colour, accent, kali_count, skirt_length_ratio, notes}`, checked by `visionRead.cleanVision`. Uses the same keys as the design assistant, behind the studio unlock and the hourly AI cap.
+- `text_to_design`: served by `/ai/assistant`.
 
 ## 3. Tests
 

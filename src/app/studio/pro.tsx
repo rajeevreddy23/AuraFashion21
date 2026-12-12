@@ -14,6 +14,7 @@ const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
     tools: [
       { icon: 'architecture', title: 'Pattern editor', sub: 'mm-precise pieces, darts, pleats, seam allowance, grading', href: '/studio/pattern' },
       { icon: 'polyline', title: 'Pattern CAD', sub: 'Draw your own pieces: points, curves, notches, lines, sewing with length check', href: '/studio/cad', badge: 'New' },
+      { icon: 'add_a_photo', title: 'Photo to pattern', sub: 'Dress photo → skirt shape, panels, lengths and colours', href: '/studio/photo?mode=pattern', badge: 'New' },
       { icon: 'draw', title: '2D sketch studio', sub: 'Draw on a figure, style every component', href: '/studio/sketch' },
       { icon: 'brush', title: 'Motifs & embroidery', sub: 'Zari, sequin, mirror, resham, prints, hand-placed buttis', href: '/studio/motifs' },
       { icon: 'collections', title: 'Heritage library', sub: 'Traditional borders and motifs to place on any part', href: '/studio/heritage' },
@@ -26,7 +27,8 @@ const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
       { icon: 'view_in_ar', title: '3D drape studio', sub: 'Live cloth sim, motion timeline, layers, exports', href: '/studio/drape' },
       { icon: 'accessibility_new', title: 'Avatar', sub: 'Measurements, body shapes, skin, pose', href: '/studio/avatar' },
       { icon: 'texture', title: 'Fabric lab', sub: '20 physical fabrics: gsm, stretch, bending, sheen', href: '/studio/fabric' },
-      { icon: 'document_scanner', title: 'Fabric scan', sub: 'Photo of a real swatch → studio fabric and print', href: '/studio/fabricscan', badge: 'New' },
+      { icon: 'document_scanner', title: 'Fabric scan', sub: 'Photo of a real swatch → fabric, print and real weave relief in 3D', href: '/studio/fabricscan', badge: 'New' },
+      { icon: 'accessibility_new', title: 'Body from photo', sub: 'Front and side photo + height → avatar measurements', href: '/studio/photo?mode=body', badge: 'New' },
     ],
   },
   {

@@ -14,6 +14,7 @@
 import { API_URL, DEMO, http } from './api';
 import { applySpec, COLOURS, parseDescription, type DesignSpec } from '@/studio/designAssistant';
 import { FABRIC_PRESETS } from '@/studio/model';
+import { cleanVision, type VisionRead } from '@/studio/visionRead';
 
 export interface IntegrationStatus { id: 'fal' | 'llm' | 'meshy'; name: string; purpose: string; env: string[]; configured: boolean }
 export interface StatusResult { mode: 'mock' | 'live' | 'offline'; backend: boolean; items: IntegrationStatus[] }
@@ -111,3 +112,16 @@ export async function assistantSpec(text: string): Promise<{ spec: DesignSpec; a
 }
 
 export { applySpec, API_URL };
+export { cleanVision, type VisionRead } from '@/studio/visionRead';
+
+/* ------------------------------------------------------------------ photo to pattern (vision) */
+/** POST /ai/pattern-from-photo {image} → AI vision read of a dress photo, or null in demo / without an LLM key */
+export async function visionPattern(image: string): Promise<VisionRead | null> {
+  if (DEMO) return null;
+  try {
+    const r = await http<{ spec: Record<string, unknown>; mock: boolean }>('/ai/pattern-from-photo', { method: 'POST', body: JSON.stringify({ image }) });
+    return r.mock ? null : cleanVision(r.spec ?? {});
+  } catch {
+    return null;
+  }
+}

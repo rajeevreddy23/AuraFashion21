@@ -11,7 +11,7 @@ import { startPaidJob } from './paidJobs';
 import type { Design } from '@/studio/model';
 import { liveSnapshot } from '@/studio/export/live';
 
-export type EngineState = 'live' | 'demo' | 'off' | 'planned';
+export type EngineState = 'live' | 'demo' | 'off' | 'planned' | 'device';
 export interface Engine {
   slot: string;
   label: string;
@@ -31,18 +31,20 @@ export const ENGINES: Omit<Engine, 'state' | 'providers'>[] = [
   { slot: 'garment_generation', label: 'Sketch → realistic garment', what: 'Turns a 2D drawing into a photo', env: ['FAL_KEY'], usedBy: '2D Studio → Make it real' },
   { slot: 'garment_edit', label: 'Edit a detail', what: 'Change one area of a generated garment', env: ['FAL_KEY'], usedBy: '2D Studio → Regenerate' },
   { slot: 'photoreal_render', label: '3D render → photo', what: 'Makes a Render Studio shot photorealistic', env: ['FAL_KEY'], usedBy: 'Render Studio' },
-  { slot: 'fabric_digitize', label: 'Fabric digitiser (PBR maps)', what: 'Swatch photo → albedo, normal, roughness maps', env: ['FABRIC_DIGITIZE_URL', 'FABRIC_DIGITIZE_KEY'], usedBy: 'Fabric Scan (on-device scan works now)' },
-  { slot: 'pattern_from_photo', label: 'Photo → 2D pattern', what: 'Reads a dress photo into editable pattern values', env: ['PATTERN_AI_URL', 'PATTERN_AI_KEY'], usedBy: 'Pattern editor (planned)' },
-  { slot: 'avatar_from_photo', label: 'Photo → body measurements', what: 'Estimates avatar measurements from 2 photos', env: ['BODY_SCAN_URL', 'BODY_SCAN_KEY'], usedBy: 'Avatar (planned)' },
+  { slot: 'fabric_digitize', label: 'Fabric digitiser (relief map)', what: 'Swatch photo → seamless weave relief that drives the 3D surface', env: [], usedBy: 'Fabric Scan (runs on the phone, free)' },
+  { slot: 'pattern_from_photo', label: 'Photo → pattern', what: 'Dress photo → skirt shape, panels, lengths, colours; AI vision adds sleeve and neckline', env: ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY'], usedBy: 'Photo tools → Photo to pattern' },
+  { slot: 'avatar_from_photo', label: 'Photo → body measurements', what: 'Front (+ side) photo and height → bust, waist, hip, shoulder', env: [], usedBy: 'Photo tools → Body from photo (runs on the phone, photos never leave it)' },
 ];
 
+/** engines that run on the phone itself: always on, no key, no cost */
+const DEVICE_SLOTS = new Set(['fabric_digitize', 'pattern_from_photo', 'avatar_from_photo']);
 const SERVER_SLOTS = new Set(['tryon_design', 'tryon_advanced', 'tryon_standard', 'tryon_budget', 'garment_generation', 'garment_edit', 'photoreal_render']);
 
 interface ServerEngine { slot: string; live: boolean; available: boolean; configured: string[]; providers: string[] }
 
 export async function engineStatus(): Promise<{ mode: 'demo' | 'mock' | 'live'; engines: Engine[] }> {
   if (DEMO) {
-    return { mode: 'demo', engines: ENGINES.map((e) => ({ ...e, state: SERVER_SLOTS.has(e.slot) ? 'demo' : 'planned', providers: [] })) };
+    return { mode: 'demo', engines: ENGINES.map((e) => ({ ...e, state: DEVICE_SLOTS.has(e.slot) ? 'device' : SERVER_SLOTS.has(e.slot) ? 'demo' : 'planned', providers: [] })) };
   }
   const r = await http<{ mode: 'mock' | 'live'; engines: ServerEngine[] }>('/engines');
   const by = new Map(r.engines.map((e) => [e.slot, e]));
@@ -50,6 +52,7 @@ export async function engineStatus(): Promise<{ mode: 'demo' | 'mock' | 'live'; 
     mode: r.mode,
     engines: ENGINES.map((e) => {
       const s = by.get(e.slot);
+      if (DEVICE_SLOTS.has(e.slot)) return { ...e, state: 'device' as const, providers: ['on-device'] };
       if (!s) return { ...e, state: 'planned' as const, providers: [] };
       const state: EngineState = r.mode !== 'live' ? 'demo' : s.live ? 'live' : 'off';
       return { ...e, state, providers: s.configured };

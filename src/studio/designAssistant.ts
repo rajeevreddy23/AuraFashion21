@@ -129,9 +129,9 @@ export function parseDescription(input: string): DesignSpec {
   };
 }
 
-const SIL = { straight: { flare: 0.08, kalis: 6 }, 'a-line': { flare: 0.35, kalis: 8 }, flared: { flare: 0.7, kalis: 12 }, ball: { flare: 0.95, kalis: 16 } } as const;
-const SLEEVE = { sleeveless: 0, cap: 8, elbow: 26, full: 52 } as const;
-const NECK = { high: [8, 12], round: [14, 18], sweetheart: [18.5, 22], deep: [24, 28] } as const;
+export const SIL = { straight: { flare: 0.08, kalis: 6 }, 'a-line': { flare: 0.35, kalis: 8 }, flared: { flare: 0.7, kalis: 12 }, ball: { flare: 0.95, kalis: 16 } } as const;
+export const SLEEVE = { sleeveless: 0, cap: 8, elbow: 26, full: 52 } as const;
+export const NECK = { high: [8, 12], round: [14, 18], sweetheart: [18.5, 22], deep: [24, 28] } as const;
 
 /** write the spec into a design (keeps the body measurements and the design's id) */
 export function applySpec(d: Design, s: DesignSpec, uid: () => string) {

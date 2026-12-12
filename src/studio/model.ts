@@ -60,6 +60,10 @@ export interface Fabric {
   zari: string;
   embroidery: 'zardozi' | 'mukaish' | 'cutdana' | 'none';
   embellishDensity: number; // 0..100
+  /** relief map scanned from a real swatch (64×64 bytes, base64) — drives the 3D surface instead of the weave preset */
+  scanHeight?: string;
+  /** real size of the scanned swatch square, cm */
+  scanTileCm?: number;
 }
 
 export interface Design {

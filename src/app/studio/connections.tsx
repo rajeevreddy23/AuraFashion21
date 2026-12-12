@@ -11,12 +11,13 @@ const STATE: Record<Engine['state'], { label: string; color: string; icon: strin
   demo: { label: 'Demo (works offline)', color: '#7D5E22', icon: 'science' },
   off: { label: 'Key missing', color: '#C62E3D', icon: 'error_outline' },
   planned: { label: 'Slot ready — add provider', color: '#5E5E5E', icon: 'pending' },
+  device: { label: 'On the phone — always on', color: '#1E7A46', icon: 'smartphone' },
 };
 
 /** API Connections — which AI engines the studio and try-on use, and what switches each one on. */
 export default function Connections() {
   const [mode, setMode] = useState<string>('…');
-  const [list, setList] = useState<Engine[]>(ENGINES.map((e) => ({ ...e, state: 'planned', providers: [] })));
+  const [list, setList] = useState<Engine[]>(ENGINES.map((e) => ({ ...e, state: ['fabric_digitize', 'pattern_from_photo', 'avatar_from_photo'].includes(e.slot) ? 'device' : 'planned', providers: [] })));
   const [err, setErr] = useState('');
   const [tools, setTools] = useState<{ mode: string; items: IntegrationStatus[] }>({ mode: 'offline', items: KNOWN_INTEGRATIONS });
   const load = () => {

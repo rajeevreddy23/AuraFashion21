@@ -31,7 +31,7 @@ def registry() -> list[dict]:
     llm = bool(settings.anthropic_api_key) or bool(settings.openai_api_key and settings.openai_model)
     return [
         {"id": "fal", "name": "fal.ai", "purpose": "AI fabric prints, photoreal renders, cut-outs, try-on", "env": ["FAL_KEY"], "configured": bool(settings.fal_key)},
-        {"id": "llm", "name": "Design assistant (Anthropic or OpenAI-compatible)", "purpose": "Turns a description into a full design spec",
+        {"id": "llm", "name": "Design assistant (Anthropic or OpenAI-compatible)", "purpose": "Turns a description or a dress photo into a design spec",
          "env": ["ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "OPENAI_API_KEY", "OPENAI_MODEL", "OPENAI_BASE_URL"], "configured": llm},
         {"id": "meshy", "name": "Meshy", "purpose": "Photo of an accessory or prop to a 3D model (GLB)", "env": ["MESHY_API_KEY"], "configured": bool(settings.meshy_api_key)},
     ]
@@ -245,6 +245,56 @@ async def ai_assistant(body: AssistantIn, user: User = Depends(current_user)):
         return {"spec": {}, "mock": True}  # the app falls back to its on-device reader
     spec = await llm_json(ASSISTANT_SYSTEM.replace("{fabrics}", ", ".join(FABRIC_NAMES)), body.text)
     return {"spec": spec, "mock": False}  # the app validates every field before using it
+
+
+# ------------------------------------------------------------------ photo to pattern (vision LLM)
+class PhotoIn(BaseModel):
+    image: str = Field(max_length=12_000_000)
+
+
+VISION_SYSTEM = (
+    "You are a pattern master for Indian and western womenswear. Look at the garment in the photo and answer with ONE "
+    "JSON object only, no prose. Keys (omit any you cannot see): type (lehenga|saree|blouse|gown), silhouette "
+    "(straight|a-line|flared|ball), sleeve (sleeveless|cap|elbow|full), neckline (high|round|sweetheart|deep), "
+    "work (print|resham|zari|sequin|mirror|none), motif (butti|paisley|lotus|peacock|star|leaf), colour {name, hex}, "
+    "accent {name, hex}, kali_count (integer 4-24, visible skirt panels), skirt_length_ratio (skirt length divided by the "
+    "wearer's height, 0.3-0.75), has_dupatta (bool), notes (one sentence for the cutter)."
+)
+
+
+async def llm_vision_json(system: str, jpeg: bytes, text: str) -> dict:
+    b64 = base64.b64encode(jpeg).decode()
+    async with httpx.AsyncClient(timeout=60) as c:
+        try:
+            if settings.anthropic_api_key:
+                r = await c.post("https://api.anthropic.com/v1/messages", headers={
+                    "x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+                    json={"model": settings.anthropic_model, "max_tokens": 600, "system": system, "messages": [{"role": "user", "content": [
+                        {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}},
+                        {"type": "text", "text": text}]}]})
+                r.raise_for_status()
+                out = "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text")
+            else:
+                r = await c.post(f"{settings.openai_base_url}/chat/completions", headers={"Authorization": f"Bearer {settings.openai_api_key}"},
+                                 json={"model": settings.openai_model, "response_format": {"type": "json_object"}, "messages": [
+                                     {"role": "system", "content": system},
+                                     {"role": "user", "content": [{"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                                                                  {"type": "text", "text": text}]}]})
+                r.raise_for_status()
+                out = r.json()["choices"][0]["message"]["content"]
+        except Exception:
+            raise HTTPException(502, "The photo reader is unavailable")
+    return _extract_json(out)
+
+
+@router.post("/ai/pattern-from-photo", dependencies=[Depends(rate_limit("job"))])
+async def ai_pattern_from_photo(body: PhotoIn, user: User = Depends(current_user)):
+    gate(user)
+    src = decode_data_uri(body.image)  # re-encoded JPEG, metadata stripped, size-capped
+    if not live("llm"):
+        return {"spec": {}, "mock": True}  # the app's on-device reader (photoAI.patternFromPhoto) is used alone
+    spec = await llm_vision_json(VISION_SYSTEM, src, "Read this garment for its pattern.")
+    return {"spec": spec, "mock": False}  # the app checks every value against its own lists
 
 
 # ------------------------------------------------------------------ image to 3D (Meshy)

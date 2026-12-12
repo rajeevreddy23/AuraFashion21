@@ -8,6 +8,8 @@ import type { FabricSlot } from '@/studio/model';
 import { analyzeJpeg, fabricFromScan, SwatchAnalysis, WEIGHT_CLASSES, WeightClass } from '@/studio/fabricScan';
 import { jpegBytes } from '@/studio/tilePicker';
 import { buildTileFromJpeg } from '@/studio/tiles';
+import { decode } from 'jpeg-js';
+import { surfaceFromSwatch } from '@/studio/photoAI';
 
 const SLOT_NAME: Record<FabricSlot, string> = { skirt: 'Skirt', blouse: 'Blouse', dupatta: 'Dupatta', lining: 'Lining' };
 
@@ -24,6 +26,9 @@ export default function FabricScan() {
   const [asPrint, setAsPrint] = useState(true);
   const [repeatCm, setRepeatCm] = useState(8);
   const [busy, setBusy] = useState(false);
+  const [relief, setRelief] = useState<{ height: string; detail: number } | null>(null);
+  const [useRelief, setUseRelief] = useState(true);
+  const [swatchCm, setSwatchCm] = useState(10);
 
   const pick = async (camera: boolean) => {
     try {
@@ -37,6 +42,12 @@ export default function FabricScan() {
       setBusy(true);
       const b = await jpegBytes(r.assets[0].uri);
       const res = analyzeJpeg(b);
+      try {
+        const dec = decode(b, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: 40 });
+        setRelief(surfaceFromSwatch({ w: dec.width, h: dec.height, data: dec.data }));
+      } catch {
+        setRelief(null);
+      }
       setUri(r.assets[0].uri);
       setBytes(b);
       setA(res);
@@ -51,7 +62,8 @@ export default function FabricScan() {
 
   const apply = () => {
     if (!a) return;
-    const f = fabricFromScan(a, weight, name);
+    const base = fabricFromScan(a, weight, name);
+    const f = relief && useRelief ? { ...base, scanHeight: relief.height, scanTileCm: swatchCm } : base;
     update((x) => {
       x.customFabrics = [f, ...(x.customFabrics ?? []).filter((c) => c.sku !== f.sku)].slice(0, 20);
       x.fabrics[slot] = { ...f };
@@ -103,8 +115,21 @@ export default function FabricScan() {
               {[4, 8, 12, 20, 30].map((c) => <Chip key={c} label={`${c} cm repeat`} active={repeatCm === c} onPress={() => setRepeatCm(c)} />)}
             </Row>
           ) : null}
+          {relief ? (
+            <View style={{ gap: 8 }}>
+              <Check checked={useRelief} onPress={() => setUseRelief(!useRelief)} label={`Use the scanned weave relief in 3D (detail ${relief.detail}%)`} />
+              {useRelief ? (
+                <>
+                  <T v="bodySm" color={colors.onSurfaceVariant}>How wide is the area in the photo? This sets the thread size on the garment.</T>
+                  <Row gap={6} style={{ flexWrap: 'wrap' }}>
+                    {[2, 5, 10, 15, 25].map((c) => <Chip key={c} label={`${c} cm`} active={swatchCm === c} onPress={() => setSwatchCm(c)} />)}
+                  </Row>
+                </>
+              ) : null}
+            </View>
+          ) : null}
           <Button title="Apply fabric" kind="gold" iconRight="arrow_forward" onPress={apply} />
-          <T v="bodySm" color={colors.onSurfaceVariant}>Lab-grade maps (normal, roughness, displacement) come from the fabric digitiser engine once it is connected on the Connections screen.</T>
+          <T v="bodySm" color={colors.onSurfaceVariant}>The relief map is made on your phone from the photo's light and shade, made seamless, and replaces the preset weave on the 3D garment.</T>
         </View>
       ) : null}
 

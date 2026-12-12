@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { Fabric } from './model';
+import { b64ToBytes } from './tiles';
 
 export type Weave = 'plain' | 'twill' | 'satin' | 'velvet' | 'net' | 'knit' | 'leather';
 
@@ -102,7 +103,15 @@ export function weaveNormal(w: Weave): THREE.DataTexture {
  * A normal map for a piece of fabric that is widthM × heightM metres in its UV space. Thread size follows the
  * fabric's weight: fine silks get a fine weave, heavy denim and brocade a coarse one.
  */
-export function fabricNormal(f: Pick<Fabric, 'name' | 'gsm'>, widthM: number, heightM: number) {
+export function fabricNormal(f: Pick<Fabric, 'name' | 'gsm' | 'scanHeight' | 'scanTileCm'>, widthM: number, heightM: number) {
+  const scan = f.scanHeight ? scanNormal(f.scanHeight) : null;
+  if (scan) {
+    const tex = scan.clone();
+    tex.needsUpdate = true;
+    const tileCm = Math.max(0.5, f.scanTileCm ?? 3);
+    tex.repeat.set(Math.max(1, (widthM * 100) / tileCm), Math.max(1, (heightM * 100) / tileCm));
+    return { normalMap: tex, normalScale: new THREE.Vector2(0.55, 0.55) };
+  }
   const w = weaveOf(f);
   const tileCm = w === 'net' ? 0.6 : w === 'velvet' ? 1.2 : w === 'leather' ? 2.5 : Math.min(1.2, 0.35 + f.gsm / 600);
   const tex = weaveNormal(w).clone();
@@ -110,4 +119,41 @@ export function fabricNormal(f: Pick<Fabric, 'name' | 'gsm'>, widthM: number, he
   tex.repeat.set(Math.max(1, (widthM * 100) / tileCm), Math.max(1, (heightM * 100) / tileCm));
   const scale = w === 'satin' ? 0.25 : w === 'velvet' ? 0.5 : w === 'net' ? 0.6 : w === 'leather' ? 0.45 : 0.4;
   return { normalMap: tex, normalScale: new THREE.Vector2(scale, scale) };
+}
+
+/** normal map from a scanned relief (photoAI.surfaceFromSwatch); null if the data is not a square map */
+const scanCache = new Map<string, THREE.DataTexture>();
+export function scanNormalData(b64: string): { n: number; data: Uint8Array } | null {
+  const h = b64ToBytes(b64);
+  const n = Math.round(Math.sqrt(h.length));
+  if (n < 8 || n * n !== h.length) return null;
+  const H = (x: number, y: number) => h[((y + n) % n) * n + ((x + n) % n)] / 255;
+  const data = new Uint8Array(n * n * 4);
+  const strength = 3;
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const dx = (H(x + 1, y) - H(x - 1, y)) * strength, dy = (H(x, y + 1) - H(x, y - 1)) * strength;
+      const len = Math.hypot(dx, dy, 1), i = (y * n + x) * 4;
+      data[i] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
+      data[i + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
+      data[i + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255);
+      data[i + 3] = 255;
+    }
+  return { n, data };
+}
+export function scanNormal(b64: string): THREE.DataTexture | null {
+  const hit = scanCache.get(b64);
+  if (hit) return hit;
+  const d = scanNormalData(b64);
+  if (!d) return null;
+  const tex = new THREE.DataTexture(d.data, d.n, d.n, THREE.RGBAFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
+  if (scanCache.size > 16) scanCache.clear();
+  scanCache.set(b64, tex);
+  return tex;
 }
