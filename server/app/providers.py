@@ -115,12 +115,97 @@ class FalProvider(Provider):
                 raise ProviderError("The engine could not process this image")
 
 
+# ------------------------------------------------------------------ FASHN direct API (api.fashn.ai)
+class FashnProvider(Provider):
+    """POST /v1/run {model_name, inputs} -> {id}; poll GET /v1/status/{id} until status == completed."""
+    needs_key = "fashn_api_key"
+    BASE = "https://api.fashn.ai/v1"
+
+    def __init__(self, mode: str, cost_usd: float):
+        self.mode, self.cost_usd = mode, cost_usd
+        self.name = f"fashn:{mode}"
+
+    def payload(self, inp: JobInput) -> dict:
+        return {"model_name": settings.fashn_model,
+                "inputs": {"model_image": data_uri(inp.person), "garment_image": data_uri(inp.garment),
+                           "category": inp.category if inp.category in ("tops", "bottoms", "one-pieces") else "auto",
+                           "garment_photo_type": "auto", "mode": self.mode, "output_format": "jpeg"}}
+
+    async def run(self, inp: JobInput) -> bytes:
+        headers = {"Authorization": f"Bearer {settings.fashn_api_key}"}
+        async with httpx.AsyncClient(timeout=30) as c:
+            try:
+                r = await c.post(f"{self.BASE}/run", json=self.payload(inp), headers=headers)
+                r.raise_for_status()
+                pid = r.json()["id"]
+                for _ in range(int(settings.job_timeout_seconds / 2)):
+                    s = (await c.get(f"{self.BASE}/status/{pid}", headers=headers)).json()
+                    if s.get("status") == "completed":
+                        break
+                    if s.get("status") in ("failed", "canceled", "cancelled"):
+                        raise ProviderError("The engine could not process this image")
+                    await asyncio.sleep(2)
+                else:
+                    raise ProviderError("The engine took too long")
+                img = await c.get(s["output"][0])
+                img.raise_for_status()
+                return img.content
+            except ProviderError:
+                raise
+            except Exception:
+                raise ProviderError("The engine could not process this image")
+
+
+# ------------------------------------------------------------------ any HTTP try-on API, configured by env (no code)
+class HttpTryOnProvider(Provider):
+    """Generic adapter for a budget try-on API.
+    Request:  POST BUDGET_TRYON_URL  {"person_image": data-uri, "garment_image": data-uri, "category": str}
+    Response: {"image_url": "https://..."} or {"image_base64": "..."} (also accepts output[0] / images[0].url)."""
+    needs_key = "budget_tryon_key"
+    name = "http:budget"
+
+    @property
+    def cost_usd(self) -> float:  # type: ignore[override]
+        return settings.budget_tryon_cost_usd
+
+    def configured(self) -> bool:
+        return bool(settings.budget_tryon_url and settings.budget_tryon_key and settings.budget_tryon_url.startswith("https://"))
+
+    async def run(self, inp: JobInput) -> bytes:
+        async with httpx.AsyncClient(timeout=settings.job_timeout_seconds) as c:
+            try:
+                r = await c.post(settings.budget_tryon_url, headers={"Authorization": f"Bearer {settings.budget_tryon_key}"},
+                                 json={"person_image": data_uri(inp.person), "garment_image": data_uri(inp.garment), "category": inp.category})
+                r.raise_for_status()
+                j = r.json()
+                if j.get("image_base64"):
+                    return base64.b64decode(j["image_base64"])
+                url = j.get("image_url") or (j.get("output") or [None])[0] or ((j.get("images") or [{}])[0] or {}).get("url")
+                if not url or not str(url).startswith("https://"):
+                    raise ProviderError("The engine could not process this image")
+                img = await c.get(url)
+                img.raise_for_status()
+                return img.content
+            except ProviderError:
+                raise
+            except Exception:
+                raise ProviderError("The engine could not process this image")
+
+
 # Structure-preserving prompt: the drawing is the conditioning image, not just a text description.
 GEN_PROMPT = (
     "Convert this fashion design drawing into a photorealistic garment photographed on an invisible mannequin "
     "against an ivory studio background. Keep the exact silhouette, neckline, sleeves, hem length, colours, "
     "borders, motifs and pattern placement from the drawing. Add realistic {fabric} texture, natural folds, "
     "visible stitching and soft studio lighting. Do not add or remove design elements. {view} view."
+)
+
+# 3D studio snapshot -> photoreal product shot. The snapshot already has the exact garment, so keep it.
+RENDER_PROMPT = (
+    "Turn this 3D garment render into a photorealistic fashion photograph. Keep the garment's exact cut, drape, "
+    "folds, colours, borders, motifs and proportions. Replace the CG look with real {fabric} fabric texture, "
+    "fine weave detail, realistic stitching, natural skin and hair if a model is visible, and professional "
+    "{lighting} lighting. Do not change the design. {view} view."
 )
 
 GEN_PROVIDERS = [
@@ -134,11 +219,13 @@ TRYON_STANDARD = [
                 lambda i: {"person_image_url": data_uri(i.person), "clothing_image_url": data_uri(i.garment), "preserve_pose": True}),
 ]
 TRYON_DESIGN = [
+    FashnProvider("balanced", 0.075),
     FalProvider("fal-ai/fashn/tryon/v1.6", 0.075,
                 lambda i: {"model_image": data_uri(i.person), "garment_image": data_uri(i.garment),
                            "category": i.category, "mode": "balanced", "garment_photo_type": "flat-lay"}),
 ]
 TRYON_ADVANCED = [
+    FashnProvider("quality", 0.075),
     FalProvider("fal-ai/fashn/tryon/v1.6", 0.075,
                 lambda i: {"model_image": data_uri(i.person), "garment_image": data_uri(i.garment),
                            "category": i.category, "mode": "quality", "garment_photo_type": "flat-lay"}),
@@ -146,7 +233,10 @@ TRYON_ADVANCED = [
 # Quick tier needs a provider at or below $0.035. None is wired yet: plug one in here (e.g. a
 # Fitroom/PixelAPI adapter) once its contract and response format are confirmed. Until then the router
 # falls back to nothing and the Quick product is reported as unavailable in live mode.
-TRYON_BUDGET: list[Provider] = []
+TRYON_BUDGET: list[Provider] = [HttpTryOnProvider()]
+RENDER_PROVIDERS = [
+    FalProvider("fal-ai/flux-pro/kontext", 0.04, lambda i: {"prompt": i.prompt, "image_url": data_uri(i.sketch)}),
+]
 
 SLOTS: dict[str, list[Provider]] = {
     "garment_generation": GEN_PROVIDERS,
@@ -155,8 +245,35 @@ SLOTS: dict[str, list[Provider]] = {
     "tryon_standard": TRYON_STANDARD,
     "tryon_design": TRYON_DESIGN,
     "tryon_advanced": TRYON_ADVANCED,
+    "photoreal_render": RENDER_PROVIDERS,
 }
-MOCK_BEHAVIOUR = {"garment_generation": "generate", "garment_edit": "edit"}
+MOCK_BEHAVIOUR = {"garment_generation": "generate", "garment_edit": "edit", "photoreal_render": "generate"}
+
+# What each engine slot is for, and which server env vars switch it on (shown on the app's Connections screen).
+SLOT_INFO = {
+    "garment_generation": ("Sketch to realistic garment", ["FAL_KEY"]),
+    "garment_edit": ("Edit one detail of a generated garment", ["FAL_KEY"]),
+    "photoreal_render": ("3D studio render to photo", ["FAL_KEY"]),
+    "tryon_budget": ("Quick (budget) try-on", ["BUDGET_TRYON_URL", "BUDGET_TRYON_KEY", "BUDGET_TRYON_COST_USD"]),
+    "tryon_standard": ("Standard photo try-on", ["FAL_KEY"]),
+    "tryon_design": ("Design try-on (FASHN)", ["FASHN_API_KEY", "FAL_KEY"]),
+    "tryon_advanced": ("HD try-on (FASHN quality)", ["FASHN_API_KEY", "FAL_KEY"]),
+}
+
+
+def engines_status(max_usd_by_slot: dict[str, float]) -> list[dict]:
+    """Which engines are live. Never returns keys — only names and whether a key is present."""
+    out = []
+    for slot, providers in SLOTS.items():
+        label, env = SLOT_INFO.get(slot, (slot, []))
+        cap = max_usd_by_slot.get(slot, 0.0)
+        configured = [p.name for p in providers if p.configured()]
+        usable = [p.name for p in providers if p.configured() and p.cost_usd <= cap]
+        out.append({"slot": slot, "label": label, "env": env, "mode": settings.provider_mode,
+                    "providers": [p.name for p in providers], "configured": configured,
+                    "live": settings.provider_mode == "live" and bool(usable),
+                    "available": settings.provider_mode != "live" or bool(usable)})
+    return out
 
 
 def pick_provider(slot: str, max_usd: float) -> Provider:

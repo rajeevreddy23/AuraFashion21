@@ -42,3 +42,11 @@ services:
         sync: false
       - key: FAL_KEY
         sync: false
+      - key: FASHN_API_KEY
+        sync: false
+      - key: BUDGET_TRYON_URL
+        sync: false
+      - key: BUDGET_TRYON_KEY
+        sync: false
+      - key: BUDGET_TRYON_COST_USD
+        sync: false

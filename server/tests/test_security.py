@@ -598,3 +598,64 @@ def test_hosted_server_has_no_default_demo_code(monkeypatch):
     assert Settings().dev_otp == ""
     monkeypatch.setenv("DEV_OTP", "731905")
     assert Settings().dev_otp == "731905"
+
+
+# ---------------------------------------------------------------- engines (API connections) + 3D render
+def test_engines_status_lists_slots_without_keys(c, monkeypatch):
+    from app.config import settings as _s
+    monkeypatch.setattr(_s, "fashn_api_key", "sk-secret-fashn-123")
+    r = c.get("/engines")
+    assert r.status_code == 200
+    body = r.text
+    assert "sk-secret-fashn-123" not in body
+    slots = {e["slot"]: e for e in r.json()["engines"]}
+    assert {"tryon_design", "tryon_budget", "photoreal_render"} <= set(slots)
+    assert "fashn:balanced" in slots["tryon_design"]["configured"]
+    assert "FASHN_API_KEY" in slots["tryon_design"]["env"]
+    assert all(e["available"] for e in slots.values())  # mock mode: everything works offline
+
+
+def test_budget_adapter_needs_https_and_respects_price_cap(monkeypatch):
+    from app import providers as P
+    from app.config import settings as _s
+    monkeypatch.setattr(_s, "provider_mode", "live")
+    monkeypatch.setattr(_s, "budget_tryon_key", "k")
+    monkeypatch.setattr(_s, "budget_tryon_url", "http://insecure.example")
+    assert not P.slot_available("tryon_budget", 0.035)
+    monkeypatch.setattr(_s, "budget_tryon_url", "https://api.example.com/tryon")
+    monkeypatch.setattr(_s, "budget_tryon_cost_usd", 0.03)
+    assert P.pick_provider("tryon_budget", 0.035).name == "http:budget"
+    monkeypatch.setattr(_s, "budget_tryon_cost_usd", 0.05)  # too expensive for the Quick price -> refused
+    assert not P.slot_available("tryon_budget", 0.035)
+
+
+def test_fashn_direct_is_preferred_for_design_tryon(monkeypatch):
+    from app import providers as P
+    from app.config import settings as _s
+    monkeypatch.setattr(_s, "provider_mode", "live")
+    monkeypatch.setattr(_s, "fashn_api_key", "k")
+    p = P.pick_provider("tryon_design", 0.075)
+    assert p.name == "fashn:balanced"
+    body = p.payload(P.JobInput(person=b"x", garment=b"y", category="weird"))
+    assert body["model_name"] == _s.fashn_model and body["inputs"]["category"] == "auto"
+    assert body["inputs"]["model_image"].startswith("data:image/jpeg;base64,")
+
+
+def test_photoreal_render_flow_and_refund(c):
+    a = login(c, "9400000077")
+    topup(c, a, "pack50")
+    d = new_design(c, a)
+    snap = upload(c, a, "sketch", d["id"])
+    j = c.post("/jobs", headers=a, json={"kind": "render_photoreal", "design_id": d["id"], "sketch_asset_id": snap,
+                                          "lighting": "golden hour"}).json()
+    assert j["price"] == 15 and j["status"] == "queued"
+    drain()
+    done = c.get(f"/jobs/{j['id']}", headers=a).json()
+    assert done["status"] == "succeeded" and c.get(done["output_url"]).status_code == 200
+    bad = c.post("/jobs", headers=a, json={"kind": "render_photoreal", "design_id": d["id"], "sketch_asset_id": snap, "lighting": "neon"})
+    assert bad.status_code == 422
+    # someone else's snapshot is refused
+    b = login(c, "9400000078")
+    topup(c, b, "pack50")
+    r = c.post("/jobs", headers=b, json={"kind": "render_photoreal", "design_id": d["id"], "sketch_asset_id": snap})
+    assert r.status_code == 404

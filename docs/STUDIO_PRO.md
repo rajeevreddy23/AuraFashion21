@@ -1,0 +1,98 @@
+# Dressmate Pro Studio — feature map and engine contracts
+
+The goal: the design studio should cover what professional 3D fashion tools do (pattern CAD, cloth simulation,
+fit, production documents, rendering), tuned for Indian wear. This file tracks what is built, what is next,
+and how each external API plugs in. Built in phases so the Dec 31 launch build stays stable.
+
+Status: ✅ built and tested · 🟡 partly built · ⏭ planned (phase noted)
+
+## 1. Capability map
+
+| Capability (what pro tools offer) | Status | Where |
+|---|---|---|
+| 2D pattern pieces, mm-precise measurements, darts, pleats, seam allowance | ✅ | `src/app/studio/pattern.tsx`, `PatternEditor.tsx` |
+| Grading XS–XXL with grade rules, graded nest | ✅ | `model.ts` (`gradeDesign`, `gradedRun`) |
+| Pattern export SVG / DXF (CAD, plotters) / PDF 1:1 | ✅ | `src/studio/export/pattern.ts` |
+| Live cloth simulation (stretch, shear, bend, collision, wind) | ✅ | `src/studio/physics/cloth.ts` |
+| Motion: walk, runway, twirl, sit, timeline | ✅ | `rig.ts`, `TimelinePanel.tsx` |
+| Fabric library with physical values | ✅ | `FABRIC_PRESETS` |
+| **Fabric scan** (photo → fabric colour, gloss, texture depth, print repeat) | ✅ new | `fabricScan.ts`, `/studio/fabricscan` |
+| Fabric digitiser (PBR normal/roughness/displacement maps) | ⏭ phase 3 — engine slot `fabric_digitize` | |
+| Avatar measurements, body archetypes, male/female | ✅ | `/studio/avatar` |
+| Avatar from photos (body scan) | ⏭ phase 3 — engine slot `avatar_from_photo` | |
+| Strain / pressure fit map | ✅ | `/studio/strain` |
+| **Size-run fit session** (every size on any body, ease per point, recommended size, regrade) | ✅ new | `fitRun.ts`, `/studio/sizerun` |
+| **Colorways** (stories, harmonies, festive presets, zari contrast check) | ✅ new | `colorways.ts`, `/studio/colorways` |
+| **Render studio** (6 lighting rigs, exposure, key angle, camera shots, lens, turntable, backdrops, ghost mannequin, stills, 3-angle sheet) | ✅ new | `render.ts`, `/studio/render` |
+| **Photoreal render** (3D shot → photo through an AI engine) | ✅ new | job `render_photoreal`, slot `photoreal_render` |
+| **Tech pack** (graded POM table, BOM from real pattern areas, notions, cost sheet, construction steps, PDF/CSV) | ✅ new | `techpack.ts`, `/studio/techpack` |
+| 3D exports GLB / OBJ / FBX, PNG / JPG | ✅ | `src/studio/export/` |
+| Versions, undo/redo, autosave | ✅ | `projectStore.ts` |
+| Embellishment: zari, sequin, mirror, resham, prints, hand placement, heritage library | ✅ | `/studio/motifs`, `/studio/heritage` |
+| Jewellery & accessories simulated (chains, latkans, dori, buttons) | ✅ | `accessories.ts` |
+| Sketch → realistic garment, edit one detail | ✅ | `/studio/generate` |
+| Try-on: quick / standard / dual / design (FASHN) / HD | ✅ (server router) | `server/app/providers.py` |
+| Free-form 2D pattern drawing (add points, curves, internal lines, cut/merge pieces) | ⏭ phase 2 | |
+| Sewing lines editor (pick two edges → sew), arrangement points | ⏭ phase 2 | |
+| Topstitch, fold lines, piping, elastic, zipper geometry in 3D | ⏭ phase 2 | |
+| Full blouse cloth sim + arm collision + cloth-on-cloth | ⏭ phase 2 (see `docs/STUDIO.md` limits) | |
+| Pose library + custom keyframes per joint | ⏭ phase 2 | |
+| Measure tool on the 3D garment (tape on the surface) | ⏭ phase 2 | |
+| Marker making / nesting with fabric width and efficiency % | 🟡 graded nest exists; efficiency + auto-nest phase 2 | |
+| Photo → 2D pattern | ⏭ phase 3 — engine slot `pattern_from_photo` | |
+| Text → design with an LLM | 🟡 on-device keyword assistant exists; engine slot `text_to_design` phase 3 | |
+| UV / texture placement per piece (rotate, scale, offset a print) | ⏭ phase 2 | |
+| Sculpting / mesh modelling (Blender-style) | Not planned — not needed for garment making | |
+
+## 2. Engines (APIs) — how they connect
+
+Every engine runs on the **server**. Keys are environment variables on the backend; the app only asks
+`GET /engines` which are on (names and on/off — never keys). Screen: **Pro Studio → API connections**.
+
+Turn on real engines: set `PROVIDER_MODE=live` plus the keys below. In `mock` mode every engine returns a local
+placeholder so the full flow (payment hold → job → result → refund on failure) works offline.
+
+| Slot | Used by | Env vars | Provider order |
+|---|---|---|---|
+| `tryon_design` | Design try-on (₹19) | `FASHN_API_KEY` or `FAL_KEY` | FASHN direct → FASHN via fal |
+| `tryon_advanced` | HD try-on (₹29) | `FASHN_API_KEY` or `FAL_KEY` | FASHN direct (quality) → fal |
+| `tryon_standard` | Standard / dual try-on | `FAL_KEY` | fal virtual-try-on |
+| `tryon_budget` | Quick try-on (₹6) | `BUDGET_TRYON_URL`, `BUDGET_TRYON_KEY`, `BUDGET_TRYON_COST_USD` | any HTTP API (below) |
+| `garment_generation` | Sketch → garment (₹15) | `FAL_KEY` | flux kontext |
+| `garment_edit` | Edit a detail (₹9) | `FAL_KEY` | flux kontext |
+| `photoreal_render` | Render Studio (₹15) | `FAL_KEY` | flux kontext |
+
+The router never uses a provider that costs more than the product's `max_provider_usd` (`pricing.py`), so a
+price can never lose money; `assert_all_profitable()` refuses to boot with a loss-making price.
+
+### FASHN direct
+`POST https://api.fashn.ai/v1/run` with `Authorization: Bearer $FASHN_API_KEY` and
+`{"model_name": $FASHN_MODEL, "inputs": {model_image, garment_image, category, garment_photo_type, mode}}`,
+then polls `GET /v1/status/{id}` until `status == "completed"` and downloads `output[0]`.
+`FASHN_MODEL` defaults to `tryon-v1.6`; FASHN now recommends its newer models for new projects, so change the
+env var (and the payload in `FashnProvider.payload` if the inputs differ) when you pick one.
+
+### Budget try-on (any provider, no code)
+```
+POST $BUDGET_TRYON_URL
+Authorization: Bearer $BUDGET_TRYON_KEY
+{"person_image": "data:image/jpeg;base64,...", "garment_image": "data:image/jpeg;base64,...", "category": "auto|tops|bottoms|one-pieces"}
+
+→ {"image_url": "https://..."}   or   {"image_base64": "..."}   (also accepted: output[0], images[0].url)
+```
+Must be `https://`. Set `BUDGET_TRYON_COST_USD` to the provider's real price per image; above $0.035 the Quick
+tier refuses it. If the provider's format differs, write a 30-line class next to `HttpTryOnProvider`.
+
+### Planned slots (contracts reserved)
+- `fabric_digitize`: swatch photo → `{albedo, normal, roughness, displacement}` PNG maps + suggested physics.
+- `avatar_from_photo`: front + side photo + height → `{bust, waist, hip, shoulder, ...}` in cm.
+- `pattern_from_photo`: dress photo → garment type + pattern values (`Pattern` fields in `model.ts`).
+- `text_to_design`: description → the same spec `designAssistant.ts` produces, so the review/apply UI stays.
+
+## 3. Tests
+
+```bash
+npm run test:physics          # 30 tests incl. tests/studioPro.test.ts (colorways, tech pack, size run, fabric scan, render)
+cd server && python -m pytest -q   # 46 tests incl. engines status, FASHN payload, budget adapter, photoreal render + refund
+npx tsc --noEmit
+```

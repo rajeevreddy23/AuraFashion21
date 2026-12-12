@@ -12,7 +12,7 @@ const MAX_BYTES = 10 * 1024 * 1024;
 const WORK_WIDTH = 512; // big enough to keep a thin border strip crisp, small enough to decode instantly
 
 /** Any image uri → JPEG bytes ≤ 512 px wide (also converts PNG / WEBP / HEIC to JPEG). */
-async function jpegBytes(uri: string): Promise<Uint8Array> {
+export async function jpegBytes(uri: string): Promise<Uint8Array> {
   try {
     const ctx = ImageManipulator.manipulate(uri);
     ctx.resize({ width: WORK_WIDTH });

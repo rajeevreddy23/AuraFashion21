@@ -17,7 +17,7 @@ from . import pricing
 from .config import settings
 from .db import get_db, init_db
 from .models import Asset, Boutique, CustomRequest, Design, GroupRequest, IdempotencyRecord, Job, LedgerEntry, Payment, User, WebhookEvent, uid
-from .providers import slot_available
+from .providers import engines_status, slot_available
 from . import garments as G
 from .security import (check_media_sig, client_ip, global_limit, hit_or_429, current_user, decrypt, encrypt, issue_token, not_found,
                        rate_limit, require_role, sanitize_image, sign_media, verify_firebase_token)
@@ -163,6 +163,15 @@ def price_list():
     for k, p in pricing.JOBS.items():
         data["jobs"][k]["available"] = slot_available(p.slot, p.max_provider_usd)
     return data
+
+
+@app.get("/engines", dependencies=[Depends(rate_limit("read"))])
+def engines():
+    """Engine (API provider) status for the Connections screen. Names and on/off only — never keys."""
+    caps: dict[str, float] = {}
+    for p in pricing.JOBS.values():
+        caps[p.slot] = max(caps.get(p.slot, 0.0), p.max_provider_usd)
+    return {"mode": settings.provider_mode, "engines": engines_status(caps)}
 
 
 # ================================================================== designs (Phase 1) — private by default
@@ -358,11 +367,12 @@ def media(asset_id: str, u: str, e: int, s: str, db: Session = Depends(get_db)):
 
 # ================================================================== jobs: generation + try-on (Phases 2, 3, 6)
 class JobIn(BaseModel):
-    kind: Literal["generate", "regenerate", "tryon_quick", "tryon_normal", "tryon_dual", "tryon_design", "tryon_hd"]
+    kind: Literal["generate", "regenerate", "render_photoreal", "tryon_quick", "tryon_normal", "tryon_dual", "tryon_design", "tryon_hd"]
     pay_method: Literal["wallet", "razorpay"] = "wallet"
     design_id: str | None = None
     view: Literal["front", "back"] = "front"
     fabric: str = Field(default="silk", max_length=40)
+    lighting: Literal["studio softbox", "e-commerce white", "golden hour", "runway spot", "overcast daylight", "editorial dramatic"] = "studio softbox"
     sketch_asset_id: str | None = None
     source_asset_id: str | None = None
     region: Literal["neckline", "sleeves", "bodice", "skirt", "border", "embroidery", "colour", "dupatta"] | None = None
@@ -397,7 +407,9 @@ def create_job(body: JobIn, user: User = Depends(current_user), db: Session = De
         params: dict = {"view": body.view, "fabric": S.clean_instruction(body.fabric, 40)}
         design_id = None
         # ---- every referenced object must belong to the caller (no IDOR) ----
-        if body.kind == "generate":
+        if body.kind in ("generate", "render_photoreal"):
+            if body.kind == "render_photoreal":
+                params["lighting"] = body.lighting
             d = S.owned_design(db, user, body.design_id)
             sk = S.owned_asset(db, user, body.sketch_asset_id, ("sketch",))
             if sk.design_id != d.id:

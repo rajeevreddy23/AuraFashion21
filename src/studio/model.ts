@@ -82,6 +82,23 @@ export interface Design {
   pantsColor?: string;
   hidden: string[]; // layer ids hidden in 3D
   locked: string[];
+  /** named colour stories of the same garment (Colorways); applied by colorways.ts */
+  colorways?: Colorway[];
+  activeColorway?: string;
+  /** user-digitised fabrics kept with the design (Fabric scan) */
+  customFabrics?: Fabric[];
+  /** private copy on the server (needed for paid photoreal renders) */
+  serverId?: string;
+  serverVersion?: number;
+}
+
+export type FabricSlot = 'skirt' | 'blouse' | 'dupatta' | 'lining';
+export interface Colorway {
+  id: string;
+  name: string;
+  colors: Record<FabricSlot, string>;
+  zari: string;
+  pants?: string;
 }
 
 export const MEASUREMENT_PRESETS: { id: string; label: string; body: Partial<Body> }[] = [

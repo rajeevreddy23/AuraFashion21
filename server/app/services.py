@@ -17,7 +17,7 @@ from . import pricing
 from .config import settings
 from .db import SessionLocal
 from .models import Asset, CustomRequest, Design, Job, LedgerEntry, Payment, User, now, uid
-from .providers import GEN_PROMPT, JobInput, ProviderError, pick_provider
+from .providers import GEN_PROMPT, RENDER_PROMPT, JobInput, ProviderError, pick_provider
 
 # ------------------------------------------------------------------ storage
 def save_asset(db: Session, owner_id: str, kind: str, data: bytes, design_id: str | None = None,
@@ -214,6 +214,11 @@ def build_input(db: Session, j: Job) -> JobInput:
         return JobInput(sketch=get("sketch_asset_id"),
                         prompt=GEN_PROMPT.format(fabric=p.get("fabric", "silk"), view=p.get("view", "front").title()),
                         extra={"force_fail": p.get("force_fail")})
+    if j.kind == "render_photoreal":
+        return JobInput(sketch=get("sketch_asset_id"),
+                        prompt=RENDER_PROMPT.format(fabric=p.get("fabric", "silk"), view=p.get("view", "front").title(),
+                                                    lighting=p.get("lighting", "studio softbox")),
+                        extra={"force_fail": p.get("force_fail")})
     if j.kind == "regenerate":
         prompt = (f"Change only the {p.get('region', 'selected area')} of this garment: {p.get('instruction', '')}. "
                   "Keep every other part of the garment, its colours and its silhouette exactly the same.")
@@ -240,7 +245,7 @@ async def run_job(job_id: str) -> None:
             for person in [inp.person, inp.person2] if j.kind == "tryon_dual" and inp.person2 else [inp.person]:
                 inp.person = person
                 outputs.append(await asyncio.wait_for(provider.run(inp), settings.job_timeout_seconds))
-            out_kind = "generated" if j.kind in ("generate", "regenerate") else "tryon"
+            out_kind = "generated" if j.kind in ("generate", "regenerate", "render_photoreal") else "tryon"
             # results expire unless the user saves them
             a = save_asset(db, j.owner_id, out_kind, outputs[-1], j.design_id, settings.result_retention_hours)
             j.output_asset_id, j.status, j.finished_at = a.id, "succeeded", now()

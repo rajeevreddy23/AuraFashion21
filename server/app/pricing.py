@@ -35,6 +35,8 @@ JOBS: dict[str, JobProduct] = {p.kind: p for p in [
     # Phase 2 — realistic garment generation from the user's sketch (one view per job)
     JobProduct("generate", "Realistic Garment (one view)", 15, 0.06, 1, "garment_generation", 40, 30),
     JobProduct("regenerate", "Regenerate a detail", 9, 0.04, 1, "garment_edit", 30, 40),
+    # 3D Render Studio snapshot -> photoreal image (same engine class as generation)
+    JobProduct("render_photoreal", "Photoreal 3D Render", 15, 0.06, 1, "photoreal_render", 40, 30),
     # Phase 3 — try-on. Standard image try-on vs design try-on use different engines and prices.
     JobProduct("tryon_quick", "Quick Preview Try-On", 6, 0.035, 1, "tryon_budget", 20, 40),
     JobProduct("tryon_normal", "Standard Try-On", 9, 0.05, 1, "tryon_standard", 25, 40),

@@ -151,6 +151,15 @@ export default function DesignHome() {
         </>
       )}
 
+      <Pressable onPress={() => router.push('/studio/pro')} style={st.proCard} accessibilityRole="button">
+        <View style={st.proIc}><Icon name="space_dashboard" size={22} color={colors.goldLight} /></View>
+        <View style={{ flex: 1 }}>
+          <T v="titleSm">Pro Studio</T>
+          <T v="bodySm" color={colors.onSurfaceVariant}>Render studio, colorways, size-run fit, tech pack, fabric scan and API connections</T>
+        </View>
+        <Icon name="chevron_right" color={colors.secondary} />
+      </Pressable>
+
       <Pressable onPress={() => router.push('/wallet')} style={st.planCard}>
         <Icon name="workspace_premium" size={26} color={colors.secondary} />
         <View style={{ flex: 1 }}>
@@ -169,5 +178,7 @@ const st = StyleSheet.create({
   tpl: { width: 130 },
   tplImg: { height: 160, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
   draft: { width: '48%', flexGrow: 1, backgroundColor: '#fff', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.ghost, overflow: 'hidden' },
+  proCard: { marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.ghost, backgroundColor: '#fff' },
+  proIc: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   planCard: { marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.goldSoft },
 });

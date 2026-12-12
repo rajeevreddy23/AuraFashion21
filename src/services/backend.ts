@@ -14,7 +14,7 @@ const abs = (u: string) => (u.startsWith('/') ? API_URL + u : u);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export interface PriceList { jobs: Record<string, { label: string; price: number; eta_seconds: number; available: boolean }>; studio_unlock: number }
-export type JobKind = 'generate' | 'regenerate' | 'tryon_quick' | 'tryon_normal' | 'tryon_dual' | 'tryon_design' | 'tryon_hd';
+export type JobKind = 'generate' | 'regenerate' | 'render_photoreal' | 'tryon_quick' | 'tryon_normal' | 'tryon_dual' | 'tryon_design' | 'tryon_hd';
 export interface Job { id: string; kind: JobKind; status: 'awaiting_payment' | 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'; price: number; eta_seconds: number; error?: string; output_url?: string; output_asset_id?: string; created_at: string }
 
 /** Prices the user sees BEFORE starting a paid operation (mirror of server/app/pricing.py). */
@@ -22,6 +22,7 @@ export const DEMO_PRICES: PriceList = {
   jobs: {
     generate: { label: 'Realistic Garment (one view)', price: 15, eta_seconds: 40, available: true },
     regenerate: { label: 'Regenerate a detail', price: 9, eta_seconds: 30, available: true },
+    render_photoreal: { label: 'Photoreal 3D Render', price: 15, eta_seconds: 40, available: true },
     tryon_quick: { label: 'Quick Preview Try-On', price: 6, eta_seconds: 20, available: true },
     tryon_normal: { label: 'Standard Try-On', price: 9, eta_seconds: 25, available: true },
     tryon_dual: { label: 'Dual Try-On', price: 17, eta_seconds: 45, available: true },
@@ -79,6 +80,8 @@ export interface JobRequest {
   design_id?: string;
   view?: 'front' | 'back';
   fabric?: string;
+  /** render_photoreal only: the Render Studio lighting look */
+  lighting?: 'studio softbox' | 'e-commerce white' | 'golden hour' | 'runway spot' | 'overcast daylight' | 'editorial dramatic';
   sketch_asset_id?: string;
   source_asset_id?: string;
   region?: string;

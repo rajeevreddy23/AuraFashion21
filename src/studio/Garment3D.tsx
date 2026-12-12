@@ -18,6 +18,7 @@ import { fabricNormal, weaveOf } from './weave';
 import { buildSheet, buildSkirt, Cloth, Collider, fabricPhysics, FabricPhysics, Vec3 } from './physics/cloth';
 import { Accessory, ACCESSORY_KINDS, buildRope, chainPhysics, METALS, samplePath } from './accessories';
 import { clearLive, registerLive } from './export/live';
+import { DEFAULT_RENDER, RenderSettings, cameraFor, rigOf, rotateY } from './render';
 import { BodyDims, bodyColliders, bodyDims, Clip, clipAt, DEFAULT_SIM, hipJointY, kneeY, newPose, petticoatShape, Pose, SHEET_GRID, SimSettings, simEnv, SKIRT_GRID, stepPose, stool, SUBSTEPS, toStage } from './physics/rig';
 export type { Clip } from './physics/rig';
 export type { SimSettings } from './physics/rig';
@@ -45,6 +46,8 @@ export interface Garment3DProps {
   restartKey?: number;
   onStats?: (s: SimStatsOut) => void;
   background?: string;
+  /** Render Studio: lighting rig, exposure, camera framing, turntable speed */
+  render?: Partial<RenderSettings>;
 }
 
 
@@ -913,16 +916,22 @@ function Stage(props: Garment3DProps) {
     registerLive({ group: g, gl, scene, camera });
     return () => clearLive(g);
   }, [gl, scene, camera]);
+  const rz = props.render?.zoom ?? 1, rh = props.render?.height ?? 0, rf = props.render?.fov ?? DEFAULT_RENDER.fov;
+  const rx = props.render?.exposure ?? DEFAULT_RENDER.exposure;
+  const spin = props.render?.turntable ? (props.render.turntable * Math.PI * 2) / 60 : 0.6;
   useEffect(() => {
-    // frame the full figure (1.75 m incl. head) regardless of viewport aspect ratio
+    // frame the full figure (1.75 m incl. head) regardless of viewport aspect ratio; Render Studio can zoom/raise it
     const aspect = size.width / Math.max(1, size.height);
-    const dist = aspect < 0.8 ? 5.0 : 4.3;
-    camera.position.set(0, 0.95, dist);
-    camera.lookAt(0, 0.82, 0);
-  }, [camera, size.width, size.height]);
+    const { pos, look } = cameraFor(aspect, { zoom: rz, height: rh });
+    camera.position.set(...pos);
+    camera.lookAt(...look);
+    const pc = camera as THREE.PerspectiveCamera;
+    if (pc.isPerspectiveCamera && pc.fov !== rf) { pc.fov = rf; pc.updateProjectionMatrix(); }
+  }, [camera, size.width, size.height, rz, rh, rf]);
+  useEffect(() => { gl.toneMappingExposure = rx; }, [gl, rx]);
 
   useFrame((state, dt) => {
-    if (view === '360') auto.current += dt * 0.6;
+    if (view === '360') auto.current += dt * spin;
     else auto.current = 0;
     if (group.current) {
       const target = baseYaw + yaw + auto.current;
@@ -967,31 +976,42 @@ function Stage(props: Garment3DProps) {
 }
 
 export default function Garment3D(props: Garment3DProps) {
+  const r = { ...DEFAULT_RENDER, ...props.render };
+  const rig = rigOf(r.rig);
+  const bg = props.background ?? r.background ?? rig.background;
+  const floor = r.floor ?? rig.floor;
   return (
     <Canvas
       shadows="soft"
       dpr={[1, 1.5]}
-      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
-      camera={{ position: [0, 1.0, 3.4], fov: 36 }}
-      style={{ flex: 1, backgroundColor: props.background ?? '#EDEBE6' }}
+      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: r.exposure }}
+      camera={{ position: [0, 1.0, 3.4], fov: r.fov }}
+      style={{ flex: 1, backgroundColor: bg }}
     >
-      <color attach="background" args={[props.background ?? '#EDEBE6']} />
+      <color attach="background" args={[bg]} />
       <StudioEnvironment />
-      <hemisphereLight args={['#ffffff', '#d9d4cc', 0.5]} />
-      {/* key light: neutral, high front-right, wide soft shadows (studio softbox) */}
-      <directionalLight
-        position={[2.2, 4.2, 3]} intensity={1.25} color="#fffaf2" castShadow
-        shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-0.0003} shadow-normalBias={0.02} shadow-radius={6}
-        shadow-camera-left={-1.4} shadow-camera-right={1.4} shadow-camera-top={2.2} shadow-camera-bottom={-0.2} shadow-camera-near={0.5} shadow-camera-far={12}
-      />
-      {/* fill (cool, left) and rim (warm, behind) lights separate the figure from the background */}
-      <directionalLight position={[-3, 2, 1.5]} intensity={0.55} color="#eef2ff" />
-      <directionalLight position={[0, 1.2, 4]} intensity={0.35} color="#ffffff" />
-      <directionalLight position={[0, 3, -4]} intensity={0.7} color="#fff0e0" />
-      <gridHelper args={[6, 30, '#cdc7bc', '#e0dbd3']} position={[0, 0, 0]} />
+      <hemisphereLight args={[rig.ambient.sky, rig.ambient.ground, rig.ambient.intensity]} />
+      {/* lights of the chosen rig; the default (softbox) is key high front-right with soft shadows, cool fill, rim behind */}
+      {rig.lights.map((l, i) => (l.shadow ? (
+        <directionalLight
+          key={`${rig.id}-${i}`}
+          position={rotateY(l.position, r.keyAngle)} intensity={l.intensity} color={l.color} castShadow
+          shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-0.0003} shadow-normalBias={0.02} shadow-radius={6}
+          shadow-camera-left={-1.4} shadow-camera-right={1.4} shadow-camera-top={2.2} shadow-camera-bottom={-0.2} shadow-camera-near={0.5} shadow-camera-far={12}
+        />
+      ) : (
+        <directionalLight key={`${rig.id}-${i}`} position={l.position} intensity={l.intensity} color={l.color} />
+      )))}
+      {floor === 'grid' && <gridHelper args={[6, 30, '#cdc7bc', '#e0dbd3']} position={[0, 0, 0]} />}
+      {floor === 'plain' && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]} receiveShadow>
+          <circleGeometry args={[4, 64]} />
+          <meshStandardMaterial color={bg} roughness={0.95} />
+        </mesh>
+      )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
         <circleGeometry args={[1.4, 64]} />
-        <shadowMaterial opacity={0.22} />
+        <shadowMaterial opacity={rig.shadowOpacity} />
       </mesh>
       <Stage {...props} />
     </Canvas>

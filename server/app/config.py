@@ -36,6 +36,14 @@ class Settings:
         self.provider_mode = _env("PROVIDER_MODE", "mock")  # mock | live
         self.fal_key = _env("FAL_KEY")
         self.pixelapi_key = _env("PIXELAPI_KEY")
+        # FASHN direct (api.fashn.ai). When set, design / HD try-on use it before the fal.ai route.
+        self.fashn_api_key = _env("FASHN_API_KEY")
+        self.fashn_model = _env("FASHN_MODEL", "tryon-v1.6")
+        # Any low-cost try-on API, plugged in without code: POST JSON {person_image, garment_image, category}
+        # (data URIs) with "Authorization: Bearer <key>", answering {image_url} or {image_base64}.
+        self.budget_tryon_url = _env("BUDGET_TRYON_URL")
+        self.budget_tryon_key = _env("BUDGET_TRYON_KEY")
+        self.budget_tryon_cost_usd = float(_env("BUDGET_TRYON_COST_USD", "0.03") or 0.03)
         # behind Render/Vercel the client IP is in X-Forwarded-For; only trust it when we know a proxy sets it
         self.trust_proxy = _env("TRUST_PROXY", "0") == "1"
         self.cors_origins = [o for o in _env("CORS_ORIGINS", "http://localhost:8081").split(",") if o]
