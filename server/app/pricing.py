@@ -45,6 +45,23 @@ JOBS: dict[str, JobProduct] = {p.kind: p for p in [
     JobProduct("tryon_hd", "Advanced HD Try-On", 29, 0.15, 1, "tryon_advanced", 60, 10),
 ]}
 
+# AI lab tools: charged per use from the wallet when the server runs live keys (free in mock/demo mode).
+# (label, price ₹, worst-case provider cost USD). Same worst-case profit check as jobs.
+AI_TOOLS: dict[str, tuple[str, int, float]] = {
+    "texture": ("AI fabric print", 6, 0.03),
+    "render": ("AI scene render", 9, 0.04),
+    "cutout": ("Background cut-out", 3, 0.01),
+    "assistant": ("AI designer brief", 4, 0.02),
+    "pattern_photo": ("AI photo-to-pattern read", 6, 0.03),
+    "image_to_3d": ("Photo to 3D model", 99, 0.6),
+}
+
+
+def ai_tool_profit_inr(tool: str) -> float:
+    _label, price, usd = AI_TOOLS[tool]
+    return price * KEEP - (usd * FX + INFRA)
+
+
 # One-time products (no subscription is required for any core journey)
 STUDIO_UNLOCK_INR = 299  # Advanced Studio tools, lifetime, on-device (no per-use API cost)
 WALLET_PACKS = {"pack50": (50, 0), "pack100": (100, 5), "pack250": (250, 20), "pack500": (500, 75)}  # pay, bonus ₹
@@ -59,6 +76,9 @@ def assert_all_profitable() -> None:
     for p in JOBS.values():
         if p.worst_profit_inr() <= 0:
             raise RuntimeError(f"Price for {p.kind} loses money in the worst case")
+    for t in AI_TOOLS:
+        if ai_tool_profit_inr(t) <= 0:
+            raise RuntimeError(f"Price for AI tool {t} loses money in the worst case")
     for pay, bonus in WALLET_PACKS.values():
         if bonus > pay * 0.15:
             raise RuntimeError("Wallet bonus above 15% breaks the pricing model")
@@ -67,6 +87,7 @@ def assert_all_profitable() -> None:
 def public_price_list() -> dict:
     return {
         "jobs": {k: {"label": p.label, "price": p.price_inr, "eta_seconds": p.eta_seconds} for k, p in JOBS.items()},
+        "ai_tools": {k: {"label": v[0], "price": v[1]} for k, v in AI_TOOLS.items()},
         "studio_unlock": STUDIO_UNLOCK_INR,
         "wallet_packs": {k: {"pay": v[0], "bonus": v[1]} for k, v in WALLET_PACKS.items()},
         "custom": {"min_quote": MIN_CUSTOM_QUOTE_INR, "commission_pct": CUSTOM_COMMISSION_PCT, "fabric_pickup": FABRIC_PICKUP_INR},

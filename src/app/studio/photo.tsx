@@ -140,6 +140,7 @@ function PatternTool() {
   const [ai, setAi] = useState<VisionRead | null>(null);
   const [busy, setBusy] = useState(false);
   const [off, setOff] = useState<Record<string, boolean>>({});
+  const [askAi, setAskAi] = useState(false);
 
   const get = async (camera: boolean) => {
     try {
@@ -154,7 +155,7 @@ function PatternTool() {
     try {
       const r = patternFromPhoto(shot.img, shot.mask, d, full);
       setRead(r);
-      const v = await visionPattern('data:image/jpeg;base64,' + bytesToB64(shot.jpeg));
+      const v = askAi ? await visionPattern('data:image/jpeg;base64,' + bytesToB64(shot.jpeg)) : null;
       setAi(v);
       if (!r && !v) toast('Could not find the garment — use a plain background');
       setOff({});
@@ -188,9 +189,10 @@ function PatternTool() {
 
   return (
     <View style={{ gap: 14, marginTop: 14 }}>
-      <Notice tone="gold" icon="checkroom" text="Use a front photo of the dress on a model, mannequin or hanger, on a plain background. The shape is read on your phone; an AI read is added when the server has a vision key." />
+      <Notice tone="gold" icon="checkroom" text="Use a front photo of the dress on a model, mannequin or hanger, on a plain background. The shape is read on your phone; tick the AI reader for sleeve and neckline too." />
       <PhotoBox shot={shot} hint="Front view of the dress" busy={busy} onCamera={() => get(true)} onGallery={() => get(false)} />
       <Check checked={full} onPress={() => setFull(!full)} label="The photo shows a whole person or mannequin (head to feet)" />
+      <Check checked={askAi} onPress={() => setAskAi(!askAi)} label="Also ask the AI vision reader for sleeve, neckline and work (₹6 from your wallet when AI is live; free on the phone otherwise)" />
       <Button title="Read the pattern" icon="auto_awesome" disabled={!shot} loading={busy} onPress={run} />
       {read || ai ? (
         <View style={{ gap: 10 }}>

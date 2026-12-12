@@ -50,3 +50,11 @@ App side: `src/services/integrations.ts`. Server side: `server/app/integrations.
 
 `JWT_SECRET`, `URL_SIGNING_SECRET`, `DATA_ENCRYPTION_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
 `FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_RAZORPAY_KEY_ID` — see `server/.env.example` and the README.
+
+
+## Per-use prices for live AI tools
+
+When `PROVIDER_MODE=live`, each AI lab call is charged from the user's wallet before the engine runs and refunded if the
+engine fails (`server/app/pricing.py → AI_TOOLS`, checked for worst-case profit at start-up):
+designer brief ₹4, AI print ₹6, scene render ₹9, cut-out ₹3, photo-to-pattern AI read ₹6, photo to 3D ₹99.
+The studio unlock and `AI_PER_HOUR` cap still apply. In mock mode every tool is free.

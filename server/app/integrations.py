@@ -17,7 +17,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from PIL import Image, ImageDraw, ImageFilter
 from pydantic import BaseModel, Field
 
+import uuid
+from contextlib import asynccontextmanager
+
+from sqlalchemy.orm import Session
+
+from . import pricing
+from . import services as S
 from .config import settings
+from .db import get_db
 from .models import User
 from .security import _check, current_user, rate_limit, sanitize_image
 
@@ -49,6 +57,22 @@ def gate(user: User) -> None:
         if settings.ai_requires_unlock and not (user.studio_unlocked or user.has("boutique") or user.has("admin")):
             raise HTTPException(402, "Unlock the studio to use AI tools")
         _check(f"ai:{user.id}", settings.ai_per_hour, 3600, "AI limit reached for this hour")
+
+
+@asynccontextmanager
+async def charged(db: Session, user: User, tool: str):
+    """Live AI calls are paid per use from the wallet (price list: pricing.AI_TOOLS), refunded if the engine fails."""
+    price = pricing.AI_TOOLS[tool][1] * 100
+    ref = f"ai:{tool}:{uuid.uuid4().hex}"
+    with S.user_lock(user.id):
+        S.hold_funds(db, user, price, ref)
+        db.commit()
+    try:
+        yield price
+    except BaseException:
+        S.ledger_add(db, user.id, price, "refund", ref, "AI tool failed")
+        db.commit()
+        raise
 
 
 @router.get("/integrations/status", dependencies=[Depends(rate_limit("read"))])
@@ -127,12 +151,13 @@ class TextureIn(BaseModel):
 
 
 @router.post("/ai/texture", dependencies=[Depends(rate_limit("job"))])
-async def ai_texture(body: TextureIn, user: User = Depends(current_user)):
+async def ai_texture(body: TextureIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     gate(user)
     if not live("fal"):
         return {"image": to_data_uri(mock_texture(body.prompt), "image/png"), "mock": True}
     prompt = f"{body.prompt}. Flat textile print swatch, top-down, even lighting, no folds, no shadows" + (", seamless repeating tile" if body.seamless else "")
-    img = await fal_image(settings.fal_texture_model, {"prompt": prompt, "image_size": "square_hd", "num_images": 1})
+    async with charged(db, user, "texture"):
+        img = await fal_image(settings.fal_texture_model, {"prompt": prompt, "image_size": "square_hd", "num_images": 1})
     return {"image": to_data_uri(img), "mock": False}
 
 
@@ -154,7 +179,7 @@ SCENES = {
 
 
 @router.post("/ai/render", dependencies=[Depends(rate_limit("job"))])
-async def ai_render(body: RenderIn, user: User = Depends(current_user)):
+async def ai_render(body: RenderIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     gate(user)
     src = decode_data_uri(body.image)
     if not live("fal"):
@@ -164,7 +189,8 @@ async def ai_render(body: RenderIn, user: User = Depends(current_user)):
         return {"image": to_data_uri(out.getvalue()), "mock": True}
     prompt = ("Turn this 3D garment render into a photorealistic fashion photograph of a model wearing it. Keep the exact "
               f"garment shape, colours, borders and motifs. Setting: {SCENES[body.scene]}. {body.prompt}").strip()
-    img = await fal_image(settings.fal_render_model, {"prompt": prompt, "image_url": to_data_uri(src)})
+    async with charged(db, user, "render"):
+        img = await fal_image(settings.fal_render_model, {"prompt": prompt, "image_url": to_data_uri(src)})
     return {"image": to_data_uri(img), "mock": False}
 
 
@@ -174,12 +200,13 @@ class CutoutIn(BaseModel):
 
 
 @router.post("/ai/cutout", dependencies=[Depends(rate_limit("job"))])
-async def ai_cutout(body: CutoutIn, user: User = Depends(current_user)):
+async def ai_cutout(body: CutoutIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     gate(user)
     src = decode_data_uri(body.image)
     if not live("fal"):
         return {"image": to_data_uri(src), "mock": True}
-    img = await fal_image(settings.fal_cutout_model, {"image_url": to_data_uri(src)})
+    async with charged(db, user, "cutout"):
+        img = await fal_image(settings.fal_cutout_model, {"image_url": to_data_uri(src)})
     return {"image": to_data_uri(img, "image/png"), "mock": False}
 
 
@@ -239,11 +266,12 @@ FABRIC_NAMES = [
 
 
 @router.post("/ai/assistant", dependencies=[Depends(rate_limit("job"))])
-async def ai_assistant(body: AssistantIn, user: User = Depends(current_user)):
+async def ai_assistant(body: AssistantIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     gate(user)
     if not live("llm"):
         return {"spec": {}, "mock": True}  # the app falls back to its on-device reader
-    spec = await llm_json(ASSISTANT_SYSTEM.replace("{fabrics}", ", ".join(FABRIC_NAMES)), body.text)
+    async with charged(db, user, "assistant"):
+        spec = await llm_json(ASSISTANT_SYSTEM.replace("{fabrics}", ", ".join(FABRIC_NAMES)), body.text)
     return {"spec": spec, "mock": False}  # the app validates every field before using it
 
 
@@ -288,12 +316,13 @@ async def llm_vision_json(system: str, jpeg: bytes, text: str) -> dict:
 
 
 @router.post("/ai/pattern-from-photo", dependencies=[Depends(rate_limit("job"))])
-async def ai_pattern_from_photo(body: PhotoIn, user: User = Depends(current_user)):
+async def ai_pattern_from_photo(body: PhotoIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     gate(user)
     src = decode_data_uri(body.image)  # re-encoded JPEG, metadata stripped, size-capped
     if not live("llm"):
         return {"spec": {}, "mock": True}  # the app's on-device reader (photoAI.patternFromPhoto) is used alone
-    spec = await llm_vision_json(VISION_SYSTEM, src, "Read this garment for its pattern.")
+    async with charged(db, user, "pattern_photo"):
+        spec = await llm_vision_json(VISION_SYSTEM, src, "Read this garment for its pattern.")
     return {"spec": spec, "mock": False}  # the app checks every value against its own lists
 
 
@@ -306,12 +335,12 @@ MESHY = "https://api.meshy.ai/openapi/v1/image-to-3d"
 
 
 @router.post("/ai/image-to-3d", dependencies=[Depends(rate_limit("job"))])
-async def ai_to3d_start(body: To3DIn, user: User = Depends(current_user)):
+async def ai_to3d_start(body: To3DIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     gate(user)
     src = decode_data_uri(body.image)
     if not live("meshy"):
         return {"task_id": "mock", "mock": True}
-    async with httpx.AsyncClient(timeout=30) as c:
+    async with charged(db, user, "image_to_3d"), httpx.AsyncClient(timeout=30) as c:
         try:
             r = await c.post(MESHY, headers={"Authorization": f"Bearer {settings.meshy_api_key}"},
                              json={"image_url": to_data_uri(src), "enable_pbr": True, "should_texture": True})

@@ -97,6 +97,29 @@ def test_pattern_from_photo_mock_and_live_vision(c, monkeypatch):
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     monkeypatch.setattr(settings, "ai_requires_unlock", False)
     monkeypatch.setattr(I, "llm_vision_json", fake)
+    assert c.post("/ai/pattern-from-photo", json={"image": png_uri()}, headers=h).status_code == 402, "live AI is paid per use"
+    from app import services as S
+    from app.db import SessionLocal
+    me = c.get("/me", headers=h).json()["id"]
+    with SessionLocal() as db:
+        S.ledger_add(db, me, 2000, "topup", "test-topup-ai")
+        db.commit()
     r = c.post("/ai/pattern-from-photo", json={"image": png_uri()}, headers=h).json()
     assert r == {"spec": {"type": "lehenga", "silhouette": "flared", "kali_count": 12}, "mock": False}
     assert sent["jpeg"][:2] == b"\xff\xd8", "the provider gets a re-encoded JPEG, never the raw upload"
+    with SessionLocal() as db:
+        assert S.balance(db, me) == 2000 - 600
+
+    async def broken(system, jpeg, text):
+        raise I.HTTPException(502, "The photo reader is unavailable")
+
+    monkeypatch.setattr(I, "llm_vision_json", broken)
+    assert c.post("/ai/pattern-from-photo", json={"image": png_uri()}, headers=h).status_code == 502
+    with SessionLocal() as db:
+        assert S.balance(db, me) == 1400, "a failed AI call is refunded"
+
+
+def test_ai_tool_prices_always_profit():
+    from app import pricing
+    assert all(pricing.ai_tool_profit_inr(t) > 0 for t in pricing.AI_TOOLS)
+    assert pricing.public_price_list()["ai_tools"]["image_to_3d"]["price"] == 99

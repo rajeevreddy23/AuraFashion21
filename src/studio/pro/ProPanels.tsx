@@ -267,6 +267,7 @@ export function AILabPanel() {
           </Row>
         ))}
         {DEMO ? <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>Set EXPO_PUBLIC_API_URL to connect the backend. Until then these tools show demo results.</T> : null}
+        {status?.mode === 'live' ? <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>Live AI is paid per use from your wallet and refunded if it fails: designer ₹4 · print ₹6 · scene render ₹9 · cut-out ₹3 · photo to 3D ₹99.</T> : null}
       </Card>
 
       <Card>
