@@ -1,20 +1,32 @@
 /**
- * Dressmate launch intro (≈4.6 s movie-style title: DRESSMATE builds letter by letter). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
+ * Dressmate grand-opening intro (≈9.8 s: light, silk, embroidery, three looks, sketch to garment, the name, a bloom into home). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polygon, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
-import { GENZ } from '@/theme';
-import { DURATION, El, fitView, scene } from './introFilm';
+import { Image as RNImage, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Ellipse, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polygon, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
+import { GENZ, colors } from '@/theme';
+import { STYLE_PHOTOS, unsplash } from '@/data/photos';
+const GENZ_LOOK = '1763719161838-da20920db2de'; // a co-ord set from the app's Gen-Z photos
+import { DURATION, El, IntroPhotos, fitView, scene } from './introFilm';
 
 const THEME = GENZ ? 'genz' : 'classic';
 const START = 0;
+// traditional, embroidery and the garment ship with the app; Western and Gen-Z come from the app's own photo set
+const PHOTOS: IntroPhotos = {
+  embroidery: require('../../assets/images/blossom/detail-neckline.jpg'),
+  traditional: require('../../assets/images/collection/emerald-zardozi-front.jpg'),
+  western: unsplash(STYLE_PHOTOS.western[0], 600, 1000),
+  genz: unsplash(GENZ_LOOK, 600, 1000),
+  garment: require('../../assets/images/blossom/view-front.jpg'),
+};
+// start loading the web photos at once, so they are ready by the runway shot (about 3.6 s in)
+for (const u of [PHOTOS.western, PHOTOS.genz]) { try { void RNImage.prefetch(u as string); } catch { /* ignore */ } }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAGS: Record<string, React.ComponentType<any>> = {
   defs: Defs, linearGradient: LinearGradient, radialGradient: RadialGradient, stop: Stop, clipPath: ClipPath,
-  mask: Mask, polygon: Polygon, rect: Rect, circle: Circle, image: Image, path: Path, polyline: Polyline, g: G, text: Text, tspan: TSpan,
+  mask: Mask, ellipse: Ellipse, polygon: Polygon, rect: Rect, circle: Circle, image: Image, path: Path, polyline: Polyline, g: G, text: Text, tspan: TSpan,
 };
 
 function render(e: El | string, key: number): React.ReactNode {
@@ -27,7 +39,7 @@ function render(e: El | string, key: number): React.ReactNode {
 let shown = false;
 export function introAlreadyShown(): boolean {
   if (shown) return true;
-  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v3')) return true; } catch { /* private mode */ }
+  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v4')) return true; } catch { /* private mode */ }
   return false;
 }
 
@@ -41,7 +53,7 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
     if (done.current) return;
     done.current = true;
     shown = true;
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v3', '1'); } catch { /* ignore */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v4', '1'); } catch { /* ignore */ }
     onDone();
   };
   useEffect(() => {
@@ -62,10 +74,10 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
   return (
     <Pressable onPress={finish} style={st.root} accessibilityLabel="Dressmate intro, tap to skip">
       <Svg width="100%" height="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet">
-        {scene(t, THEME, view).map(render)}
+        {scene(t, THEME, view, PHOTOS, colors.surface).map(render)}
       </Svg>
     </Pressable>
   );
 }
 
-const st = StyleSheet.create({ root: { flex: 1, backgroundColor: GENZ ? '#0D0716' : '#0A0A0A' } });
+const st = StyleSheet.create({ root: { flex: 1, backgroundColor: GENZ ? '#07040C' : '#000000' } });
