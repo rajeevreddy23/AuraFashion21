@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Design, Fabric, StrainPoint, strainColor } from './model';
 import { partTexture } from './motifs';
+import { BlouseConstruction, SleeveConstruction } from './Construction3D';
 import { fabricNormal, weaveOf } from './weave';
 import { buildSheet, buildSkirt, Cloth, Collider, fabricPhysics, FabricPhysics, Vec3 } from './physics/cloth';
 import { Accessory, ACCESSORY_KINDS, buildRope, chainPhysics, METALS, samplePath } from './accessories';
@@ -348,18 +349,16 @@ function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire
   const waistY = 1.02 * k;
   const len = cm(d.pattern.blouseLength);
   const bottom = waistY + 0.38 * k - len;
-  const geo = useMemo(
-    () =>
-      lathe([
-        [waistR * 1.02, Math.max(bottom, waistY + 0.02)],
-        [bustR * 0.92, waistY + 0.16 * k],
-        [bustR, waistY + 0.24 * k],
-        [bustR * 0.96, waistY + 0.3 * k],
-        [cm(b.shoulder) / 2 * 0.76, waistY + 0.38 * k],
-        [0.07, waistY + 0.415 * k],
-      ], 64),
-    [bustR, waistR, bottom, waistY, k, b.shoulder]
-  );
+  const profile = useMemo((): [number, number][] => [
+    [waistR * 1.02, Math.max(bottom, waistY + 0.02)],
+    [bustR * 0.92, waistY + 0.16 * k],
+    [bustR, waistY + 0.24 * k],
+    [bustR * 0.96, waistY + 0.3 * k],
+    [cm(b.shoulder) / 2 * 0.76, waistY + 0.38 * k],
+    [0.07, waistY + 0.415 * k],
+  ], [bustR, waistR, bottom, waistY, k, b.shoulder]);
+  const geo = useMemo(() => lathe(profile, 64), [profile]);
+  const frame = useMemo(() => ({ profile, hemY: profile[0][1], neckY: waistY + 0.405 * k, waistY, k }), [profile, waistY, k]);
   const f = d.fabrics.blouse;
   const tex = useMemo(() => (heat ? null : partTexture(d, 'blouse')), [d, heat]);
   const sleeveTex = useMemo(() => (heat ? null : partTexture(d, 'sleeve')), [d, heat]);
@@ -385,8 +384,10 @@ function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire
               <cylinderGeometry args={[cm(b.bicep) / (2 * Math.PI) * 1.18, cm(b.bicep) / (2 * Math.PI) * 1.12, sleeveLen, 24, 1, true]} />
               <meshPhysicalMaterial map={sleeveTex ?? undefined} color={armpitHeat ? strainColor(armpitHeat.kpa) : sleeveTex ? '#ffffff' : color} {...clothProps(f, !!heat)} {...(sleeveWeave ?? {})} side={THREE.DoubleSide} wireframe={wire} />
             </mesh>
+            {!heat ? <SleeveConstruction d={d} hemY={-sleeveLen + 0.02} r={cm(b.bicep) / (2 * Math.PI) * 1.12} /> : null}
           </group>
         ))}
+      {!heat ? <BlouseConstruction d={d} frame={frame} /> : null}
       {/* zari neckline trim */}
       {!heat && d.trims.length > 0 && (
         <mesh position={[0, waistY + 0.385 * k, 0]} rotation={[Math.PI / 2, 0, 0]}>

@@ -102,3 +102,34 @@ test('vision answers are checked against the app lists', () => {
   assert.equal(v.colour, '#AA0033');
   assert.equal(v.notes!.length, 240);
 });
+
+import { along, constructionNotions, constructionOf, DEFAULT_CONSTRUCTION, openingPath, pathLength, radiusAt, ringDashes } from '../src/studio/construction';
+import { newDesign } from '../src/studio/model';
+import { bom } from '../src/studio/techpack';
+
+test('construction: ring stitches follow the stitch length, zip path sits on the surface', () => {
+  const dashes = ringDashes(0.1, 1, 3);
+  assert.ok(Math.abs(dashes.length - Math.round((2 * Math.PI * 0.1) / 0.006)) <= 1, `${dashes.length}`);
+  assert.ok(dashes.every((d) => Math.abs(Math.hypot(d.p[0], d.p[2]) - 0.1015) < 1e-9 && d.p[1] === 1));
+  const profile: [number, number][] = [[0.12, 1.0], [0.15, 1.2], [0.07, 1.4]];
+  assert.equal(radiusAt(profile, 1.1), 0.135);
+  const back = openingPath(profile, Math.PI, 1.0, 1.35, 0.002);
+  assert.ok(back.every((p) => p[2] < 0 && Math.abs(p[0]) < 1e-9), 'centre back is -z');
+  assert.ok(Math.abs(Math.hypot(back[0][0], back[0][2]) - 0.122) < 1e-9);
+  const teeth = along(back, 0.0035);
+  assert.ok(Math.abs(teeth.length - pathLength(back) / 0.0035) <= 2);
+});
+
+test('construction: defaults, notions and the tech pack', () => {
+  const d = newDesign();
+  assert.deepEqual(constructionOf(d), DEFAULT_CONSTRUCTION);
+  const hooks = bom(d).find((l) => l.item.includes('hooks'));
+  assert.ok(hooks && hooks.qty >= 6);
+  d.construction = { zip: { kind: 'metal' }, piping: { on: true }, topstitch: { on: true, rows: 2 } };
+  const lines = bom(d);
+  assert.ok(!lines.some((l) => l.item.includes('hooks')), 'a zip replaces the hooks');
+  assert.ok(lines.some((l) => l.item.startsWith('Metal-teeth zip')));
+  assert.ok(lines.some((l) => l.item.startsWith('Piping cord')));
+  const ts = constructionNotions(constructionOf(d), { neck: 50, hem: 80, sleeveHem: 30, opening: 30 }).find((l) => l.item.startsWith('Topstitch'))!;
+  assert.equal(ts.qty, Math.ceil(((50 + 80 + 60) * 2) / 100 * 3.5));
+});

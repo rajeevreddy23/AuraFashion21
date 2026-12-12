@@ -36,6 +36,7 @@ const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
     tools: [
       { icon: 'thermostat', title: 'Fit & strain map', sub: 'Pressure and strain heatmap in motion', href: '/studio/strain' },
       { icon: 'straighten', title: '3D tape measure', sub: 'Girths on the draped garment and body, ease, length', href: '/studio/measure', badge: 'New' },
+      { icon: 'linear_scale', title: 'Construction', sub: 'Topstitch, piping, metal or invisible zip, hooks — in 3D and the tech pack', href: '/studio/construction', badge: 'New' },
       { icon: 'rule', title: 'Seam check', sub: 'Every sewn pair measured along the curve', href: '/studio/workspace?panel=seams' },
       { icon: 'accessibility', title: 'Fit zones & size chart', sub: 'Ease by body zone, chart size for the body', href: '/studio/workspace?panel=fit' },
       { icon: 'content_cut', title: 'Marker making', sub: 'Nest all sizes on the roll, fabric use and cost', href: '/studio/workspace?panel=marker' },

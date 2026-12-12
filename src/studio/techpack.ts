@@ -6,6 +6,7 @@
  *  - Exports: printable HTML (save as PDF from the browser / share sheet) and CSV
  * Pure functions; unit-tested in tests/studioPro.test.ts.
  */
+import { constructionNotions, constructionOf } from './construction';
 import { buildPieces, Design, Fabric, FabricSlot, gradeDesign, baseSize, Pt, SIZES, Size } from './model';
 import { pieceArea as cadArea, perimeter as cadPerimeter } from './cad';
 
@@ -161,7 +162,11 @@ export function bom(d: Design): BomLine[] {
   for (const a of d.accessories ?? []) lines.push({ section: 'Trim', item: `${a.kind[0].toUpperCase()}${a.kind.slice(1)}`, spec: `${a.metal}${a.kind === 'buttons' ? ` · ${a.size} pcs` : ` · ${a.size} cm`}`, qty: 1, unit: 'set', rate: a.kind === 'buttons' ? 60 : 250, placement: a.kind });
   const seamM = buildPieces(d).reduce((s, p) => s + (p.key === 'dupatta' ? 0 : perimeter(p.outline) * p.cut), 0) / 100;
   lines.push({ section: 'Notion', item: 'Polyester thread (matching)', spec: 'Tex 27, 2 cones', qty: Math.ceil(seamM * 4), unit: 'm', rate: 0.05, placement: 'All seams (≈4 m thread per m of seam)' });
-  if (d.type !== 'saree') lines.push({ section: 'Notion', item: 'Blouse hooks & eyes', spec: 'Size 2, nickel-free', qty: 8, unit: 'pair', rate: 3, placement: 'CF / CB opening' });
+  const cons = constructionOf(d);
+  const p = d.pattern, b = d.body;
+  const edges = { neck: 36 + (p.neckDepthFront + p.neckDepthBack) * 0.8, hem: b.waist + p.ease, sleeveHem: p.sleeveLength > 0 ? b.bicep * 1.12 + p.armholeEase : 0, opening: Math.max(10, p.blouseLength - p.neckDepthBack) };
+  if (d.type !== 'saree' && cons.zip.kind !== 'invisible' && cons.zip.kind !== 'metal') lines.push({ section: 'Notion', item: 'Blouse hooks & eyes', spec: 'Size 2, nickel-free', qty: Math.max(6, Math.round(edges.opening / 3)), unit: 'pair', rate: 3, placement: `Centre ${cons.zip.where} opening` });
+  for (const n of constructionNotions(cons, edges)) lines.push({ section: 'Notion', ...n });
   if (d.type === 'lehenga' || d.type === 'gown') {
     lines.push({ section: 'Notion', item: 'Invisible zip', spec: '22 cm', qty: 1, unit: 'pc', rate: 25, placement: 'Skirt side seam' });
     lines.push({ section: 'Notion', item: 'Can-can net', spec: 'Stiff, 2 layers', qty: Math.ceil(hemM * 2), unit: 'm', rate: 70, placement: 'Inside skirt hem' });

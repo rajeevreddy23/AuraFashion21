@@ -36,7 +36,7 @@ Status: ✅ built and tested · 🟡 partly built · ⏭ planned (phase noted)
 | Try-on: quick / standard / dual / design (FASHN) / HD | ✅ (server router) | `server/app/providers.py` |
 | Free-form 2D pattern drawing (templates, add/remove points, curve handles, notches, internal lines, mirror, scale, DXF/SVG/PDF) | ✅ | `/studio/cad`, `src/studio/cad.ts` |
 | Sewing lines editor (pick two edges → sew; plain / eased / gathered with length checks) | ✅ (arrangement points still planned) | `/studio/cad` → Sew |
-| Topstitch, fold lines, piping, elastic, zipper geometry in 3D | ⏭ later | |
+| Topstitch (single / twin needle), piping cord, metal or invisible zip, hooks in 3D; costed in the tech pack | ✅ blouse (skirt hem stitching and elastic still planned) | `/studio/construction`, `construction.ts`, `Construction3D.tsx` |
 | Full blouse cloth sim + arm collision + cloth-on-cloth | ⏭ later (see `docs/STUDIO.md` limits) | |
 | Pose library + custom keyframes per joint | ⏭ later — needs arm rig rework | |
 | Measure tool on the 3D garment (tape round the draped cloth and the body, ease table) | ✅ | `/studio/measure`, `measure3d.ts` |

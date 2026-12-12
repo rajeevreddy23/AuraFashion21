@@ -95,6 +95,8 @@ export interface Design {
   cad?: import('./cad').CadDoc;
   /** print placement per part: scale, rotation, offset of all-over prints */
   printPlace?: Partial<Record<'skirt' | 'blouse' | 'dupatta', { scale: number; rotate: number; dx: number; dy: number }>>;
+  /** topstitch, piping, zip / hooks — shown in 3D and costed in the tech pack */
+  construction?: { [K in keyof import('./construction').Construction]?: Partial<import('./construction').Construction[K]> };
   /** private copy on the server (needed for paid photoreal renders) */
   serverId?: string;
   serverVersion?: number;
