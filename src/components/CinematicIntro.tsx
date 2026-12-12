@@ -1,27 +1,25 @@
 /**
- * Dressmate grand-opening intro (≈9.8 s: light, silk, embroidery, three looks, sketch to garment, the name, a bloom into home). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
+ * Dressmate grand-opening intro (≈9.8 s: light, silk, embroidery, three garments, sketch to garment, the name, a bloom into home). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Image as RNImage, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Ellipse, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polygon, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
 import { GENZ, colors } from '@/theme';
-import { STYLE_PHOTOS, unsplash } from '@/data/photos';
-const GENZ_LOOK = '1763719161838-da20920db2de'; // a co-ord set from the app's Gen-Z photos
 import { DURATION, El, IntroPhotos, fitView, scene } from './introFilm';
 
 const THEME = GENZ ? 'genz' : 'classic';
 const START = 0;
-// traditional, embroidery and the garment ship with the app; Western and Gen-Z come from the app's own photo set
+// garments on dress forms and fabric close-ups only, all bundled with the app (no photos of people)
 const PHOTOS: IntroPhotos = {
-  embroidery: require('../../assets/images/blossom/detail-neckline.jpg'),
-  traditional: require('../../assets/images/collection/emerald-zardozi-front.jpg'),
-  western: unsplash(STYLE_PHOTOS.western[0], 600, 1000),
-  genz: unsplash(GENZ_LOOK, 600, 1000),
+  embroidery: require('../../assets/images/blossom/sw-006.jpg'),
+  looks: [
+    require('../../assets/images/blossom/aur-006.jpg'),
+    require('../../assets/images/blossom/aur-007.jpg'),
+    require('../../assets/images/blossom/aur-005.jpg'),
+  ],
   garment: require('../../assets/images/blossom/view-front.jpg'),
 };
-// start loading the web photos at once, so they are ready by the runway shot (about 3.6 s in)
-for (const u of [PHOTOS.western, PHOTOS.genz]) { try { void RNImage.prefetch(u as string); } catch { /* ignore */ } }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TAGS: Record<string, React.ComponentType<any>> = {
@@ -39,7 +37,7 @@ function render(e: El | string, key: number): React.ReactNode {
 let shown = false;
 export function introAlreadyShown(): boolean {
   if (shown) return true;
-  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v4')) return true; } catch { /* private mode */ }
+  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v5')) return true; } catch { /* private mode */ }
   return false;
 }
 
@@ -53,7 +51,7 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
     if (done.current) return;
     done.current = true;
     shown = true;
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v4', '1'); } catch { /* ignore */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v5', '1'); } catch { /* ignore */ }
     onDone();
   };
   useEffect(() => {

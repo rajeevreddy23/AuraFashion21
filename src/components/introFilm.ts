@@ -4,8 +4,8 @@
  *  0.0  black. A thin line of light opens in the dark and a spotlight falls from above.
  *  0.7  flowing silk: four ribbons of champagne silk ripple across the frame with travelling waves and a sheen
  *       that slides along them.
- *  2.2  a macro close-up of hand embroidery with a slow push-in and a light sweep.
- *  3.6  the runway: three looks rise into side-by-side panels (Indian traditional, Western, Gen-Z) under spotlights.
+ *  2.2  a macro close-up of embroidered fabric with a slow push-in and a light sweep.
+ *  3.6  the runway: three garments on dress forms rise into side-by-side panels under spotlights.
  *  5.4  the panels close into a gold line, a hand-drawn sketch of a gown draws itself, then a scanning band of
  *       light turns the sketch into the photoreal garment.
  *  7.1  DRESSMATE builds letter by letter like a movie title, a shine runs across it and the tagline appears.
@@ -19,7 +19,7 @@ export const W = 360;
 export const H = 640;
 export type IntroTheme = 'classic' | 'genz';
 export type PhotoSrc = string | number;
-export interface IntroPhotos { embroidery: PhotoSrc; traditional: PhotoSrc; western: PhotoSrc; genz: PhotoSrc; garment: PhotoSrc }
+export interface IntroPhotos { embroidery: PhotoSrc; looks: PhotoSrc[]; garment: PhotoSrc }
 /** the visible area in stage units: always contains the 360 x 640 box, grows to fill wider or taller screens */
 export interface View { x: number; y: number; w: number; h: number }
 export const fitView = (sw: number, sh: number): View => {
@@ -151,12 +151,12 @@ function embroidery(t: number, v: View, L: Look, ph: IntroPhotos): El[] {
   return out;
 }
 
-/** the runway: three looks rise into panels under spotlights */
+/** the runway: three garments rise into panels under spotlights */
 function looks(t: number, v: View, L: Look, ph: IntroPhotos): El[] {
   if (t < LOOKS_AT || t > LOOKS_OUT[1] + 0.05) return [];
   const out: El[] = [];
-  const pics = [ph.traditional, ph.western, ph.genz];
-  const labels = ['TRADITIONAL', 'WESTERN', 'GEN-Z'];
+  const pics = ph.looks;
+  const labels = ['HERITAGE', 'COUTURE', 'FESTIVE'];
   const pw = v.w / 3;
   const close = ease(seg(t, LOOKS_OUT[0], LOOKS_OUT[1])); // the panels close into a gold line
   const midY = v.y + v.h / 2;
