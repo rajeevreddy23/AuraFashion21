@@ -133,7 +133,9 @@ const cache = new Map<string, THREE.DataTexture>();
 export function partTexture(d: Design, part: Part): THREE.DataTexture {
   const fab = part === 'skirt' ? d.fabrics.skirt : part === 'dupatta' ? d.fabrics.dupatta : d.fabrics.blouse;
   const motifs = (d.motifs ?? []).filter((m) => ZONES.find((z) => z.zone === m.zone)!.part === part);
-  const key = JSON.stringify([part, fab.color, fab.zari, fab.embellishDensity, d.pattern.kaliCount, d.pattern.flare, d.pattern.skirtLength, d.body.hip, d.body.bust, motifs]);
+  // print placement (Colorways → Print placement): scale, rotate and move all-over repeats on this part
+  const pp = d.printPlace?.[part === 'sleeve' ? 'blouse' : part];
+  const key = JSON.stringify([part, fab.color, fab.zari, fab.embellishDensity, d.pattern.kaliCount, d.pattern.flare, d.pattern.skirtLength, d.body.hip, d.body.bust, motifs, pp]);
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -150,6 +152,8 @@ export function partTexture(d: Design, part: Part): THREE.DataTexture {
   const dens = fab.embellishDensity / 100;
 
   const flipV = part === 'blouse' || part === 'sleeve'; // lathe / cylinder UVs run bottom → top
+  const ps = Math.max(0.2, Math.min(5, pp?.scale ?? 1));
+  const pr = ((pp?.rotate ?? 0) * Math.PI) / 180, pcos = Math.cos(pr), psin = Math.sin(pr);
   for (let y = 0; y < H; y++) {
     const v = flipV ? 1 - y / (H - 1) : y / (H - 1);
     for (let x = 0; x < W; x++) {
@@ -186,13 +190,27 @@ export function partTexture(d: Design, part: Part): THREE.DataTexture {
           }
           cx = (Math.floor(ucm / m.spacingCm) + 0.5) * m.spacingCm;
         } else {
-          const row = Math.floor(vcm / m.spacingCm);
-          const off = row % 2 ? m.spacingCm / 2 : 0;
-          cy = (row + 0.5) * m.spacingCm;
-          cx = (Math.floor((ucm - off) / m.spacingCm) + 0.5) * m.spacingCm + off;
-          if (m.zone === 'skirt-allover' && (cy < spanV * 0.06 || cy > spanV * 0.8)) continue;
+          if (m.zone === 'skirt-allover' && (vcm < spanV * 0.06 || vcm > spanV * 0.8)) continue;
           if (m.zone === 'blouse-back' && (u < 0.32 || u > 0.68)) continue;
           if (m.zone === 'blouse-front' && u > 0.25 && u < 0.75) continue;
+          // repeat grid in print space: rotated about the part centre, moved, scaled
+          const ru = ucm - spanU / 2 - (pp?.dx ?? 0), rv = vcm - spanV / 2 - (pp?.dy ?? 0);
+          const pu = (ru * pcos + rv * psin) / ps + spanU / 2, pv = (-ru * psin + rv * pcos) / ps + spanV / 2;
+          const row = Math.floor(pv / m.spacingCm);
+          const off = row % 2 ? m.spacingCm / 2 : 0;
+          const gy = (row + 0.5) * m.spacingCm;
+          const gx = (Math.floor((pu - off) / m.spacingCm) + 0.5) * m.spacingCm + off;
+          const ddx = (pu - gx) / tw[k], ddy = -(pv - gy) / (m.sizeCm / 2);
+          if (Math.abs(ddx) > 1 || Math.abs(ddy) > 1) continue;
+          if (m.tile) {
+            const px = tl[k] ? sampleTile(tl[k]!, ddx, ddy) : null;
+            if (!px) continue;
+            c.setRGB(px[0] / 255, px[1] / 255, px[2] / 255, THREE.SRGBColorSpace);
+          } else if (motifInside(m.shape, ddx, ddy)) c.copy(mc[k]);
+          else continue;
+          const t = TECHNIQUES.find((x) => x.t === m.technique)!;
+          if (t.metallic) c.multiplyScalar(0.85 + 0.3 * ((ddx + ddy + 2) / 4));
+          break;
         }
         const h = m.sizeCm / 2;
         const dx = (ucm - cx) / tw[k], dy = -(vcm - cy) / h;

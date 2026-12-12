@@ -6,6 +6,8 @@
  */
 import { buildPieces, Design, gradeDesign, offsetPolygon, Piece, Pt, Size, SIZES, baseSize } from '../model';
 import { area, bbox, round1 } from './geometry';
+import { interlockPair, nest, NestInput } from '../nest';
+import { cutLine } from '../cad';
 
 export interface MarkerOptions {
   fabricWidth: number; // cm, usable width between selvedges
@@ -15,9 +17,11 @@ export interface MarkerOptions {
   parts: Piece['key'][]; // which pieces belong on this fabric
   pricePerMetre: number; // ₹
   allowFlip: boolean; // rotate 180° (keeps grain) when the fabric has no nap or one-way print
+  /** also cut the Pattern CAD pieces drafted for this design (once per size) */
+  cad?: boolean;
 }
 
-export interface MarkerItem { id: string; size: Size; key: Piece['key']; label: string; x: number; y: number; w: number; h: number; outline: Pt[]; flipped: boolean }
+export interface MarkerItem { id: string; size: Size; key: Piece['key'] | 'cad'; label: string; x: number; y: number; w: number; h: number; outline: Pt[]; flipped: boolean }
 
 export interface MarkerResult {
   items: MarkerItem[];
@@ -59,29 +63,55 @@ export function buildMarker(d: Design, opts: MarkerOptions): MarkerResult {
       }
     }
   }
-  todo.sort((a, b) => b.h - a.h || b.w - a.w);
-
-  const W = opts.fabricWidth;
-  const shelves: { y: number; h: number; x: number }[] = [];
-  const items: MarkerItem[] = [];
-  const tooWide: string[] = [];
-  let used = 0;
-  for (const t of todo) {
-    if (t.w > W) { tooWide.push(`${t.label} (${t.size})`); continue; }
-    let shelf = shelves.find((s) => s.x + t.w <= W + 1e-6 && t.h <= s.h + 1e-6);
-    if (!shelf) {
-      const y = shelves.length ? shelves[shelves.length - 1].y + shelves[shelves.length - 1].h + opts.gap : 0;
-      shelf = { y, h: t.h, x: 0 };
-      shelves.push(shelf);
+  type Todo2 = { id: string; size: Size; key: Piece['key'] | 'cad'; label: string; outline: Pt[]; a: number };
+  const all: Todo2[] = [...todo];
+  if (opts.cad) {
+    for (const size of opts.sizes) {
+      for (const cp of d.cad?.pieces ?? []) {
+        const raw = cutLine(cp, opts.seam);
+        const n = cp.cut * (cp.mirror ? 2 : 1);
+        for (let c = 0; c < n; c++) {
+          const pts = cp.mirror && c % 2 === 1 ? mirrorX(raw) : raw;
+          all.push({ id: `${size}-cad-${cp.id}-${c}`, size, key: 'cad', label: cp.name, outline: pts, a: area(pts) });
+        }
+      }
     }
-    // alternate 180° turns on a shelf so tapered pieces sit head-to-tail (only when the fabric allows it)
-    const flipped = opts.allowFlip && items.filter((i) => i.y === shelf!.y).length % 2 === 1;
-    const outline = flipped ? t.outline.map((q) => ({ x: t.w - q.x, y: t.h - q.y })) : t.outline;
-    items.push({ id: t.id, size: t.size, key: t.key, label: t.label, x: shelf.x, y: shelf.y, w: t.w, h: t.h, outline, flipped });
-    shelf.x += t.w + opts.gap;
-    used += t.a;
   }
-  const length = shelves.length ? shelves[shelves.length - 1].y + shelves[shelves.length - 1].h : 0;
+  // skyline bottom-left packing. When the fabric allows 180° turns, two copies of the same piece are
+  // interlocked head-to-tail first (tapered kalis and sleeves nest into each other), then packed as one block.
+  const W = opts.fabricWidth;
+  const byId = new Map(all.map((t) => [t.id, t]));
+  const groups = new Map<string, Todo2[]>();
+  for (const t of all) { const g = `${t.size}|${t.key}|${t.label}|${t.outline.length}`; groups.set(g, [...(groups.get(g) ?? []), t]); }
+  const inputs: (NestInput & { ids: string[]; flips: boolean[] })[] = [];
+  for (const list of groups.values()) {
+    let i = 0;
+    if (opts.allowFlip) {
+      const pair = interlockPair(list[0].outline, opts.gap);
+      if (pair.saving > 0.04 && pair.w + opts.gap <= W) {
+        for (; i + 1 < list.length; i += 2) {
+          const ext = [{ x: 0, y: 0 }, { x: pair.w, y: 0 }, { x: pair.w, y: pair.h }, { x: 0, y: pair.h }];
+          inputs.push({ name: list[i].id, poly: ext, parts: pair.parts, cut: 1, ids: [list[i].id, list[i + 1].id], flips: [false, true] });
+        }
+      }
+    }
+    for (; i < list.length; i++) inputs.push({ name: list[i].id, poly: list[i].outline, cut: 1, ids: [list[i].id], flips: [false] });
+  }
+  const meta = new Map(inputs.map((x) => [x.name, x]));
+  const m = nest(inputs, W, { gap: opts.gap, grainLock: true, allow180: false });
+  const items: MarkerItem[] = [];
+  let used = 0;
+  for (const p of m.placements) {
+    const mt = meta.get(p.name)!;
+    p.parts.forEach((pts, j) => {
+      const t = byId.get(mt.ids[j])!;
+      const b = bbox(pts);
+      items.push({ id: t.id, size: t.size, key: t.key, label: t.label, x: b.minX, y: b.minY, w: b.w, h: b.h, outline: pts.map((q) => ({ x: q.x - b.minX, y: q.y - b.minY })), flipped: mt.flips[j] });
+      used += t.a;
+    });
+  }
+  const tooWide = m.tooWide.map((id) => { const t = byId.get(id)!; return `${t.label} (${t.size})`; });
+  const length = m.length;
   const metres = Math.ceil((length / 100) * 20) / 20; // round up to 5 cm
   const garments = Math.max(1, opts.sizes.length);
   return {
@@ -103,7 +133,7 @@ export function markerSVG(r: MarkerResult, width: number, title: string): string
   const shapes = r.items.map((i) => {
     const c = pal[sizes.indexOf(i.size) % pal.length];
     const pts = i.outline.map((q) => `${(q.x + i.x).toFixed(2)},${(q.y + i.y).toFixed(2)}`).join(' ');
-    return `<polygon points="${pts}" fill="${c}22" stroke="${c}" stroke-width="0.15"/><text x="${(i.x + i.w / 2).toFixed(1)}" y="${(i.y + i.h / 2).toFixed(1)}" font-size="2.4" text-anchor="middle" fill="${c}">${i.size} ${i.key}</text>`;
+    return `<polygon points="${pts}" fill="${c}22" stroke="${c}" stroke-width="0.15"/><text x="${(i.x + i.w / 2).toFixed(1)}" y="${(i.y + i.h / 2).toFixed(1)}" font-size="2.4" text-anchor="middle" fill="${c}">${i.size} ${i.key === 'cad' ? i.label.replace(/[<>&"]/g, '') : i.key}</text>`;
   }).join('');
   const esc = title.replace(/[<>&"]/g, '');
   return `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${width}cm" height="${r.length}cm" viewBox="0 0 ${width} ${r.length}"><title>${esc} marker</title><rect width="${width}" height="${r.length}" fill="none" stroke="#999" stroke-width="0.2"/>${shapes}</svg>`;

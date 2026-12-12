@@ -34,16 +34,16 @@ Status: ✅ built and tested · 🟡 partly built · ⏭ planned (phase noted)
 | Seam check (sewn pairs measured along curves), fit zones + size chart, multi-size marker with cost | ✅ | `/studio/workspace`, `src/studio/pro/` |
 | AI lab: AI fabric prints, scene renders, background cut-out, photo → 3D (Meshy), LLM designer | ✅ (demo until keys) | `/studio/workspace?panel=ai`, `server/app/integrations.py`, `docs/API_SETUP.md` |
 | Try-on: quick / standard / dual / design (FASHN) / HD | ✅ (server router) | `server/app/providers.py` |
-| Free-form 2D pattern drawing (add points, curves, internal lines, cut/merge pieces) | ⏭ phase 2 | |
-| Sewing lines editor (pick two edges → sew), arrangement points | ⏭ phase 2 | |
-| Topstitch, fold lines, piping, elastic, zipper geometry in 3D | ⏭ phase 2 | |
-| Full blouse cloth sim + arm collision + cloth-on-cloth | ⏭ phase 2 (see `docs/STUDIO.md` limits) | |
-| Pose library + custom keyframes per joint | ⏭ phase 2 | |
-| Measure tool on the 3D garment (tape on the surface) | ⏭ phase 2 | |
-| Marker making / nesting with fabric width and efficiency % | ✅ | Production workspace → Marker |
+| Free-form 2D pattern drawing (templates, add/remove points, curve handles, notches, internal lines, mirror, scale, DXF/SVG/PDF) | ✅ | `/studio/cad`, `src/studio/cad.ts` |
+| Sewing lines editor (pick two edges → sew; plain / eased / gathered with length checks) | ✅ (arrangement points still planned) | `/studio/cad` → Sew |
+| Topstitch, fold lines, piping, elastic, zipper geometry in 3D | ⏭ later | |
+| Full blouse cloth sim + arm collision + cloth-on-cloth | ⏭ later (see `docs/STUDIO.md` limits) | |
+| Pose library + custom keyframes per joint | ⏭ later — needs arm rig rework | |
+| Measure tool on the 3D garment (tape round the draped cloth and the body, ease table) | ✅ | `/studio/measure`, `measure3d.ts` |
+| Marker making / nesting with fabric width and efficiency %, interlocked 180° pairs, CAD pieces | ✅ | Production workspace → Marker, `nest.ts` |
 | Photo → 2D pattern | ⏭ phase 3 — engine slot `pattern_from_photo` | |
 | Text → design with an LLM | ✅ AI lab (Anthropic or OpenAI-compatible key) | `/ai/assistant` |
-| UV / texture placement per piece (rotate, scale, offset a print) | ⏭ phase 2 | |
+| Print placement per part (scale, rotate, offset an all-over print) | ✅ (3D view; 2D pattern view shows the base repeat) | `/studio/colorways` |
 | Sculpting / mesh modelling (Blender-style) | Not planned — not needed for garment making | |
 
 ## 2. Engines (APIs) — how they connect

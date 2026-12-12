@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { colors, radius } from '@/theme';
-import { BackHeader, Button, Chip, IconBtn, Row, Screen, T, Tag, toast } from '@/components/ui';
+import { BackHeader, Button, Chip, IconBtn, LabeledSlider, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import Viewport3D from '@/studio/Viewport3D';
 import { useApp } from '@/store/useApp';
@@ -43,6 +43,10 @@ export default function Colorways() {
   const paint = (color: string) => update((x) => { x.fabrics[slot].color = color; syncActive(x); });
   const paintZari = (color: string) => update((x) => { for (const k of SLOTS) x.fabrics[k].zari = color; syncActive(x); });
   const zariContrast = contrast(d.fabrics.skirt.zari, d.fabrics.skirt.color);
+  const [ppPart, setPpPart] = useState<'skirt' | 'blouse' | 'dupatta'>('skirt');
+  const pp = d.printPlace?.[ppPart] ?? { scale: 1, rotate: 0, dx: 0, dy: 0 };
+  const hasPrint = d.motifs.some((m) => !m.at && m.zone.startsWith(ppPart) && m.zone.endsWith('allover'));
+  const setPP = (patch: Partial<typeof pp>) => update((x) => { x.printPlace = { ...(x.printPlace ?? {}), [ppPart]: { ...pp, ...patch } }; }, false);
 
   return (
     <Screen pad={false} header={<BackHeader title="Colorways" sub={`${list.length} colour stories${active ? ` · ${active.name}` : ''}`} right={<IconBtn name="add" onPress={saveCurrent} accessibilityLabel="Save current colours as a colorway" />} />}>
@@ -66,6 +70,20 @@ export default function Colorways() {
           {['#C9A24D', '#C8CCD2', '#C98E77', '#B0703C', '#E8C77A'].map((c) => <Pressable key={c} onPress={() => paintZari(c)} style={[st.swSm, { backgroundColor: c }, d.fabrics.skirt.zari.toUpperCase() === c && st.swOn]} />)}
           <Tag label={zariContrast < 1.6 ? 'Low contrast on skirt' : 'Reads well'} color={zariContrast < 1.6 ? colors.error : colors.secondary} />
         </Row>
+
+        <T v="eyebrow" color={colors.onSurfaceVariant}>Print placement</T>
+        <Row gap={6} style={{ flexWrap: 'wrap' }}>
+          {(['skirt', 'blouse', 'dupatta'] as const).map((k) => <Chip key={k} label={SLOT_NAME[k]} active={ppPart === k} onPress={() => setPpPart(k)} />)}
+        </Row>
+        {hasPrint ? (
+          <>
+            <LabeledSlider label="Print scale" value={pp.scale} display={`${pp.scale.toFixed(2)}×`} min={0.3} max={3} step={0.05} onChange={(v) => setPP({ scale: v })} />
+            <LabeledSlider label="Rotate print" value={pp.rotate} display={`${Math.round(pp.rotate)}°`} min={-90} max={90} step={5} onChange={(v) => setPP({ rotate: v })} hint="45° gives a bias / diagonal print" />
+            <LabeledSlider label="Move across" value={pp.dx} display={`${pp.dx.toFixed(1)} cm`} min={-20} max={20} step={0.5} onChange={(v) => setPP({ dx: v })} />
+            <LabeledSlider label="Move down" value={pp.dy} display={`${pp.dy.toFixed(1)} cm`} min={-20} max={20} step={0.5} onChange={(v) => setPP({ dy: v })} />
+            <Button title="Reset placement" small kind="outline" onPress={() => setPP({ scale: 1, rotate: 0, dx: 0, dy: 0 })} />
+          </>
+        ) : <T v="bodySm" color={colors.onSurfaceVariant}>No all-over print on the {SLOT_NAME[ppPart].toLowerCase()} yet. Add one in Motifs, Fabric Scan or the AI lab, then scale, turn and move it here.</T>}
 
         <T v="eyebrow" color={colors.onSurfaceVariant}>Generate from the skirt colour</T>
         <Row gap={6} style={{ flexWrap: 'wrap' }}>

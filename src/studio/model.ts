@@ -87,6 +87,10 @@ export interface Design {
   activeColorway?: string;
   /** user-digitised fabrics kept with the design (Fabric scan) */
   customFabrics?: Fabric[];
+  /** free-form pattern pieces + seams drafted in Pattern CAD */
+  cad?: import('./cad').CadDoc;
+  /** print placement per part: scale, rotation, offset of all-over prints */
+  printPlace?: Partial<Record<'skirt' | 'blouse' | 'dupatta', { scale: number; rotate: number; dx: number; dy: number }>>;
   /** private copy on the server (needed for paid photoreal renders) */
   serverId?: string;
   serverVersion?: number;

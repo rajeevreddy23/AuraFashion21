@@ -13,6 +13,7 @@ const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
     title: 'Pattern & CAD', sub: '2D pattern making, grading and embellishment',
     tools: [
       { icon: 'architecture', title: 'Pattern editor', sub: 'mm-precise pieces, darts, pleats, seam allowance, grading', href: '/studio/pattern' },
+      { icon: 'polyline', title: 'Pattern CAD', sub: 'Draw your own pieces: points, curves, notches, lines, sewing with length check', href: '/studio/cad', badge: 'New' },
       { icon: 'draw', title: '2D sketch studio', sub: 'Draw on a figure, style every component', href: '/studio/sketch' },
       { icon: 'brush', title: 'Motifs & embroidery', sub: 'Zari, sequin, mirror, resham, prints, hand-placed buttis', href: '/studio/motifs' },
       { icon: 'collections', title: 'Heritage library', sub: 'Traditional borders and motifs to place on any part', href: '/studio/heritage' },
@@ -32,6 +33,7 @@ const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
     title: 'Fit & production', sub: 'Fit sessions, size runs and factory documents',
     tools: [
       { icon: 'thermostat', title: 'Fit & strain map', sub: 'Pressure and strain heatmap in motion', href: '/studio/strain' },
+      { icon: 'straighten', title: '3D tape measure', sub: 'Girths on the draped garment and body, ease, length', href: '/studio/measure', badge: 'New' },
       { icon: 'rule', title: 'Seam check', sub: 'Every sewn pair measured along the curve', href: '/studio/workspace?panel=seams' },
       { icon: 'accessibility', title: 'Fit zones & size chart', sub: 'Ease by body zone, chart size for the body', href: '/studio/workspace?panel=fit' },
       { icon: 'content_cut', title: 'Marker making', sub: 'Nest all sizes on the roll, fabric use and cost', href: '/studio/workspace?panel=marker' },
@@ -42,7 +44,7 @@ const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
   {
     title: 'Presentation', sub: 'Colour stories and studio-quality images',
     tools: [
-      { icon: 'palette', title: 'Colorways', sub: 'Many colour stories of one garment, harmonies, festive sets', href: '/studio/colorways', badge: 'New' },
+      { icon: 'palette', title: 'Colorways & print placement', sub: 'Colour stories, harmonies, festive sets; scale, turn and move prints', href: '/studio/colorways', badge: 'New' },
       { icon: 'camera', title: 'Render studio', sub: 'Lighting rigs, camera shots, turntable, stills, photoreal', href: '/studio/render', badge: 'New' },
     ],
   },

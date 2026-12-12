@@ -81,6 +81,7 @@ export function liveMeshes(includeAvatar: boolean): MeshData[] {
     const png = uvs ? texturePNG(mat.map) : null;
     out.push({
       name: meshName,
+      part: tag.part,
       texture: png ? { png, name: `${String(meshName).replace(/[^A-Za-z0-9_-]+/g, '_')}.png` } : undefined,
       positions, normals, uvs, indices,
       color: [c.r, c.g, c.b, mat.transparent ? mat.opacity : 1],

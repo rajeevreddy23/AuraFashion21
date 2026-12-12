@@ -17,6 +17,8 @@ export interface MeshData {
   doubleSided: boolean;
   /** the fabric texture (motifs, zari, print) as PNG, when the mesh has one */
   texture?: { png: Uint8Array; name: string };
+  /** which part of the stage it came from (live meshes only) */
+  part?: 'avatar' | 'garment';
 }
 
 const clean = (s: string) => s.replace(/[^A-Za-z0-9_-]+/g, '_');

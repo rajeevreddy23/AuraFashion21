@@ -7,6 +7,7 @@
  * Pure functions; unit-tested in tests/studioPro.test.ts.
  */
 import { buildPieces, Design, Fabric, FabricSlot, gradeDesign, baseSize, Pt, SIZES, Size } from './model';
+import { pieceArea as cadArea, perimeter as cadPerimeter } from './cad';
 
 /* ---------------------------------------------------------------- geometry */
 export function polygonArea(pts: Pt[]) {
@@ -118,9 +119,14 @@ export function fabricConsumption(d: Design, usableWidthCm = 110, wastage = 0.12
     if (p.key === 'skirt') { area.skirt += a; area.lining += a * 0.85; } // can-can/lining follows the skirt, slightly shorter
     else { area.blouse += a; area.lining += a * 0.9; } // blouse is lined
   }
+  // free-form Pattern CAD pieces add to their own fabric
+  for (const c of d.cad?.pieces ?? []) area[c.fabric] += (cadArea(c) + cadPerimeter(c) * seam) * c.cut * (c.mirror ? 2 : 1);
   return (Object.keys(area) as FabricSlot[]).filter((k) => area[k] > 0).map((k) => {
     // dupatta / saree are bought as a length of the full width
-    const metres = k === 'dupatta' ? (d.pattern.dupattaLength + 10) / 100 : (area[k] / usableWidthCm / 100) * (1 + wastage);
+    const dupattaPiece = d.type === 'lehenga' || d.type === 'saree';
+    const metres = k === 'dupatta' && dupattaPiece
+      ? (d.pattern.dupattaLength + 10) / 100 + (area[k] - (d.pattern.dupattaLength + 2 * seam) * (d.pattern.dupattaWidth + 2 * seam)) / usableWidthCm / 100 * (1 + wastage)
+      : (area[k] / usableWidthCm / 100) * (1 + wastage);
     return { slot: k, fabric: d.fabrics[k].name, sku: d.fabrics[k].sku, areaM2: Math.round(area[k]) / 10000, metres: Math.ceil(metres * 20) / 20, width: k === 'dupatta' ? d.pattern.dupattaWidth : usableWidthCm };
   });
 }

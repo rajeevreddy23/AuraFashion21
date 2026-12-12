@@ -201,7 +201,8 @@ export function MarkerPanel() {
         <LabeledSlider label="Fabric width" value={o.fabricWidth} display={`${o.fabricWidth} cm`} min={90} max={180} step={2} onChange={(v) => setO({ ...o, fabricWidth: v })} />
         <LabeledSlider label="Seam allowance" value={o.seam} display={`${o.seam} cm`} min={0.5} max={3} step={0.5} onChange={(v) => setO({ ...o, seam: v })} />
         <LabeledSlider label="Price per metre" value={o.pricePerMetre} display={`₹${o.pricePerMetre}`} min={50} max={5000} step={50} onChange={(v) => setO({ ...o, pricePerMetre: v })} />
-        <Check checked={o.allowFlip} onPress={() => setO({ ...o, allowFlip: !o.allowFlip })} label="Allow 180° turns (fabric has no nap or one-way print)" />
+        <Check checked={o.allowFlip} onPress={() => setO({ ...o, allowFlip: !o.allowFlip })} label="Allow 180° turns (fabric has no nap or one-way print) — interlocks kalis head-to-tail" />
+        {(d.cad?.pieces.length ?? 0) > 0 ? <Check checked={!!o.cad} onPress={() => setO({ ...o, cad: !o.cad })} label={`Include my ${d.cad!.pieces.length} Pattern CAD piece(s)`} /> : null}
       </Card>
       {r.tooWide.length ? <Notice tone="maroon" icon="warning" text={`Wider than the fabric: ${r.tooWide.join(', ')}. Choose a wider fabric or split the piece.`} /> : null}
       <Card style={{ padding: 8 }}>
@@ -213,7 +214,7 @@ export function MarkerPanel() {
             return (
               <React.Fragment key={i.id}>
                 <Polygon points={i.outline.map((q) => `${q.x + i.x},${q.y + i.y}`).join(' ')} fill={c + '30'} stroke={c} strokeWidth={0.35} />
-                <SvgText x={i.x + i.w / 2} y={i.y + i.h / 2} fontSize={Math.max(2.5, Math.min(6, i.w / 6))} fill={c} textAnchor="middle">{`${i.size} ${PART_LABEL[i.key]}`}</SvgText>
+                <SvgText x={i.x + i.w / 2} y={i.y + i.h / 2} fontSize={Math.max(2.5, Math.min(6, i.w / 6))} fill={c} textAnchor="middle">{`${i.size} ${i.key === 'cad' ? i.label : PART_LABEL[i.key]}`}</SvgText>
               </React.Fragment>
             );
           })}
