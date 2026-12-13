@@ -34,6 +34,8 @@ export const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
       { icon: 'accessibility', title: 'Fit zones & size chart', sub: 'Ease by body zone, chart size for the body', href: '/studio/workspace?panel=fit' },
       { icon: 'content_cut', title: 'Marker making', sub: 'Nest all sizes on the roll, fabric use and cost', href: '/studio/workspace?panel=marker' },
       { icon: 'straighten', title: 'Size run fit', sub: 'Every size on any body, ease per point, best size', href: '/studio/sizerun', badge: 'New' },
+      { icon: 'checkroom', title: 'Outfit fit check', sub: 'Up to 3 pieces on one body: fit, hem lengths, colour and weight balance', href: '/studio/outfit', badge: 'New' },
+      { icon: 'compare', title: 'Compare versions', sub: 'Two versions or designs side by side: flats, cost, fabric, carbon and fit', href: '/studio/compare', badge: 'New' },
       { icon: 'eco', title: 'Impact report', sub: 'Carbon, water and care label from the real fabric use, with greener swaps', href: '/studio/impact', badge: 'New' },
       { icon: 'assignment', title: 'Tech pack', sub: 'Points of measure, BOM, fabric metres, cost, PDF/CSV', href: '/studio/techpack', badge: 'New' },
     ],
@@ -41,6 +43,7 @@ export const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
   {
     title: 'Presentation', sub: 'Colour stories and studio-quality images',
     tools: [
+      { icon: 'dashboard', title: 'Mood board', sub: 'Reference photos, colour story and notes; dress the design in the palette', href: '/studio/moodboard', badge: 'New' },
       { icon: 'palette', title: 'Colorways & print placement', sub: 'Colour stories, harmonies, festive sets; scale, turn and move prints', href: '/studio/colorways', badge: 'New' },
       { icon: 'camera', title: 'Render studio', sub: 'Lighting rigs, camera shots, turntable, stills, photoreal', href: '/studio/render', badge: 'New' },
     ],

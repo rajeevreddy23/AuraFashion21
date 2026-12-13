@@ -186,7 +186,9 @@ const FEATURED: { icon: string; title: string; sub: string; href: string; badge?
   { icon: 'view_in_ar', title: '3D drape studio', sub: 'Live cloth, motion, layers', href: '/studio/drape' },
   { icon: 'polyline', title: 'Pattern CAD', sub: 'Points, curves, notches, sewing', href: '/studio/cad' },
   { icon: 'accessibility_new', title: 'Avatar', sub: 'Real body, skin, hair, size', href: '/studio/avatar' },
-  { icon: 'thermostat', title: 'Fit & strain map', sub: 'Pressure heatmap in motion', href: '/studio/strain' },
+  { icon: 'checkroom', title: 'Outfit fit check', sub: 'Pieces together on one body', href: '/studio/outfit', badge: 'New' },
+  { icon: 'dashboard', title: 'Mood board', sub: 'Photos, colour story, notes', href: '/studio/moodboard', badge: 'New' },
+  { icon: 'compare', title: 'Compare versions', sub: 'Side by side, cost and fit', href: '/studio/compare', badge: 'New' },
   { icon: 'eco', title: 'Impact report', sub: 'Carbon, water, greener swaps', href: '/studio/impact', badge: 'New' },
   { icon: 'assignment', title: 'Tech pack', sub: 'Measures, BOM, cost, PDF', href: '/studio/techpack' },
 ];

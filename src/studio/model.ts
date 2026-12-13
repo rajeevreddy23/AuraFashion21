@@ -66,6 +66,8 @@ export interface Fabric {
   scanTileCm?: number;
 }
 
+export type MoodItem = { id: string; kind: 'image' | 'swatch' | 'note'; uri?: string; color?: string; text?: string; tall?: boolean };
+
 export interface Design {
   id: string;
   name: string;
@@ -103,6 +105,8 @@ export interface Design {
   poseKeys?: import('./physics/rig').PoseKey[];
   /** topstitch, piping, zip / hooks — shown in 3D and costed in the tech pack */
   construction?: { [K in keyof import('./construction').Construction]?: Partial<import('./construction').Construction[K]> };
+  /** mood board: reference photos (small JPEG data URLs), colour swatches and notes */
+  moodboard?: MoodItem[];
   /** private copy on the server (needed for paid photoreal renders) */
   serverId?: string;
   serverVersion?: number;
