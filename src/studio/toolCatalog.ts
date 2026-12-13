@@ -39,6 +39,7 @@ export const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
       { icon: 'checkroom', title: 'Outfit fit check', sub: 'Up to 3 pieces on one body: fit, hem lengths, colour and weight balance', href: '/studio/outfit', badge: 'New' },
       { icon: 'compare', title: 'Compare versions', sub: 'Two versions or designs side by side: flats, cost, fabric, carbon and fit', href: '/studio/compare', badge: 'New' },
       { icon: 'eco', title: 'Impact report', sub: 'Carbon, water and care label from the real fabric use, with greener swaps', href: '/studio/impact', badge: 'New' },
+      { icon: 'view_module', title: 'Collection planner', sub: 'Line sheet: cost, retail, size split, fabric buy plan and carbon for a season', href: '/studio/collection', badge: 'New' },
       { icon: 'assignment', title: 'Tech pack', sub: 'Points of measure, BOM, fabric metres, cost, PDF/CSV', href: '/studio/techpack', badge: 'New' },
     ],
   },

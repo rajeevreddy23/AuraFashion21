@@ -192,6 +192,7 @@ const FEATURED: { icon: string; title: string; sub: string; href: string; badge?
   { icon: 'dashboard', title: 'Mood board', sub: 'Photos, colour story, notes', href: '/studio/moodboard', badge: 'New' },
   { icon: 'compare', title: 'Compare versions', sub: 'Side by side, cost and fit', href: '/studio/compare', badge: 'New' },
   { icon: 'eco', title: 'Impact report', sub: 'Carbon, water, greener swaps', href: '/studio/impact', badge: 'New' },
+  { icon: 'view_module', title: 'Collection planner', sub: 'Line sheet and buy plan', href: '/studio/collection', badge: 'New' },
   { icon: 'assignment', title: 'Tech pack', sub: 'Measures, BOM, cost, PDF', href: '/studio/techpack' },
 ];
 
