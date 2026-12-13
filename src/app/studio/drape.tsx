@@ -3,6 +3,8 @@ import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 're
 import { router } from 'expo-router';
 import { colors, radius, shadow } from '@/theme';
 import { Button, IconBtn, LabeledSlider, Num, Row, Screen, Segmented, Slider, T, Tag, toast } from '@/components/ui';
+import { CAMERA_SHOTS, DEFAULT_RENDER, LIGHT_RIGS, RenderSettings } from '@/studio/render';
+import { GROUPS } from '@/studio/toolCatalog';
 import { Icon } from '@/components/Icon';
 import Viewport3D from '@/studio/Viewport3D';
 import PatternCanvas from '@/studio/PatternCanvas';
@@ -21,6 +23,20 @@ import { computeStrain, TRIMS } from '@/studio/model';
 import { guard, StudioNav } from '@/studio/StudioChrome';
 
 type Mode = '3d' | '2d' | 'split' | 'stress';
+type Tab = 'sim' | 'look' | 'motion' | 'layers' | 'trims' | 'acc' | 'fit' | 'ai' | 'versions' | 'tools';
+/** the inspector: one panel at a time, like a desktop 3D garment app, so nothing is buried in a long scroll */
+const TABS: { k: Tab; l: string; i: string }[] = [
+  { k: 'sim', l: 'Simulate', i: 'tune' },
+  { k: 'look', l: 'Realism', i: 'light_mode' },
+  { k: 'motion', l: 'Motion', i: 'directions_walk' },
+  { k: 'layers', l: 'Garment', i: 'layers' },
+  { k: 'trims', l: 'Trims', i: 'brush' },
+  { k: 'acc', l: 'Jewellery', i: 'diamond' },
+  { k: 'fit', l: 'Fit', i: 'thermostat' },
+  { k: 'ai', l: 'AI', i: 'auto_awesome' },
+  { k: 'versions', l: 'Versions', i: 'history' },
+  { k: 'tools', l: 'All tools', i: 'apps' },
+];
 
 const LAYERS = [
   { id: 'skirt', name: 'Lehenga Skirt', icon: 'downloading', tagKey: 'kali' as const },
@@ -35,8 +51,13 @@ export default function Drape() {
   const update = useApp((s) => s.updateDesign);
   const undo = useApp((s) => s.undo);
   const redo = useApp((s) => s.redo);
-  const { width } = useWindowDimensions();
+  const { width, height: winH } = useWindowDimensions();
+  const wide = width >= 980;
   const [mode, setMode] = useState<Mode>('3d');
+  const [tab, setTab] = useState<Tab>('sim');
+  // realistic photo-studio light by default; every look, shot and exposure is one tap in the Realism panel
+  const [look, setLook] = useState<RenderSettings>({ ...DEFAULT_RENDER, rig: 'atelier', exposure: 1.1 });
+  const setLookPart = (p: Partial<RenderSettings>) => setLook((r) => ({ ...r, ...p }));
   const [motion, setMotion] = useState<Motion>('drape');
   const [seq, setSeq] = useState<Clip[]>(DEFAULT_SEQUENCE);
   const [useSeq, setUseSeq] = useState(false);
@@ -55,7 +76,7 @@ export default function Drape() {
   const [normal, setNormal] = useState(0.85);
   const strain = useMemo(() => computeStrain(d), [d]);
   const worst = strain.reduce((a, b) => (b.kpa > a.kpa ? b : a));
-  const vpH = Math.min(520, Math.max(380, width * 0.95));
+  const vpH = wide ? Math.max(520, Math.min(860, winH - 190)) : Math.min(520, Math.max(380, width * 0.95));
 
   const tagFor = (k: (typeof LAYERS)[number]['tagKey']) =>
     k === 'kali' ? `${d.pattern.kaliCount} Kali` : k === 'neck' ? 'Sweetheart' : k === 'dup' ? `${(d.pattern.dupattaLength / 100).toFixed(1)}m` : k === 'acc' ? `${(d.accessories ?? []).length} items` : 'Can-can';
@@ -67,7 +88,7 @@ export default function Drape() {
 
   const viewport = (h: number, heat = false) => (
     <View style={{ height: h }}>
-      <Viewport3D style={{ flex: 1 }} design={d} motion={motion} sequence={useSeq ? seq : undefined} playing={playing} view={view} wireframe={wire} sim={sim} restartKey={restart} heatmap={heat ? strain : null} onStats={setStats} clothTool={sim.sewn ? tool : 'off'} onToolUse={(m) => toast(m)} />
+      <Viewport3D style={{ flex: 1 }} design={d} motion={motion} sequence={useSeq ? seq : undefined} playing={playing} view={view} wireframe={wire} sim={sim} restartKey={restart} heatmap={heat ? strain : null} render={look} onStats={setStats} clothTool={sim.sewn ? tool : 'off'} onToolUse={(m) => toast(m)} />
       {/* HUD */}
       <Row gap={6} style={[st.hud, { pointerEvents: "none" }]}>
         <View style={[st.dot, { backgroundColor: stats.fps > 40 ? '#2EBD6B' : '#E0A800' }]} />
@@ -145,9 +166,232 @@ export default function Drape() {
     </View>
   );
 
+  const panel = (
+    <View style={{ gap: 0 }}>
+      {tab === 'sim' && (
+        <>
+          <SimPanel
+            design={d}
+            settings={sim}
+            onChange={(p) => setSim((s) => ({ ...s, ...p }))}
+            onPickFabric={(part, f) => {
+              if (d.locked.includes(part)) { toast(`The ${part} layer is locked — unlock it below to change its fabric`); return; }
+              update((x) => { x.fabrics[part] = withFabric(x.fabrics[part], f); });
+            }}
+          />
+        </>
+      )}
+      {tab === 'look' && (
+        <>
+        <View style={st.panel}>
+          <T v="titleSm">Lighting</T>
+          <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginBottom: 10 }}>{LIGHT_RIGS.find((r) => r.id === look.rig)?.note}</T>
+          <View style={st.grid}>
+            {LIGHT_RIGS.map((r) => (
+              <Pressable key={r.id} onPress={() => setLookPart({ rig: r.id, background: undefined, floor: undefined })} style={[st.lookBtn, look.rig === r.id && st.lookOn]} accessibilityRole="button" accessibilityState={{ selected: look.rig === r.id }}>
+                <View style={[st.lookSw, { backgroundColor: r.background }]} />
+                <T v="labelMd" color={look.rig === r.id ? colors.primary : colors.onSurface} numberOfLines={1}>{r.label}</T>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        <View style={st.panel}>
+          <T v="titleSm" style={{ marginBottom: 10 }}>Camera shot</T>
+          <View style={st.grid}>
+            {CAMERA_SHOTS.map((c) => {
+              const on = look.zoom === c.zoom && look.height === c.height;
+              return (
+                <Pressable key={c.id} onPress={() => setLookPart({ zoom: c.zoom, height: c.height, fov: c.fov })} style={[st.lookBtn, on && st.lookOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                  <T v="labelMd" color={on ? colors.primary : colors.onSurface} numberOfLines={1}>{c.label}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        <View style={st.panel}>
+          <LabeledSlider label="Exposure" value={look.exposure} display={look.exposure.toFixed(2)} min={0.5} max={1.8} step={0.05} onChange={(v) => setLookPart({ exposure: v })} />
+          <LabeledSlider label="Key light angle" value={look.keyAngle} display={`${Math.round(look.keyAngle)}°`} min={-90} max={90} step={5} onChange={(v) => setLookPart({ keyAngle: v })} />
+          <Row gap={8} style={{ marginTop: 8 }}>
+            {(['plain', 'grid', 'none'] as const).map((f) => {
+              const cur = look.floor ?? LIGHT_RIGS.find((r) => r.id === look.rig)?.floor;
+              return (
+                <Pressable key={f} onPress={() => setLookPart({ floor: f })} style={[st.lookBtn, { flex: 1 }, cur === f && st.lookOn]}>
+                  <T v="labelMd" color={cur === f ? colors.primary : colors.onSurface}>{f === 'plain' ? 'Seamless floor' : f === 'grid' ? 'Grid floor' : 'No floor'}</T>
+                </Pressable>
+              );
+            })}
+          </Row>
+          <Button title="Open Render studio" icon="camera" small kind="tonal" style={{ alignSelf: 'flex-start', marginTop: 12 }} onPress={() => router.push('/studio/render')} />
+        </View>
+        </>
+      )}
+      {tab === 'motion' && (
+          <View style={st.panel}>
+            <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+              <T v="titleSm">Motion timeline</T>
+              <Pressable onPress={() => { setUseSeq(!useSeq); setPlaying(true); setRestart((r) => r + 1); }} style={[st.seqBtn, useSeq && { backgroundColor: colors.primary }]} accessibilityRole="switch" accessibilityState={{ checked: useSeq }} accessibilityLabel="Play the timeline">
+                <Icon name={useSeq ? 'stop' : 'play_arrow'} size={16} color={useSeq ? '#fff' : colors.primary} />
+                <T v="labelMd" color={useSeq ? '#fff' : colors.primary}>{useSeq ? 'Stop timeline' : 'Play timeline'}</T>
+              </Pressable>
+            </Row>
+            <TimelinePanel seq={seq} onChange={setSeq} active={useSeq} current={stats.clip ?? -1} />
+          </View>
+      )}
+      {tab === 'layers' && (
+        <View style={{ marginTop: 16 }}>
+        <Segmented
+          style={{ marginBottom: 16 }}
+          value={d.type}
+          onChange={(t) => update((x) => { x.type = t; })}
+          items={[
+            { key: 'lehenga', label: 'Lehenga' },
+            { key: 'gown', label: 'Gown' },
+            { key: 'saree', label: 'Saree' },
+            { key: 'blouse', label: 'Blouse' },
+          ]}
+        />
+        <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
+          <Row gap={8}><View style={st.num}><T v="labelMd" color="#fff">2</T></View><T v="headlineSm">Garment Components</T></Row>
+          <Button title="Show all" icon="visibility" small kind="tonal" onPress={() => update((x) => { x.hidden = []; })} />
+        </Row>
+        <View style={{ gap: 10, marginTop: 12 }}>
+          {LAYERS.filter((l) => !(d.type === 'blouse' && (l.id === 'skirt' || l.id === 'lining'))).map((l) => {
+            const hidden = d.hidden.includes(l.id);
+            const locked = d.locked.includes(l.id);
+            return (
+              <View key={l.id} style={st.layer}>
+                <View style={st.layerIcon}><Icon name={l.icon} size={20} color={colors.secondary} /></View>
+                <View style={{ flex: 1 }}>
+                  <Row gap={6}><T v="titleSm" numberOfLines={1} style={{ flexShrink: 1 }}>{l.name}</T><Tag label={tagFor(l.tagKey)} /></Row>
+                  <T v="bodySm" color={colors.onSurfaceVariant} numberOfLines={1}>{subFor(l.id)}</T>
+                </View>
+                <IconBtn name={hidden ? 'visibility_off' : 'visibility'} size={20} color={hidden ? colors.outline : colors.primary} onPress={() => update((x) => { x.hidden = hidden ? x.hidden.filter((h) => h !== l.id) : [...x.hidden, l.id]; })} />
+                <IconBtn name={locked ? 'lock' : 'lock_open'} size={20} color={locked ? colors.secondary : colors.outline} onPress={() => update((x) => { x.locked = locked ? x.locked.filter((h) => h !== l.id) : [...x.locked, l.id]; })} />
+              </View>
+            );
+          })}
+        </View>
+
+        </View>
+      )}
+      {tab === 'trims' && (
+        <View>
+        <Pressable onPress={() => router.push('/studio/motifs')} style={st.motifCard}>
+          <Icon name="brush" size={22} color={colors.secondary} />
+          <View style={{ flex: 1 }}>
+            <T v="titleSm">Small Designs (Motifs) • {d.motifs.length} layers</T>
+            <T v="bodySm" color={colors.onSurfaceVariant}>Add buttis, paisley, lotus, peacock on skirt, blouse or dupatta</T>
+          </View>
+          <Icon name="chevron_right" color={colors.secondary} />
+        </Pressable>
+
+        <Row style={{ justifyContent: 'space-between', marginTop: 24 }}>
+          <Row gap={8}><View style={[st.num, { backgroundColor: colors.gold }]}><T v="labelMd" color="#fff">3</T></View><T v="headlineSm">Trims & Surface</T></Row>
+          <T v="labelLg" color={colors.primary}>Library ({TRIMS.length})</T>
+        </Row>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 12 }}>
+          {TRIMS.map((tr) => {
+            const on = d.trims.includes(tr.id);
+            return (
+              <Pressable key={tr.id} onPress={() => update((x) => { x.trims = on ? x.trims.filter((t) => t !== tr.id) : [...x.trims, tr.id]; if (!on && tr.id === 'zari') x.fabrics.skirt.zari = tr.color; })} style={{ alignItems: 'center', width: 84 }}>
+                <View style={[st.swatch, { backgroundColor: tr.color }, on && { borderColor: colors.primary, borderWidth: 2.5 }]}>
+                  {on ? <View style={st.swCheck}><Icon name="check" size={12} color="#fff" /></View> : null}
+                </View>
+                <T v="labelMd" style={{ marginTop: 4 }}>{tr.name}</T>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <View style={st.box}>
+          <LabeledSlider label="Embellishment Density" value={d.fabrics.skirt.embellishDensity} display={`${d.fabrics.skirt.embellishDensity}%`} min={0} max={100} onChange={(v) => update((x) => { x.fabrics.skirt.embellishDensity = v; }, false)} />
+          <Row gap={10}>
+            <Pressable style={st.mini} onPress={() => setScale((s) => (s >= 2 ? 0.75 : +(s + 0.25).toFixed(2)))}><T v="labelMd" color={colors.onSurfaceVariant}>Scale Ratio</T><Num v="labelLg">{scale}x</Num></Pressable>
+            <Pressable style={st.mini} onPress={() => setNormal((n) => (n >= 1.5 ? 0.25 : +(n + 0.15).toFixed(2)))}><T v="labelMd" color={colors.onSurfaceVariant}>Z-Normal Map</T><Num v="labelLg">{normal} mm</Num></Pressable>
+          </Row>
+        </View>
+
+        </View>
+      )}
+      {tab === 'acc' && (
+          <View style={st.panel}>
+            <T v="titleSm" style={{ marginBottom: 8 }}>Jewellery & accessories</T>
+            <AccessoryPanel design={d} onChange={(list) => {
+              if (d.locked.includes('accessories')) { toast('Accessories are locked — unlock the layer below to edit them'); return; }
+              update((x) => { x.accessories = list; });
+            }} />
+          </View>
+      )}
+      {tab === 'fit' && (
+        <View>
+        <View style={st.ai}>
+          <Row gap={10} style={{ alignItems: 'flex-start' }}>
+            <View style={st.aiIcon}><Icon name="auto_awesome" size={20} color="#fff" /></View>
+            <View style={{ flex: 1 }}>
+              <Row gap={6}><T v="titleSm">AI Drape Optimization</T><Tag label={worst.fixEase ? 'Suggested' : 'All good'} color={worst.fixEase ? colors.secondary : colors.primary} bg={worst.fixEase ? colors.secondaryContainer : colors.primarySoft} /></Row>
+              <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>
+                {worst.fixEase
+                  ? `${worst.label} is at ${worst.kpa} kPa. Add +${worst.fixEase} cm ease to smooth the fabric and remove pulling.`
+                  : `All fit points are within the comfort band (max ${worst.kpa} kPa). Drape looks balanced.`}
+              </T>
+              {worst.fixEase ? (
+                <Button
+                  title="Apply AI Relaxation"
+                  iconRight="arrow_forward"
+                  small
+                  kind="dark"
+                  style={{ alignSelf: 'flex-start', marginTop: 10 }}
+                  onPress={() => { update((x) => { if (worst.id === 'armhole') x.pattern.armholeEase = +(x.pattern.armholeEase + worst.fixEase).toFixed(1); else x.pattern.ease = +(x.pattern.ease + worst.fixEase / 2).toFixed(1); }); toast('Ease applied & synced to 2D pattern'); }}
+                />
+              ) : null}
+            </View>
+          </Row>
+        </View>
+          <Button title="Open fit & strain map" icon="heat_pump" small kind="tonal" style={{ alignSelf: 'flex-start', marginTop: 12 }} onPress={() => router.push('/studio/strain')} />
+        </View>
+      )}
+      {tab === 'ai' && (
+        <View>
+        <View style={[st.panel, { marginTop: 16 }]}>
+          <T v="titleSm" style={{ marginBottom: 6 }}>Describe a look</T>
+          <AssistantPanel />
+        </View>
+        </View>
+      )}
+      {tab === 'versions' && (
+        <View>
+        <View style={[st.panel, { marginTop: 16 }]}>
+          <T v="titleSm" style={{ marginBottom: 6 }}>Versions & project file</T>
+          <VersionPanel design={d} />
+        </View>
+        </View>
+      )}
+      {tab === 'tools' && (
+        <>
+        {GROUPS.map((g) => (
+          <View key={g.title} style={st.panel}>
+            <T v="titleSm">{g.title}</T>
+            <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginBottom: 8 }}>{g.sub}</T>
+            {g.tools.map((t) => (
+              <Pressable key={t.href} onPress={() => router.push(t.href as never)} style={st.toolRow} accessibilityRole="link">
+                <View style={st.toolIcon}><Icon name={t.icon} size={18} color={colors.primary} /></View>
+                <View style={{ flex: 1 }}>
+                  <T v="labelLg" numberOfLines={1}>{t.title}</T>
+                  <T v="bodySm" color={colors.onSurfaceVariant} numberOfLines={1}>{t.sub}</T>
+                </View>
+                <Icon name="chevron_right" size={18} color={colors.outline} />
+              </Pressable>
+            ))}
+          </View>
+        ))}
+        </>
+      )}
+    </View>
+  );
+
   return (
     <Screen
       pad={false}
+      maxW={wide ? 1680 : undefined}
       header={
         <View style={st.header}>
           <Row gap={4}>
@@ -183,6 +427,17 @@ export default function Drape() {
       }
     >
       <ExportSheet open={exportOpen} onClose={() => setExportOpen(false)} design={d} onTechPack={() => router.push('/boutique/techpack')} />
+      {wide ? (
+        <Row gap={0} style={{ alignItems: 'flex-start' }}>
+          <View style={st.rail}>
+            {TABS.map((t) => (
+              <Pressable key={t.k} onPress={() => setTab(t.k)} style={[st.railItem, tab === t.k && st.railOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === t.k }} accessibilityLabel={t.l}>
+                <Icon name={t.i} size={20} color={tab === t.k ? '#fff' : colors.onSurfaceVariant} />
+                <T v="labelSm" color={tab === t.k ? '#fff' : colors.onSurfaceVariant} numberOfLines={1}>{t.l}</T>
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
         {[
           { k: '3d', l: '3D View', i: 'view_in_ar' },
@@ -216,138 +471,60 @@ export default function Drape() {
         </View>
       )}
 
-      <View style={{ paddingHorizontal: 16 }}>
-        {(mode === '3d' || mode === 'stress' || mode === 'split') && (
-          <View style={st.panel}>
-            <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-              <T v="titleSm">Motion timeline</T>
-              <Pressable onPress={() => { setUseSeq(!useSeq); setPlaying(true); setRestart((r) => r + 1); }} style={[st.seqBtn, useSeq && { backgroundColor: colors.primary }]} accessibilityRole="switch" accessibilityState={{ checked: useSeq }} accessibilityLabel="Play the timeline">
-                <Icon name={useSeq ? 'stop' : 'play_arrow'} size={16} color={useSeq ? '#fff' : colors.primary} />
-                <T v="labelMd" color={useSeq ? '#fff' : colors.primary}>{useSeq ? 'Stop timeline' : 'Play timeline'}</T>
-              </Pressable>
-            </Row>
-            <TimelinePanel seq={seq} onChange={setSeq} active={useSeq} current={stats.clip ?? -1} />
           </View>
-        )}
-        {(mode === '3d' || mode === 'stress' || mode === 'split') && (
-          <View style={st.panel}>
-            <T v="titleSm" style={{ marginBottom: 8 }}>Jewellery & accessories</T>
-            <AccessoryPanel design={d} onChange={(list) => {
-              if (d.locked.includes('accessories')) { toast('Accessories are locked — unlock the layer below to edit them'); return; }
-              update((x) => { x.accessories = list; });
-            }} />
+          <View style={[st.inspector, { maxHeight: vpH + 60 }]}>
+            <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+              <T v="eyebrow" color={colors.secondary}>{TABS.find((t) => t.k === tab)?.l}</T>
+              {panel}
+            </ScrollView>
           </View>
-        )}
-        {(mode === '3d' || mode === 'stress' || mode === 'split') && (
-          <SimPanel
-            design={d}
-            settings={sim}
-            onChange={(p) => setSim((s) => ({ ...s, ...p }))}
-            onPickFabric={(part, f) => {
-              if (d.locked.includes(part)) { toast(`The ${part} layer is locked — unlock it below to change its fabric`); return; }
-              update((x) => { x.fabrics[part] = withFabric(x.fabrics[part], f); });
-            }}
-          />
-        )}
-        <Row style={{ justifyContent: 'space-between', marginTop: 20 }}>
-          <Row gap={8}><View style={st.num}><T v="labelMd" color="#fff">2</T></View><T v="headlineSm">Garment Components</T></Row>
-          <Button title="Show all" icon="visibility" small kind="tonal" onPress={() => update((x) => { x.hidden = []; })} />
         </Row>
-        <View style={{ gap: 10, marginTop: 12 }}>
-          {LAYERS.filter((l) => !(d.type === 'blouse' && (l.id === 'skirt' || l.id === 'lining'))).map((l) => {
-            const hidden = d.hidden.includes(l.id);
-            const locked = d.locked.includes(l.id);
-            return (
-              <View key={l.id} style={st.layer}>
-                <View style={st.layerIcon}><Icon name={l.icon} size={20} color={colors.secondary} /></View>
-                <View style={{ flex: 1 }}>
-                  <Row gap={6}><T v="titleSm" numberOfLines={1} style={{ flexShrink: 1 }}>{l.name}</T><Tag label={tagFor(l.tagKey)} /></Row>
-                  <T v="bodySm" color={colors.onSurfaceVariant} numberOfLines={1}>{subFor(l.id)}</T>
-                </View>
-                <IconBtn name={hidden ? 'visibility_off' : 'visibility'} size={20} color={hidden ? colors.outline : colors.primary} onPress={() => update((x) => { x.hidden = hidden ? x.hidden.filter((h) => h !== l.id) : [...x.hidden, l.id]; })} />
-                <IconBtn name={locked ? 'lock' : 'lock_open'} size={20} color={locked ? colors.secondary : colors.outline} onPress={() => update((x) => { x.locked = locked ? x.locked.filter((h) => h !== l.id) : [...x.locked, l.id]; })} />
-              </View>
-            );
-          })}
-        </View>
-
-        <View style={[st.panel, { marginTop: 16 }]}>
-          <T v="titleSm" style={{ marginBottom: 6 }}>Describe a look</T>
-          <AssistantPanel />
-        </View>
-        <View style={[st.panel, { marginTop: 16 }]}>
-          <T v="titleSm" style={{ marginBottom: 6 }}>Versions & project file</T>
-          <VersionPanel design={d} />
-        </View>
-        <Pressable onPress={() => router.push('/studio/motifs')} style={st.motifCard}>
-          <Icon name="brush" size={22} color={colors.secondary} />
-          <View style={{ flex: 1 }}>
-            <T v="titleSm">Small Designs (Motifs) • {d.motifs.length} layers</T>
-            <T v="bodySm" color={colors.onSurfaceVariant}>Add buttis, paisley, lotus, peacock on skirt, blouse or dupatta</T>
-          </View>
-          <Icon name="chevron_right" color={colors.secondary} />
+      ) : (
+        <>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
+        {[
+          { k: '3d', l: '3D View', i: 'view_in_ar' },
+          { k: '2d', l: '2D Pattern', i: 'straighten' },
+          { k: 'split', l: 'Split View', i: 'splitscreen' },
+          { k: 'stress', l: 'Stress Mesh', i: 'thermostat' },
+        ].map((x) => (
+          <Pressable key={x.k} onPress={() => setMode(x.k as Mode)} style={[st.modeBtn, mode === x.k && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+            <Icon name={x.i} size={18} color={mode === x.k ? '#fff' : colors.onSurface} />
+            <T v="labelLg" color={mode === x.k ? '#fff' : colors.onSurface}>{x.l}</T>
+          </Pressable>
+        ))}
+        <Pressable onPress={() => router.push('/studio/fabric')} style={st.modeBtn}>
+          <Icon name="texture" size={18} /><T v="labelLg">UV / Fabric</T>
         </Pressable>
+      </ScrollView>
 
-        <Row style={{ justifyContent: 'space-between', marginTop: 24 }}>
-          <Row gap={8}><View style={[st.num, { backgroundColor: colors.gold }]}><T v="labelMd" color="#fff">3</T></View><T v="headlineSm">Trims & Surface</T></Row>
-          <T v="labelLg" color={colors.primary}>Library ({TRIMS.length})</T>
-        </Row>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 12 }}>
-          {TRIMS.map((tr) => {
-            const on = d.trims.includes(tr.id);
-            return (
-              <Pressable key={tr.id} onPress={() => update((x) => { x.trims = on ? x.trims.filter((t) => t !== tr.id) : [...x.trims, tr.id]; if (!on && tr.id === 'zari') x.fabrics.skirt.zari = tr.color; })} style={{ alignItems: 'center', width: 84 }}>
-                <View style={[st.swatch, { backgroundColor: tr.color }, on && { borderColor: colors.primary, borderWidth: 2.5 }]}>
-                  {on ? <View style={st.swCheck}><Icon name="check" size={12} color="#fff" /></View> : null}
-                </View>
-                <T v="labelMd" style={{ marginTop: 4 }}>{tr.name}</T>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-        <View style={st.box}>
-          <LabeledSlider label="Embellishment Density" value={d.fabrics.skirt.embellishDensity} display={`${d.fabrics.skirt.embellishDensity}%`} min={0} max={100} onChange={(v) => update((x) => { x.fabrics.skirt.embellishDensity = v; }, false)} />
-          <Row gap={10}>
-            <Pressable style={st.mini} onPress={() => setScale((s) => (s >= 2 ? 0.75 : +(s + 0.25).toFixed(2)))}><T v="labelMd" color={colors.onSurfaceVariant}>Scale Ratio</T><Num v="labelLg">{scale}x</Num></Pressable>
-            <Pressable style={st.mini} onPress={() => setNormal((n) => (n >= 1.5 ? 0.25 : +(n + 0.15).toFixed(2)))}><T v="labelMd" color={colors.onSurfaceVariant}>Z-Normal Map</T><Num v="labelLg">{normal} mm</Num></Pressable>
-          </Row>
+      {mode === '3d' && viewport(vpH)}
+      {mode === 'stress' && viewport(vpH, true)}
+      {mode === '2d' && (
+        <View style={{ marginHorizontal: 16, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.ghost }}>
+          <PatternCanvas part="skirt" tool="select" zoom={1} layers={{ pattern: true, stitching: true, measurements: true, fabric: true }} height={vpH} />
         </View>
+      )}
+      {mode === 'split' && (
+        <View style={{ flexDirection: width > 700 ? 'row' : 'column' }}>
+          <View style={{ flex: 1, margin: 8, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.ghost }}>
+            <PatternCanvas part="front" tool="select" zoom={1} layers={{ pattern: true, stitching: true, measurements: false, fabric: true }} height={280} />
+          </View>
+          <View style={{ flex: 1 }}>{viewport(380)}</View>
+        </View>
+      )}
 
-        <View style={st.ai}>
-          <Row gap={10} style={{ alignItems: 'flex-start' }}>
-            <View style={st.aiIcon}><Icon name="auto_awesome" size={20} color="#fff" /></View>
-            <View style={{ flex: 1 }}>
-              <Row gap={6}><T v="titleSm">AI Drape Optimization</T><Tag label={worst.fixEase ? 'Suggested' : 'All good'} color={worst.fixEase ? colors.secondary : colors.primary} bg={worst.fixEase ? colors.secondaryContainer : colors.primarySoft} /></Row>
-              <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>
-                {worst.fixEase
-                  ? `${worst.label} is at ${worst.kpa} kPa. Add +${worst.fixEase} cm ease to smooth the fabric and remove pulling.`
-                  : `All fit points are within the comfort band (max ${worst.kpa} kPa). Drape looks balanced.`}
-              </T>
-              {worst.fixEase ? (
-                <Button
-                  title="Apply AI Relaxation"
-                  iconRight="arrow_forward"
-                  small
-                  kind="dark"
-                  style={{ alignSelf: 'flex-start', marginTop: 10 }}
-                  onPress={() => { update((x) => { if (worst.id === 'armhole') x.pattern.armholeEase = +(x.pattern.armholeEase + worst.fixEase).toFixed(1); else x.pattern.ease = +(x.pattern.ease + worst.fixEase / 2).toFixed(1); }); toast('Ease applied & synced to 2D pattern'); }}
-                />
-              ) : null}
-            </View>
-          </Row>
-        </View>
-        <Segmented
-          style={{ marginVertical: 16 }}
-          value={d.type}
-          onChange={(t) => update((x) => { x.type = t; })}
-          items={[
-            { key: 'lehenga', label: 'Lehenga' },
-            { key: 'gown', label: 'Gown' },
-            { key: 'saree', label: 'Saree' },
-            { key: 'blouse', label: 'Blouse' },
-          ]}
-        />
-      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.tabs}>
+        {TABS.map((t) => (
+          <Pressable key={t.k} onPress={() => setTab(t.k)} style={[st.tab, tab === t.k && st.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === t.k }}>
+            <Icon name={t.i} size={16} color={tab === t.k ? '#fff' : colors.onSurfaceVariant} />
+            <T v="labelMd" color={tab === t.k ? '#fff' : colors.onSurface}>{t.l}</T>
+          </Pressable>
+        ))}
+      </ScrollView>
+          <View style={{ paddingHorizontal: 16 }}>{panel}</View>
+        </>
+      )}
     </Screen>
   );
 }
@@ -374,6 +551,19 @@ const st = StyleSheet.create({
   box: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost },
   mini: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.surfaceLow, borderRadius: radius.base, padding: 10 },
   motifCard: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.goldSoft, borderRadius: radius.lg, padding: 14 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  lookBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.base, borderWidth: 1, borderColor: colors.ghost, backgroundColor: '#fff' },
+  lookOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  lookSw: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: colors.ghost },
+  tabs: { gap: 6, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 2 },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.surfaceContainer },
+  tabOn: { backgroundColor: colors.primary },
+  rail: { width: 84, paddingVertical: 10, paddingHorizontal: 6, gap: 4, borderRightWidth: 1, borderRightColor: colors.ghost, backgroundColor: colors.surface, alignSelf: 'stretch' },
+  railItem: { alignItems: 'center', gap: 3, paddingVertical: 9, borderRadius: radius.md },
+  railOn: { backgroundColor: colors.primary },
+  inspector: { width: 380, padding: 16, borderLeftWidth: 1, borderLeftColor: colors.ghost, backgroundColor: colors.surfaceLow, alignSelf: 'stretch' },
+  toolRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  toolIcon: { width: 34, height: 34, borderRadius: radius.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   ai: { marginTop: 16, backgroundColor: colors.goldSoft, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.secondaryContainer },
   aiIcon: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.secondary, alignItems: 'center', justifyContent: 'center' },
 });

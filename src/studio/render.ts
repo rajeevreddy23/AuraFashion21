@@ -48,6 +48,17 @@ export const LIGHT_RIGS: LightRig[] = [
     ],
   },
   {
+    id: 'atelier', label: 'Photo studio', note: 'Realistic photo-studio light: big soft key, warm bounce, bright rim, seamless floor', background: '#E6E2DB', floor: 'plain', shadowOpacity: 0.32,
+    ambient: { sky: '#fffaf3', ground: '#cfc6b8', intensity: 0.42 },
+    lights: [
+      { position: [2.4, 3.6, 3.2], intensity: 1.45, color: '#fff6ea', shadow: true },
+      { position: [-3.2, 1.8, 2.2], intensity: 0.42, color: '#f3f5ff' },
+      { position: [0, 0.4, 3.5], intensity: 0.22, color: '#ffe9d4' },
+      { position: [-1.6, 3.2, -3.6], intensity: 1.05, color: '#ffffff' },
+      { position: [1.8, 2.6, -3.4], intensity: 0.7, color: '#fff1e2' },
+    ],
+  },
+  {
     id: 'catalogue', label: 'E-commerce white', note: 'Bright, even, almost shadowless — for product listings', background: '#FFFFFF', floor: 'none', shadowOpacity: 0.12,
     ambient: { sky: '#ffffff', ground: '#f4f4f4', intensity: 0.85 },
     lights: [
