@@ -34,6 +34,8 @@ export const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
       { icon: 'accessibility', title: 'Fit zones & size chart', sub: 'Ease by body zone, chart size for the body', href: '/studio/workspace?panel=fit' },
       { icon: 'content_cut', title: 'Marker making', sub: 'Nest all sizes on the roll, fabric use and cost', href: '/studio/workspace?panel=marker' },
       { icon: 'straighten', title: 'Size run fit', sub: 'Every size on any body, ease per point, best size', href: '/studio/sizerun', badge: 'New' },
+      { icon: 'auto_awesome', title: 'Stylist notes', sub: 'Colour story, proportion, fabric, jewellery, hair and shoes, with one-tap fixes', href: '/studio/stylist', badge: 'New' },
+      { icon: 'layers', title: 'Layer a look', sub: 'Top, bottom and dupatta from different designs, draped together in 3D', href: '/studio/layers', badge: 'New' },
       { icon: 'checkroom', title: 'Outfit fit check', sub: 'Up to 3 pieces on one body: fit, hem lengths, colour and weight balance', href: '/studio/outfit', badge: 'New' },
       { icon: 'compare', title: 'Compare versions', sub: 'Two versions or designs side by side: flats, cost, fabric, carbon and fit', href: '/studio/compare', badge: 'New' },
       { icon: 'eco', title: 'Impact report', sub: 'Carbon, water and care label from the real fabric use, with greener swaps', href: '/studio/impact', badge: 'New' },

@@ -8,7 +8,7 @@ export interface OutfitFit { pieces: PieceFit[]; notes: OutfitNote[]; score: num
 
 const PT: Record<string, number> = { tight: 0, snug: 75, good: 100, loose: 70, 'very loose': 35 };
 
-function hsl(hex: string) {
+export function hsl(hex: string) {
   const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
   const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dd = mx - mn;

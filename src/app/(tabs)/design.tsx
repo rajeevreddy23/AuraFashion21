@@ -186,6 +186,8 @@ const FEATURED: { icon: string; title: string; sub: string; href: string; badge?
   { icon: 'view_in_ar', title: '3D drape studio', sub: 'Live cloth, motion, layers', href: '/studio/drape' },
   { icon: 'polyline', title: 'Pattern CAD', sub: 'Points, curves, notches, sewing', href: '/studio/cad' },
   { icon: 'accessibility_new', title: 'Avatar', sub: 'Real body, skin, hair, size', href: '/studio/avatar' },
+  { icon: 'auto_awesome', title: 'Stylist notes', sub: 'A stylist’s read, one-tap fixes', href: '/studio/stylist', badge: 'New' },
+  { icon: 'layers', title: 'Layer a look', sub: 'Mix pieces, drape in 3D', href: '/studio/layers', badge: 'New' },
   { icon: 'checkroom', title: 'Outfit fit check', sub: 'Pieces together on one body', href: '/studio/outfit', badge: 'New' },
   { icon: 'dashboard', title: 'Mood board', sub: 'Photos, colour story, notes', href: '/studio/moodboard', badge: 'New' },
   { icon: 'compare', title: 'Compare versions', sub: 'Side by side, cost and fit', href: '/studio/compare', badge: 'New' },
