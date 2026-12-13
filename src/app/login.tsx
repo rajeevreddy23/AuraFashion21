@@ -1,24 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, DimensionValue, Easing, Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, DimensionValue, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient as SvgGrad, Path, Pattern, Rect, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
 import { colors, fonts, gradients, GENZ } from '@/theme';
 import { Field, Row, Screen, T, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { FadeInUp, Glow, PressScale, Sheen } from '@/components/anim';
-import { PRODUCT_PHOTOS, unsplash } from '@/data/photos';
-import { IMAGES } from '@/data/images';
 import { useApp, Role } from '@/store/useApp';
 import { auth, setAuthToken } from '@/services/api';
 import { isEmail, isIndianMobile } from '@/services/security';
 
-/* ---- Dressmate login: aubergine night, pearl sheet, champagne thread ---- */
-const NIGHT = colors.night;
-const EMERALD = colors.primary; // (name kept) brand aubergine
+/* ---- Dressmate login. Classic: midnight black, white sheet, brushed silver. Gen-Z keeps its own palette. ---- */
+const NIGHT = GENZ ? colors.night : '#000000';
+const EMERALD = colors.primary; // (name kept) main ink: black in Classic
 const IVORY = colors.surface;
-const GOLD = colors.goldLight;
-const GOLD_SOFT = '#F6E7CF';
+const GOLD = GENZ ? colors.goldLight : '#C9CDD4'; // (name kept) accent: silver in Classic
+const GOLD_SOFT = GENZ ? '#F6E7CF' : '#FFFFFF';
+const HERO: readonly [string, string, ...string[]] = GENZ ? gradients.hero : ['#000000', '#0E0F11', '#1E2024'];
+const GLINT = GENZ ? 'rgba(235,203,158,0.28)' : 'rgba(210,214,222,0.16)';
+const GLINT2 = GENZ ? 'rgba(192,70,111,0.38)' : 'rgba(150,156,168,0.14)';
 const ND = Platform.OS !== 'web';
 
 const ROLES: { key: Role; label: string; icon: string; blurb: string }[] = [
@@ -65,12 +66,46 @@ function Brocade() {
     <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
       <Defs>
         <Pattern id="lg-brocade" x={0} y={0} width={26} height={26} patternUnits="userSpaceOnUse">
-          <Path d="M0 13 H8 M12 13 H20" stroke={GOLD} strokeWidth={0.8} strokeLinecap="round" opacity={0.16} />
-          <Path d="M13 0 V5 M13 9 V17 M13 21 V26" stroke={GOLD} strokeWidth={0.6} strokeLinecap="round" opacity={0.1} />
+          {GENZ ? (
+            <>
+              <Path d="M0 13 H8 M12 13 H20" stroke={GOLD} strokeWidth={0.8} strokeLinecap="round" opacity={0.16} />
+              <Path d="M13 0 V5 M13 9 V17 M13 21 V26" stroke={GOLD} strokeWidth={0.6} strokeLinecap="round" opacity={0.1} />
+            </>
+          ) : (
+            <Path d="M0 26 L26 0" stroke={GOLD} strokeWidth={0.5} opacity={0.09} />
+          )}
         </Pattern>
       </Defs>
       <Rect x={0} y={0} width="100%" height="100%" fill="url(#lg-brocade)" />
     </Svg>
+  );
+}
+
+/** Brushed-silver monogram inside the arch: concentric rings, a needle line and the letter D. */
+function Monogram({ w }: { w: number }) {
+  const h = w * 1.72 - 12;
+  const cx = (w - 12) / 2;
+  const cy = h * 0.46;
+  return (
+    <View style={{ width: '100%', height: '100%' }}>
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={`0 0 ${w - 12} ${h}`} pointerEvents="none">
+        <Defs>
+          <SvgGrad id="lg-metal" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
+            <Stop offset="0.5" stopColor={GOLD} stopOpacity={0.55} />
+            <Stop offset="1" stopColor="#6E737C" stopOpacity={0.5} />
+          </SvgGrad>
+        </Defs>
+        {[0.42, 0.33, 0.24].map((k, i) => (
+          <Circle key={i} cx={cx} cy={cy} r={(w - 12) * k} fill="none" stroke="url(#lg-metal)" strokeWidth={i === 0 ? 1 : 0.6} opacity={0.75 - i * 0.18} />
+        ))}
+        <Line x1={cx} y1={cy + (w - 12) * 0.46} x2={cx} y2={h - 14} stroke="url(#lg-metal)" strokeWidth={0.8} />
+        <Circle cx={cx} cy={h - 14} r={2} fill={GOLD} />
+      </Svg>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: cy - w * 0.26, alignItems: 'center' }}>
+        <T style={{ fontFamily: fonts.serif, fontSize: Math.round(w * 0.42), lineHeight: Math.round(w * 0.5), color: GOLD_SOFT }}>D</T>
+      </View>
+    </View>
   );
 }
 
@@ -148,10 +183,10 @@ export default function Login() {
   return (
     <Screen bg={NIGHT} pad={false} contentStyle={{ flexGrow: 1, paddingBottom: 0 }}>
       {/* ---- hero: emerald night with brocade, twinkling zari and an arched window ---- */}
-      <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.hero}>
+      <LinearGradient colors={HERO} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.hero}>
         <Brocade />
-        <Glow size={200} style={{ right: -50, top: -40 }} />
-        <Glow size={150} color="rgba(192,70,111,0.38)" style={{ left: -40, bottom: -60 }} duration={6200} dx={-16} />
+        <Glow size={200} color={GLINT} style={{ right: -50, top: -40 }} />
+        <Glow size={150} color={GLINT2} style={{ left: -40, bottom: -60 }} duration={6200} dx={-16} />
         <Twinkle left="8%" top={26} size={14} delay={0} />
         <Twinkle left="44%" top={14} size={10} delay={500} />
         <Twinkle left="30%" top={118} size={12} delay={900} />
@@ -172,7 +207,7 @@ export default function Login() {
         <FadeInUp delay={320} style={[st.archWrap, { width: archW }]}>
           <View style={[st.archOuter, { width: archW, height: archW * 1.72, borderTopLeftRadius: archW / 2, borderTopRightRadius: archW / 2 }]}>
             <View style={[st.archInner, { borderTopLeftRadius: archW / 2 - 5, borderTopRightRadius: archW / 2 - 5 }]}>
-              <Image source={GENZ ? (IMAGES['ruffle-lilac-front'] ?? { uri: unsplash(PRODUCT_PHOTOS.p11, 400) }) : (IMAGES['emerald-zardozi-front'] ?? { uri: unsplash(PRODUCT_PHOTOS.p5, 400) })} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              <Monogram w={archW} />
             </View>
           </View>
         </FadeInUp>
@@ -239,7 +274,7 @@ export default function Login() {
 
         <Row style={{ marginVertical: 14 }} gap={10}>
           <View style={st.line} />
-          <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z" fill={colors.gold} /></Svg>
+          <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z" fill={GENZ ? colors.gold : '#9AA0A9'} /></Svg>
           <View style={st.line} />
         </Row>
         <Cta title="Continue with Google" icon="account_circle" outline onPress={submit} />
@@ -267,15 +302,15 @@ const st = StyleSheet.create({
   title: { fontFamily: fonts.serif, fontSize: 36, lineHeight: 39, color: '#FFFFFF', marginTop: 20 },
   sub: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.78)', marginTop: 8, maxWidth: 170 },
   archWrap: { width: 150, marginTop: 18 },
-  archOuter: { width: 150, height: 262, borderTopLeftRadius: 75, borderTopRightRadius: 75, borderWidth: 1.5, borderColor: GOLD, borderStyle: 'dashed', padding: 5, backgroundColor: 'rgba(235,203,158,0.06)' },
-  archInner: { flex: 1, borderTopLeftRadius: 70, borderTopRightRadius: 70, borderWidth: 1, borderColor: 'rgba(235,203,158,0.45)', overflow: 'hidden', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  archOuter: { width: 150, height: 262, borderTopLeftRadius: 75, borderTopRightRadius: 75, borderWidth: 1.5, borderColor: GOLD, borderStyle: GENZ ? 'dashed' : 'solid', padding: 5, backgroundColor: GENZ ? 'rgba(235,203,158,0.06)' : 'rgba(255,255,255,0.03)' },
+  archInner: { flex: 1, borderTopLeftRadius: 70, borderTopRightRadius: 70, borderWidth: 1, borderColor: GENZ ? 'rgba(235,203,158,0.45)' : 'rgba(201,205,212,0.35)', overflow: 'hidden', alignItems: 'center', backgroundColor: GENZ ? 'rgba(255,255,255,0.06)' : '#08090A' },
   sheet: { flexGrow: 1, backgroundColor: IVORY, paddingHorizontal: 22, paddingTop: 22, paddingBottom: 30, marginTop: -26, borderTopLeftRadius: 30, borderTopRightRadius: 30 },
   seg: { flexDirection: 'row', backgroundColor: colors.surfaceContainer, borderRadius: 999, padding: 4 },
   segBtn: { flex: 1, paddingVertical: 11, borderRadius: 999 },
   segOn: { backgroundColor: EMERALD },
   line: { flex: 1, height: 1, backgroundColor: colors.outlineVariant },
   cta: { minHeight: 52, borderRadius: 999, justifyContent: 'center', paddingHorizontal: 18, overflow: 'hidden' },
-  ctaSolid: { backgroundColor: NIGHT, borderWidth: 1, borderColor: 'rgba(235,203,158,0.5)' },
+  ctaSolid: { backgroundColor: NIGHT, borderWidth: 1, borderColor: GENZ ? 'rgba(235,203,158,0.5)' : 'rgba(201,205,212,0.55)' },
   ctaOutline: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.outlineVariant },
   create: { alignSelf: 'center', marginTop: 18, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999, backgroundColor: colors.primarySoft },
 });

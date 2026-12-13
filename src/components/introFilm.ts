@@ -2,7 +2,7 @@
  * Dressmate intro (≈6.5 s, tap skips), black and champagne gold. Simple: no photos.
  *
  *  0.0  black. A thin line of light opens in the dark and a spotlight falls from above.
- *  0.7  four ribbons of champagne silk ripple across the frame with a sheen sliding along them.
+ *  0.7  fine streaks of light rush in from every side, meet at the centre with a flash, and rings of light ripple out.
  *  2.75 DRESSMATE builds letter by letter like a movie title (each letter rushes in and lands with a soft flash),
  *       a shine runs across it and the tagline appears.
  *  5.9  a soft bloom of light opens into the homepage colour, so the app appears out of the light.
@@ -50,7 +50,7 @@ const ADV: Record<IntroTheme, Record<string, number>> = {
 };
 
 // timeline (seconds)
-const SILK = [0.7, 1.4, 2.5, 3.1];
+const STREAK = [0.7, 1.55]; // streaks fly in from 0.7, meet at 1.55, rings ripple out until ≈2.7
 const LETTER_AT = 2.75, LETTER_GAP = 0.1, FLIGHT = 0.3;
 const LANDED = LETTER_AT + 8 * LETTER_GAP + FLIGHT; // ≈ 3.85
 const BLOOM = [5.9, 6.5];
@@ -75,51 +75,38 @@ function light(t: number, v: View, L: Look): El[] {
   return out;
 }
 
-/** four ribbons of silk with travelling waves; a sheen slides along each one */
-function silk(t: number, v: View, L: Look): El[] {
-  const a = life(t, SILK[0], SILK[1], SILK[2], SILK[3]);
-  if (a <= 0) return [];
+/** light streaks rush in from every side and meet at the centre, then rings of light ripple out from that point */
+function streaks(t: number, v: View, L: Look): El[] {
   const out: El[] = [];
-  const enter = easeOut(seg(t, SILK[0], SILK[1] + 0.3));
-  const leave = ease(seg(t, SILK[2] - 0.2, SILK[3]));
-  const ribbons = [
-    { y: 210, A: 34, T: 40, f: 0.012, w: 1.6, ph: 0.0 },
-    { y: 300, A: 46, T: 64, f: 0.009, w: 1.25, ph: 1.7 },
-    { y: 390, A: 38, T: 50, f: 0.011, w: 1.45, ph: 3.1 },
-    { y: 470, A: 28, T: 32, f: 0.014, w: 1.8, ph: 4.4 },
-  ];
-  ribbons.forEach((rb, k) => {
-    const dx = lerp(-v.w * 0.9, 0, enter) + lerp(0, v.w * 0.6, leave) * (k % 2 ? 1 : -1);
-    const dy = lerp(0, -90 + k * 50, leave);
-    const top: string[] = [], bot: string[] = [];
-    const N = 28, x0 = v.x - 60, x1 = v.x + v.w + 60;
-    for (let s = 0; s <= N; s++) {
-      const x = lerp(x0, x1, s / N);
-      // two travelling waves: the fold and a slower billow, so the silk looks like it is moving in air
-      const c = rb.y + dy + rb.A * Math.sin(x * rb.f + t * rb.w * 2.2 + rb.ph) + rb.A * 0.35 * Math.sin(x * rb.f * 2.3 - t * 1.3 + rb.ph);
-      const th = rb.T * (0.55 + 0.45 * Math.sin(x * rb.f * 1.6 - t * rb.w * 1.7 + rb.ph * 2));
-      const tw = 0.35 * Math.cos(x * rb.f + t * rb.w * 2.2 + rb.ph); // the twist leans the ribbon
-      top.push(`${r1(x + dx + th * tw)},${r1(c - th / 2)}`);
-      bot.push(`${r1(x + dx - th * tw)},${r1(c + th / 2)}`);
-    }
-    const d = `M${top.join(' L')} L${bot.reverse().join(' L')} Z`;
-    out.push({ tag: 'path', props: { d, fill: `url(#silk${k})`, opacity: r2(a * (0.92 - k * 0.1)) } });
-  });
+  const cx = 180, cy = 320;
+  const R = Math.hypot(v.w, v.h) * 0.62;
+  const N = 16;
+  for (let i = 0; i < N; i++) {
+    const ang = (i / N) * Math.PI * 2 + rand(i) * 0.3;
+    const start = STREAK[0] + rand(i + 40) * 0.35;
+    const p = seg(t, start, start + 0.55);
+    if (p <= 0 || p >= 1) continue;
+    const head = R * (1 - easeOut(p) * 0.97);
+    const len = R * 0.32 * Math.sin(Math.PI * p) + 6;
+    const tail = head + len;
+    const ca = Math.cos(ang), sa = Math.sin(ang), wdt = 1.1 + rand(i + 9) * 0.9;
+    const hx = cx + ca * head, hy = cy + sa * head;
+    const tx = cx + ca * tail, ty = cy + sa * tail;
+    // a thin wedge: sharp bright head, fading tail
+    out.push({ tag: 'polygon', props: { points: `${r1(hx)},${r1(hy)} ${r1(tx - sa * wdt)},${r1(ty + ca * wdt)} ${r1(tx + sa * wdt)},${r1(ty - ca * wdt)}`, fill: i % 3 ? L.gold : L.light, opacity: r2(0.85 * Math.sin(Math.PI * p)) } });
+  }
+  // the meeting point flashes
+  const f = life(t, STREAK[1] - 0.1, STREAK[1] + 0.05, STREAK[1] + 0.15, STREAK[1] + 0.6);
+  if (f > 0) out.push({ tag: 'circle', props: { cx, cy, r: r1(60 + 40 * f), fill: 'url(#flare)', opacity: r2(f * 0.8) } });
+  // three rings of light ripple outwards and fade before the name arrives
+  for (let k = 0; k < 3; k++) {
+    const s0 = STREAK[1] + k * 0.22;
+    const q = seg(t, s0, s0 + 1.1);
+    if (q <= 0 || q >= 1) continue;
+    const rr = 8 + easeOut(q) * (150 + k * 40);
+    out.push({ tag: 'circle', props: { cx, cy, r: r1(rr), fill: 'none', stroke: k === 1 ? L.light : L.gold, strokeWidth: r2(1.4 * (1 - q) + 0.3), opacity: r2((1 - q) * 0.8) } });
+  }
   return out;
-}
-
-function silkDefs(t: number, v: View, L: Look): El[] {
-  return [0, 1, 2, 3].map((k) => {
-    const p = ((t * (0.22 + k * 0.05) + k * 0.27) % 1.4) - 0.2; // the sheen slides along the ribbon
-    const x1 = v.x, x2 = v.x + v.w;
-    return { tag: 'linearGradient', props: { id: `silk${k}`, x1: r1(x1), y1: 0, x2: r1(x2), y2: 0, gradientUnits: 'userSpaceOnUse' }, children: [
-      { tag: 'stop', props: { offset: 0, stopColor: L.deep } },
-      { tag: 'stop', props: { offset: r3(clamp(p - 0.18)), stopColor: L.gold } },
-      { tag: 'stop', props: { offset: r3(clamp(p)), stopColor: L.light } },
-      { tag: 'stop', props: { offset: r3(clamp(p + 0.18)), stopColor: L.gold } },
-      { tag: 'stop', props: { offset: 1, stopColor: L.deep } },
-    ] };
-  });
 }
 
 /** DRESSMATE builds letter by letter like a movie title, then a shine, a rule and the tagline */
@@ -193,7 +180,6 @@ export function scene(t: number, theme: IntroTheme, v: View, home = '#FFFFFF'): 
   const sweep = ease(seg(t, LANDED + 0.1, LANDED + 0.9));
   const sx = lerp(20, 340, sweep);
   const defs: El = { tag: 'defs', children: [
-    ...silkDefs(t, v, L),
     { tag: 'linearGradient', props: { id: 'name', x1: r1(sx - 70), y1: 300, x2: r1(sx + 70), y2: 336, gradientUnits: 'userSpaceOnUse' }, children: [
       { tag: 'stop', props: { offset: 0, stopColor: L.gold } }, { tag: 'stop', props: { offset: 0.5, stopColor: L.light } }, { tag: 'stop', props: { offset: 1, stopColor: L.gold } },
     ] },
@@ -214,7 +200,7 @@ export function scene(t: number, theme: IntroTheme, v: View, home = '#FFFFFF'): 
     defs,
     full(v, L.bg),
     ...light(t, v, L),
-    ...silk(t, v, L),
+    ...streaks(t, v, L),
     full(v, 'url(#vig)'),
     ...particles(t, v, L),
     ...brand(t, v, L, theme),
