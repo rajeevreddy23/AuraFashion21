@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { PanResponder, StyleProp, View, ViewStyle } from 'react-native';
 import Garment3D, { Garment3DProps } from './Garment3D';
+import { Safe3D } from './Safe3D';
 
 /** Garment3D + drag-to-rotate (works with touch and mouse). */
 export default function Viewport3D({ style, ...props }: Omit<Garment3DProps, 'yaw'> & { style?: StyleProp<ViewStyle> }) {
@@ -18,7 +19,7 @@ export default function Viewport3D({ style, ...props }: Omit<Garment3DProps, 'ya
   ).current;
   return (
     <View style={[{ overflow: 'hidden' }, style]} {...pr.panHandlers}>
-      <Garment3D {...props} yaw={yaw} />
+      <Safe3D><Garment3D {...props} yaw={yaw} /></Safe3D>
     </View>
   );
 }
