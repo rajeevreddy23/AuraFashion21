@@ -76,7 +76,7 @@ export default function Drape() {
   const [normal, setNormal] = useState(0.85);
   const strain = useMemo(() => computeStrain(d), [d]);
   const worst = strain.reduce((a, b) => (b.kpa > a.kpa ? b : a));
-  const vpH = wide ? Math.max(520, Math.min(860, winH - 190)) : Math.min(520, Math.max(380, width * 0.95));
+  const vpH = wide ? Math.max(460, Math.min(820, winH - 340)) : Math.min(520, Math.max(380, width * 0.95));
 
   const tagFor = (k: (typeof LAYERS)[number]['tagKey']) =>
     k === 'kali' ? `${d.pattern.kaliCount} Kali` : k === 'neck' ? 'Sweetheart' : k === 'dup' ? `${(d.pattern.dupattaLength / 100).toFixed(1)}m` : k === 'acc' ? `${(d.accessories ?? []).length} items` : 'Can-can';
