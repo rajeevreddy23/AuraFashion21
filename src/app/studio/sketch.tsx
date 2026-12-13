@@ -54,7 +54,7 @@ export default function SketchStudio() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<Mode>(() => (width >= 900 ? 'split' : '2d'));
   const [avBody, setAvBody] = useState<Partial<Body>>({});
-  const [avStyle, setAvStyle] = useState<'mannequin' | 'human'>('mannequin');
+  const [avStyle, setAvStyle] = useState<'mannequin' | 'human'>('human');
   const [pieceSel, setPieceSel] = useState<string | null>(null);
   const patternMode = mode === 'pattern' || mode === 'pat3d';
   const choosePiece = (id: string | null) => { setPieceSel(id); if (id) setPanel('pieces'); };

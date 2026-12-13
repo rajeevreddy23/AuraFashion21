@@ -82,6 +82,10 @@ export interface Design {
   sex?: 'f' | 'm';
   skin?: string;
   avatarStyle?: 'mannequin' | 'human';
+  /** realistic avatar hair (3D) */
+  hairStyle?: 'bun' | 'long' | 'bob' | 'short';
+  hairColor?: string;
+  eyeColor?: string;
   pants?: 'straight' | 'palazzo' | 'churidar' | 'salwar' | 'none';
   pantsColor?: string;
   hidden: string[]; // layer ids hidden in 3D

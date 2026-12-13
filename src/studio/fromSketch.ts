@@ -51,7 +51,7 @@ export function designFromSketch(spec: GarmentSpec, av: AvatarSetup, name = 'Ske
   d.sourceProductId = undefined;
   d.sex = av.sex;
   d.skin = av.skin ?? DEFAULT_SKIN;
-  d.avatarStyle = av.style ?? 'mannequin';
+  d.avatarStyle = av.style ?? 'human';
   d.body = { ...d.body, ...defaultBodyFor(av.sex), ...av.body };
 
   const look = spec.looks ?? {};

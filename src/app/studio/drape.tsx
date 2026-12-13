@@ -19,14 +19,16 @@ import type { Clip } from '@/studio/physics/rig';
 import ExportSheet from '@/studio/ExportSheet';
 import { DEFAULT_SIM, SimSettings } from '@/studio/physics/rig';
 import { useApp } from '@/store/useApp';
-import { computeStrain, TRIMS } from '@/studio/model';
+import { BODY_ARCHETYPES, computeStrain, MALE_ARCHETYPES, TRIMS } from '@/studio/model';
+import { EYE_COLORS, HAIR_COLORS, HAIR_STYLES, SKIN_TONES } from '@/studio/humanGeo';
 import { guard, StudioNav } from '@/studio/StudioChrome';
 
 type Mode = '3d' | '2d' | 'split' | 'stress';
-type Tab = 'sim' | 'look' | 'motion' | 'layers' | 'trims' | 'acc' | 'fit' | 'ai' | 'versions' | 'tools';
+type Tab = 'sim' | 'avatar' | 'look' | 'motion' | 'layers' | 'trims' | 'acc' | 'fit' | 'ai' | 'versions' | 'tools';
 /** the inspector: one panel at a time, like a desktop 3D garment app, so nothing is buried in a long scroll */
 const TABS: { k: Tab; l: string; i: string }[] = [
   { k: 'sim', l: 'Simulate', i: 'tune' },
+  { k: 'avatar', l: 'Avatar', i: 'person' },
   { k: 'look', l: 'Realism', i: 'light_mode' },
   { k: 'motion', l: 'Motion', i: 'directions_walk' },
   { k: 'layers', l: 'Garment', i: 'layers' },
@@ -179,6 +181,93 @@ export default function Drape() {
               update((x) => { x.fabrics[part] = withFabric(x.fabrics[part], f); });
             }}
           />
+        </>
+      )}
+      {tab === 'avatar' && (
+        <>
+        <View style={st.panel}>
+          <T v="titleSm">Avatar</T>
+          <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginBottom: 10 }}>A sculpted, life-size person built from your measurements. Every change shows on the model at once.</T>
+          <Row gap={8}>
+            {([['human', 'Real person'], ['mannequin', 'Dress form']] as const).map(([k2, l]) => {
+              const on = (d.avatarStyle ?? 'human') === k2;
+              return (
+                <Pressable key={k2} onPress={() => update((x) => { x.avatarStyle = k2; })} style={[st.lookBtn, { flex: 1, justifyContent: 'center' }, on && st.lookOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                  <Icon name={k2 === 'human' ? 'person' : 'checkroom'} size={16} color={on ? colors.primary : colors.onSurfaceVariant} />
+                  <T v="labelMd" color={on ? colors.primary : colors.onSurface}>{l}</T>
+                </Pressable>
+              );
+            })}
+          </Row>
+        </View>
+        <View style={st.panel}>
+          <T v="titleSm" style={{ marginBottom: 10 }}>Skin tone</T>
+          <View style={st.grid}>
+            {SKIN_TONES.map((t) => {
+              const on = (d.skin ?? '#E5B58E').toLowerCase() === t.color.toLowerCase();
+              return (
+                <Pressable key={t.id} onPress={() => update((x) => { x.skin = t.color; x.avatarStyle = 'human'; })} style={[st.lookBtn, on && st.lookOn]} accessibilityRole="button" accessibilityLabel={`Skin tone ${t.label}`} accessibilityState={{ selected: on }}>
+                  <View style={[st.lookSw, { backgroundColor: t.color, width: 18, height: 18, borderRadius: 9 }]} />
+                  <T v="labelMd" color={on ? colors.primary : colors.onSurface}>{t.label}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        <View style={st.panel}>
+          <T v="titleSm" style={{ marginBottom: 10 }}>Hair</T>
+          <View style={st.grid}>
+            {HAIR_STYLES.map((h) => {
+              const on = (d.hairStyle ?? (d.sex === 'm' ? 'short' : 'bun')) === h.id;
+              return (
+                <Pressable key={h.id} onPress={() => update((x) => { x.hairStyle = h.id; })} style={[st.lookBtn, on && st.lookOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                  <T v="labelMd" color={on ? colors.primary : colors.onSurface}>{h.label}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={[st.grid, { marginTop: 10 }]}>
+            {HAIR_COLORS.map((h) => {
+              const on = (d.hairColor ?? '') === h.color;
+              return (
+                <Pressable key={h.id} onPress={() => update((x) => { x.hairColor = h.color; })} style={[st.lookBtn, on && st.lookOn]} accessibilityRole="button" accessibilityLabel={`Hair colour ${h.label}`} accessibilityState={{ selected: on }}>
+                  <View style={[st.lookSw, { backgroundColor: h.color }]} />
+                  <T v="labelMd" color={on ? colors.primary : colors.onSurface}>{h.label}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+          <T v="titleSm" style={{ marginTop: 14, marginBottom: 10 }}>Eyes</T>
+          <View style={st.grid}>
+            {EYE_COLORS.map((h) => {
+              const on = (d.eyeColor ?? '#4a2b18') === h.color;
+              return (
+                <Pressable key={h.id} onPress={() => update((x) => { x.eyeColor = h.color; })} style={[st.lookBtn, on && st.lookOn]} accessibilityRole="button" accessibilityLabel={`Eye colour ${h.label}`} accessibilityState={{ selected: on }}>
+                  <View style={[st.lookSw, { backgroundColor: h.color }]} />
+                  <T v="labelMd" color={on ? colors.primary : colors.onSurface}>{h.label}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        <View style={st.panel}>
+          <T v="titleSm" style={{ marginBottom: 10 }}>Body shape</T>
+          <View style={st.grid}>
+            {(d.sex === 'm' ? MALE_ARCHETYPES : BODY_ARCHETYPES).map((a) => (
+              <Pressable key={a.id} onPress={() => update((x) => { x.body = { ...x.body, ...a.body }; })} style={st.lookBtn} accessibilityRole="button">
+                <T v="labelMd">{a.label}</T>
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ marginTop: 10 }}>
+            <LabeledSlider label="Height" value={d.body.height} display={`${Math.round(d.body.height)} cm`} min={140} max={195} step={1} onChange={(v) => update((x) => { x.body.height = v; })} />
+            <LabeledSlider label="Bust" value={d.body.bust} display={`${Math.round(d.body.bust)} cm`} min={70} max={130} step={1} onChange={(v) => update((x) => { x.body.bust = v; })} />
+            <LabeledSlider label="Waist" value={d.body.waist} display={`${Math.round(d.body.waist)} cm`} min={55} max={120} step={1} onChange={(v) => update((x) => { x.body.waist = v; })} />
+            <LabeledSlider label="Hip" value={d.body.hip} display={`${Math.round(d.body.hip)} cm`} min={75} max={140} step={1} onChange={(v) => update((x) => { x.body.hip = v; })} />
+            <LabeledSlider label="Shoulder" value={d.body.shoulder} display={`${Math.round(d.body.shoulder)} cm`} min={32} max={54} step={0.5} onChange={(v) => update((x) => { x.body.shoulder = v; })} />
+          </View>
+          <Button title="Full avatar editor" icon="accessibility_new" small kind="tonal" style={{ alignSelf: 'flex-start', marginTop: 12 }} onPress={() => router.push('/studio/avatar')} />
+        </View>
         </>
       )}
       {tab === 'look' && (

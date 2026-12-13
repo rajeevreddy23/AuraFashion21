@@ -22,6 +22,7 @@ import { Accessory, ACCESSORY_KINDS, buildRope, chainPhysics, METALS, samplePath
 import { clearLive, registerLive } from './export/live';
 import { DEFAULT_RENDER, RenderSettings, cameraFor, rigOf, rotateY } from './render';
 import { BodyDims, bodyColliders, bodyDims, Clip, clipAt, DEFAULT_SIM, hipJointY, kneeY, newPose, petticoatShape, Pose, PoseKey, SHEET_GRID, SimSettings, simEnv, SKIRT_GRID, stepPose, stool, SUBSTEPS, toStage } from './physics/rig';
+import { browGeometry, earGeometry, facePoint, footGeometry, forearmGeometry, hairGeometry, handGeometry, headGeometry, legGeometry, lipsGeometry, neckGeometry, noseGeometry, nostrilGeometry, torsoGeometry, upperArmGeometry } from './humanGeo';
 export type { Clip } from './physics/rig';
 export type { SimSettings } from './physics/rig';
 
@@ -135,11 +136,33 @@ function legProfile(k: number, hipR: number, male: boolean, ease = 0, hem?: 'wid
   });
 }
 
+/** one eye: white, coloured iris, pupil, a glossy cornea and both lids (skin), sitting in the socket */
+function Eye({ hs, s, male, iris, skinMat }: { hs: number; s: number; male: boolean; iris: string; skinMat: React.ReactNode }) {
+  const c = useMemo(() => facePoint(s * 0.33, 0.035, male, -0.06), [s, male]);
+  const r = 0.105 * hs;
+  const cap = (t: number): [number, number, number, number, number, number, number] => [1, 32, 16, 0, Math.PI * 2, 0, t];
+  return (
+    <group position={[c.x * hs, c.y * hs, c.z * hs]} rotation={[0, s * 0.08, 0]}>
+      <mesh><sphereGeometry args={[r, 32, 24]} /><meshPhysicalMaterial color="#f3eee8" roughness={0.22} clearcoat={0.4} /></mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]} scale={r * 1.004}><sphereGeometry args={cap(0.46)} /><meshPhysicalMaterial color={iris} roughness={0.35} /></mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]} scale={r * 1.008}><sphereGeometry args={cap(0.2)} /><meshStandardMaterial color="#050403" roughness={0.3} /></mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]} scale={r * 1.03}><sphereGeometry args={cap(0.55)} /><meshPhysicalMaterial color="#ffffff" transparent opacity={0.12} roughness={0.02} clearcoat={1} clearcoatRoughness={0.02} depthWrite={false} /></mesh>
+      {/* upper lid with the lash line, lower lid */}
+      <mesh rotation={[0.36, 0, 0]} scale={r * 1.09}><sphereGeometry args={cap(0.86)} />{skinMat}</mesh>
+      <mesh rotation={[0.36, 0, 0]} scale={r * 1.1}><sphereGeometry args={[1, 32, 4, 0, Math.PI * 2, 0.78, 0.1]} /><meshStandardMaterial color="#120c09" roughness={0.8} /></mesh>
+      <mesh rotation={[-0.32, 0, 0]} scale={r * 1.07}><sphereGeometry args={[1, 32, 12, 0, Math.PI * 2, Math.PI - 0.62, 0.62]} />{skinMat}</mesh>
+    </group>
+  );
+}
+
 function Avatar({ d, wire }: { d: Design; wire: boolean }) {
   const b = d.body;
   const male = d.sex === 'm';
-  const mannequin = d.avatarStyle !== 'human';
+  // a realistic person is the default; the dress-form mannequin is one tap away in the Avatar panel
+  const mannequin = d.avatarStyle === 'mannequin';
   const skin = mannequin ? MANNEQUIN : d.skin ?? DEFAULT_SKIN_3D;
+  const hairColor = d.hairColor ?? (male ? '#1d1511' : '#1f140e');
+  const hairStyle = d.hairStyle ?? (male ? 'short' : 'bun');
   const H = cm(b.height);
   const k = H / 1.65;
   const bustR = (cm(b.bust) / (2 * Math.PI)) * (male ? 1.0 : 1.05);
@@ -147,154 +170,96 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
   const hipR = cm(b.hip) / (2 * Math.PI);
   const waistY = 1.02 * k;
   const sh = cm(b.shoulder) / 2;
-  const torso = useMemo(
-    () =>
-      lathe(
-        [
-          [0.001, waistY - 0.22 * k],
-          [hipR * 0.92, waistY - 0.2 * k],
-          [hipR, waistY - 0.12 * k],
-          [waistR * 1.04, waistY - 0.02 * k],
-          [waistR, waistY + 0.04 * k],
-          [bustR * (male ? 0.98 : 0.9), waistY + 0.16 * k],
-          [bustR, waistY + 0.24 * k],
-          [bustR * (male ? 1.02 : 0.95), waistY + 0.3 * k],
-          [sh * 0.72, waistY + 0.38 * k],
-          [0.06, waistY + 0.42 * k],
-          [0.052, waistY + 0.5 * k],
-          [0.001, waistY + 0.5 * k],
-        ],
-        56
-      ),
-    [bustR, waistR, hipR, waistY, k, sh, male]
-  );
-  const [shinGeo, thighGeo] = useMemo(() => splitProfile(legProfile(k, hipR, male), 0.45 * k).map((pr) => lathe(pr, 28)), [k, hipR, male]);
-  const skinMat = (
-    mannequin
-      ? <meshPhysicalMaterial color={skin} roughness={0.62} metalness={0} sheen={0.3} sheenRoughness={0.6} sheenColor="#ffffff" wireframe={wire} />
-      : <meshPhysicalMaterial color={skin} roughness={0.58} sheen={0.55} sheenRoughness={0.55} sheenColor="#ffd8c2" clearcoat={0.08} wireframe={wire} />
-  );
-  const hair = male ? '#1d1511' : '#25160f';
+  const torso = useMemo(() => torsoGeometry({ waistY, k, bustR, waistR, hipR, sh, male }), [bustR, waistR, hipR, waistY, k, sh, male]);
+  const neck = useMemo(() => neckGeometry(waistY + 0.41 * k, k, male), [waistY, k, male]);
+  // skin legs: same girths as the shared leg profile, with a real calf, knee and full upper thigh
+  const legProf = useMemo(() => {
+    const th = legProfile(k, hipR, male).slice(-1)[0][0];
+    const pts: [number, number][] = [[0.04, 0.028], [0.1, 0.03], [0.2, 0.045], [0.31, 0.058], [0.4, 0.05], [0.46, 0.053], [0.52, 0.06], [0.62, 0.076], [0.74, 0.087], [0.82, 0.09], [0.9, 0.088]];
+    return pts.map(([y, r]) => [r * th * 10, y * k] as [number, number]);
+  }, [k, hipR, male]);
+  const [shinGeo, thighGeo] = useMemo(() => splitProfile(legProf, 0.45 * k).map((pr) => legGeometry(pr)), [legProf, k]);
+  const kneeR = splitProfile(legProf, 0.45 * k)[0].slice(-1)[0][0];
   const upperL = cm(b.armLength) * 0.8;
   const foreL = cm(b.armLength) * 0.72;
   const r0 = (cm(b.bicep) / (2 * Math.PI)) * 0.98; // shoulder radius
-  const r1 = r0 * 0.82; // elbow
-  const r2 = r0 * 0.62; // wrist
-  const headY = waistY + 0.6 * k;
+  const r1 = r0 * 0.78; // elbow
+  const r2 = r0 * 0.56; // wrist
+  const upperGeo = useMemo(() => upperArmGeometry(upperL, r0, r1), [upperL, r0, r1]);
+  const foreGeo = useMemo(() => forearmGeometry(foreL, r1, r2), [foreL, r1, r2]);
+  const hands = useMemo(() => [handGeometry(k, -1), handGeometry(k, 1)], [k]);
+  const headY = waistY + 0.555 * k; // chin sits just above the collarbones, as on a real 1.65 m figure
   const hs = 0.105 * k;
+  const head = useMemo(() => headGeometry(hs, male), [hs, male]);
+  const face = useMemo(
+    () => (mannequin ? null : {
+      nose: noseGeometry(hs, male), nostrils: nostrilGeometry(hs, male), upperLip: lipsGeometry(hs, male, false), lowerLip: lipsGeometry(hs, male, true),
+      brows: [browGeometry(hs, male, -1), browGeometry(hs, male, 1)], ears: [earGeometry(hs, -1), earGeometry(hs, 1)],
+    }),
+    [hs, male, mannequin]
+  );
+  const hairGeo = useMemo(() => (mannequin ? null : hairGeometry(hs, male, hairStyle)), [hs, male, hairStyle, mannequin]);
+  const foot = useMemo(() => footGeometry(k, cm(b.heel) * (male ? 0.4 : 0.8)), [k, b.heel, male]);
+  const lip = useMemo(() => '#' + new THREE.Color(skin).lerp(new THREE.Color(male ? '#9a5a4e' : '#a8434f'), male ? 0.3 : 0.42).getHexString(), [skin, male]);
+  // skin: soft sheen with a warm red edge (how light scatters under real skin), low clearcoat for the natural oil
+  const skinMat = mannequin
+    ? <meshPhysicalMaterial color={skin} roughness={0.55} metalness={0} sheen={0.3} sheenRoughness={0.6} sheenColor="#ffffff" clearcoat={0.15} clearcoatRoughness={0.4} wireframe={wire} />
+    : <meshPhysicalMaterial color={skin} roughness={0.52} metalness={0} sheen={0.45} sheenRoughness={0.75} sheenColor="#ff8f78" clearcoat={0.06} clearcoatRoughness={0.45} specularIntensity={0.45} wireframe={wire} />;
+  const shoeMat = <meshPhysicalMaterial color={mannequin ? MANNEQUIN : male ? '#26262b' : '#5E1A26'} roughness={male ? 0.35 : 0.42} clearcoat={0.5} clearcoatRoughness={0.25} />;
   const legX = hipR * 0.46;
   return (
     <group>
-      <mesh geometry={torso} castShadow scale={male ? [1.06, 1, 0.9] : [1, 1, 0.94]}>{skinMat}</mesh>
+      <mesh geometry={torso} castShadow receiveShadow>{skinMat}</mesh>
       {/* legs */}
       {[-1, 1].map((sgn) => (
         <LegPivot key={'l' + sgn} side={sgn < 0 ? 0 : 1} x={sgn * legX} lower={
           <>
             <mesh geometry={shinGeo} position={[sgn * legX, 0, 0.005]} castShadow>{skinMat}</mesh>
-            <mesh position={[sgn * legX, 0.03 + cm(b.heel) * 0.3, 0.05]} scale={[1, 0.8, 1]} castShadow>
-              <capsuleGeometry args={[0.032 * k, 0.12 * k, 6, 12]} />
-              <meshStandardMaterial color={mannequin ? MANNEQUIN : male ? '#2b2b30' : '#6B1E2A'} roughness={0.5} />
-            </mesh>
+            <mesh geometry={foot} position={[sgn * legX, 0, -0.03 * k]} castShadow>{mannequin ? skinMat : shoeMat}</mesh>
           </>
         }>
           <mesh geometry={thighGeo} position={[sgn * legX, 0, 0.005]} castShadow>{skinMat}</mesh>
-          {/* knee cap: closes the joint when the leg bends */}
-          <mesh position={[sgn * legX, 0.45 * k, 0.005]} castShadow>
-            <sphereGeometry args={[splitProfile(legProfile(k, hipR, male), 0.45 * k)[0].slice(-1)[0][0], 16, 12]} />
+          {/* knee: closes the joint when the leg bends */}
+          <mesh position={[sgn * legX, 0.45 * k, 0.005]} scale={[0.98, 1.05, 1.02]}>
+            <sphereGeometry args={[kneeR, 24, 16]} />
             {skinMat}
           </mesh>
         </LegPivot>
       ))}
-      {/* neck */}
-      <mesh position={[0, waistY + 0.5 * k + 0.02, 0.005]} castShadow>
-        <cylinderGeometry args={[0.046 * k * (male ? 1.18 : 1), 0.054 * k * (male ? 1.18 : 1), 0.1 * k, 20]} />
-        {skinMat}
-      </mesh>
+      <mesh geometry={neck} position={[0, 0, 0.004]} castShadow>{skinMat}</mesh>
       {/* head */}
-      <group position={[0, headY + 0.02 * k, 0.008]}>
-        <mesh castShadow scale={[0.86 * (male ? 1.05 : 1), 1.12, 0.98]}>
-          <sphereGeometry args={[hs, 36, 28]} />
-          {skinMat}
-        </mesh>
-        {/* jaw */}
-        <mesh position={[0, -0.05 * k, 0.012 * k]} scale={[male ? 0.82 : 0.72, 0.78, 0.86]}>
-          <sphereGeometry args={[hs, 28, 20]} />
-          {skinMat}
-        </mesh>
-        {/* ears */}
-        {!mannequin && [-1, 1].map((sgn) => (
-          <mesh key={'e' + sgn} position={[sgn * hs * 0.86, -0.004, -0.005]} scale={[0.35, 0.75, 0.5]}>
-            <sphereGeometry args={[hs * 0.28, 12, 10]} />
-            {skinMat}
-          </mesh>
-        ))}
-        {/* eyes + brows */}
-        {!mannequin && [-1, 1].map((sgn) => (
-          <group key={'ey' + sgn}>
-            <mesh position={[sgn * hs * 0.34, 0.01 * k, hs * 0.9]} scale={[1.3, 0.8, 0.6]}>
-              <sphereGeometry args={[hs * 0.12, 14, 10]} />
-              <meshStandardMaterial color="#fbf7f2" roughness={0.3} />
-            </mesh>
-            <mesh position={[sgn * hs * 0.34, 0.01 * k, hs * 0.96]}>
-              <sphereGeometry args={[hs * 0.065, 12, 10]} />
-              <meshStandardMaterial color="#2a1a12" roughness={0.2} />
-            </mesh>
-            <mesh position={[sgn * hs * 0.34, 0.032 * k, hs * 0.92]} rotation={[0, 0, sgn * -0.12]} scale={[1, 0.22, 0.35]}>
-              <sphereGeometry args={[hs * (male ? 0.22 : 0.19), 10, 8]} />
-              <meshStandardMaterial color={hair} roughness={0.9} />
-            </mesh>
-          </group>
-        ))}
-        {/* nose + lips */}
-        {!mannequin && <><mesh position={[0, -0.014 * k, hs * 1.0]} scale={[0.6, 1.1, 0.9]}>
-          <sphereGeometry args={[hs * 0.13, 12, 10]} />
-          {skinMat}
-        </mesh>
-        <mesh position={[0, -0.056 * k, hs * 0.9]} scale={[1.5, 0.45, 0.55]}>
-          <sphereGeometry args={[hs * 0.13, 14, 10]} />
-          <meshStandardMaterial color={male ? '#a8665a' : '#b5485a'} roughness={0.45} />
-        </mesh></>}
-        {!mannequin && <mesh position={[0, hs * (male ? 0.1 : 0.12), -hs * 0.08]} scale={[0.93 * (male ? 1.05 : 1), male ? 1.05 : 1.12, 1.0]}>
-          <sphereGeometry args={[hs * 1.07, 32, 24, 0, Math.PI * 2, 0, male ? Math.PI * 0.46 : Math.PI * 0.58]} />
-          <meshStandardMaterial color={hair} roughness={0.55} side={THREE.DoubleSide} wireframe={wire} />
-        </mesh>}
-        {!male && !mannequin && (
+      <group position={[0, headY + 0.02 * k, 0.012]}>
+        <mesh geometry={head} castShadow>{skinMat}</mesh>
+        {face && (
           <>
-            <mesh position={[0, -hs * 1.15, -hs * 0.55]} scale={[0.95, 1.7, 0.45]}>
-              <sphereGeometry args={[hs * 0.95, 24, 20]} />
-              <meshStandardMaterial color={hair} roughness={0.55} wireframe={wire} />
-            </mesh>
-            <mesh position={[0, hs * 0.55, -hs * 0.95]}>
-              <sphereGeometry args={[hs * 0.38, 18, 14]} />
-              <meshStandardMaterial color={hair} roughness={0.55} wireframe={wire} />
-            </mesh>
+            {[-1, 1].map((s) => <Eye key={'ey' + s} hs={hs} s={s} male={male} iris={d.eyeColor ?? '#4a2b18'} skinMat={skinMat} />)}
+            <mesh geometry={face.nose}>{skinMat}</mesh>
+            <mesh geometry={face.nostrils}><meshStandardMaterial color="#3a2018" roughness={0.9} /></mesh>
+            <mesh geometry={face.upperLip}><meshPhysicalMaterial color={lip} roughness={0.38} clearcoat={0.3} clearcoatRoughness={0.3} sheen={0.3} sheenColor="#ffb0a0" /></mesh>
+            <mesh geometry={face.lowerLip}><meshPhysicalMaterial color={lip} roughness={0.34} clearcoat={0.35} clearcoatRoughness={0.3} sheen={0.3} sheenColor="#ffb0a0" /></mesh>
+            {face.brows.map((g, i) => <mesh key={'b' + i} geometry={g}><meshStandardMaterial color={hairColor} roughness={0.85} /></mesh>)}
+            {face.ears.map((g, i) => (
+              <mesh key={'ea' + i} geometry={g} position={[(i ? 1 : -1) * hs * 0.86, -0.02 * hs, -0.06 * hs]}>{skinMat}</mesh>
+            ))}
           </>
         )}
+        {hairGeo && (
+          <mesh geometry={hairGeo} castShadow>
+            <meshPhysicalMaterial color={hairColor} roughness={0.4} metalness={0} sheen={1} sheenRoughness={0.32} sheenColor={'#' + new THREE.Color(hairColor).lerp(new THREE.Color('#c9a27a'), 0.45).getHexString()} side={THREE.DoubleSide} wireframe={wire} />
+          </mesh>
+        )}
       </group>
-      {/* arms: upper + forearm + hand, slightly bent */}
+      {/* arms: sculpted upper arm and forearm, a relaxed hand with fingers */}
       {[-1, 1].map((sgn) => (
         <ArmPivot key={sgn} sgn={sgn} position={[sgn * sh * 0.95, waistY + 0.36 * k, 0]}>
-          <mesh position={[0, -upperL / 2, 0]} castShadow>
-            <cylinderGeometry args={[r0, r1, upperL, 20]} />
-            {skinMat}
-          </mesh>
+          <mesh geometry={upperGeo} castShadow>{skinMat}</mesh>
           <mesh position={[0, -upperL, 0]}>
-            <sphereGeometry args={[r1, 16, 12]} />
+            <sphereGeometry args={[r1 * 0.98, 20, 14]} />
             {skinMat}
           </mesh>
           <group position={[0, -upperL, 0]} rotation={[-0.16, 0, sgn * -0.05]}>
-            <mesh position={[0, -foreL / 2, 0]} castShadow>
-              <cylinderGeometry args={[r1, r2, foreL, 18]} />
-              {skinMat}
-            </mesh>
-            <mesh position={[0, -foreL - 0.045 * k, 0]} scale={[0.55, 1, 0.3]} castShadow>
-              <sphereGeometry args={[0.052 * k, 16, 12]} />
-              {skinMat}
-            </mesh>
-            <mesh position={[sgn * -0.026 * k, -foreL - 0.02 * k, 0.012 * k]} scale={[0.3, 0.8, 0.3]} rotation={[0, 0, sgn * 0.3]}>
-              <sphereGeometry args={[0.03 * k, 10, 8]} />
-              {skinMat}
-            </mesh>
+            <mesh geometry={foreGeo} castShadow>{skinMat}</mesh>
+            <mesh geometry={hands[sgn < 0 ? 0 : 1]} position={[0, -foreL + 0.004 * k, 0]} castShadow>{skinMat}</mesh>
           </group>
         </ArmPivot>
       ))}
