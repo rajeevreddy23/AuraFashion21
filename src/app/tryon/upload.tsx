@@ -2,7 +2,8 @@ import React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { colors, radius, shadow } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
+import { AtelierHero, AtelierSection } from '@/components/atelier';
 import { BackHeader, Button, Check, IconBtn, Notice, Num, Row, Screen, Segmented, StepBar, T, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
@@ -64,16 +65,19 @@ export default function Upload() {
   const UploadBox = ({ second }: { second?: boolean }) => {
     const ph = second ? t.photo2 : t.photo;
     return (
-      <View style={[st.upload, shadow]}>
+      <View style={st.upload}>
         {ph ? (
           <Photo src={ph.sample ? undefined : ph.uri} label={ph.sample ? `Sample: ${ph.sample}` : ''} icon="person" rounded={radius.lg} style={{ width: '100%', height: 260 }}>
             <IconBtn name="close" bg="rgba(255,255,255,0.9)" size={18} style={{ position: 'absolute', right: 8, top: 8 }} onPress={() => patch(second ? { photo2: undefined } : { photo: undefined })} />
           </Photo>
         ) : (
           <>
-            <View style={st.glow} />
-            <View style={st.iconFrame}><Icon name="photo_camera_front" size={34} color={colors.primary} /></View>
-            <T v="headlineSm" style={{ marginTop: 12 }}>{dual ? (twoPhotos ? (second ? 'Person 2 Photo' : 'Person 1 Photo') : 'Upload Photo of Both People') : 'Upload Your Photo'}</T>
+            <View style={st.finder}>
+              {(['tl', 'tr', 'bl', 'br'] as const).map((c) => <View key={c} style={[st.corner, st[c]]} />)}
+              <Icon name="person" size={84} color="rgba(255,255,255,0.18)" />
+              <T style={st.finderLbl}>FULL BODY · FRONT · PLAIN WALL</T>
+            </View>
+            <T style={{ fontFamily: fonts.serif, fontSize: 24, lineHeight: 28, marginTop: 14, color: colors.onSurface, textAlign: 'center' }}>{dual ? (twoPhotos ? (second ? 'Person 2 Photo' : 'Person 1 Photo') : 'Upload Photo of Both People') : 'Upload Your Photo'}</T>
             <T v="bodySm" color={colors.onSurfaceVariant} style={{ textAlign: 'center', marginTop: 4, paddingHorizontal: 12 }}>
               {dual && !twoPhotos
                 ? 'Both people standing side by side, full body, facing the camera.'
@@ -111,6 +115,12 @@ export default function Upload() {
         </Row>
       }
     >
+      <AtelierHero
+        eyebrow="Dressmate try-on"
+        title="The fitting room"
+        sub="See the garment on your own photo, draped with its real folds, zari and light."
+        stats={[{ v: t.mode === 'design' ? '15s' : '10s', l: 'Render' }, { v: 'HD', l: 'Quality' }, { v: '0', l: 'Photos kept' }]}
+      />
       <StepBar step={1} steps={['Upload', 'Payment', 'Result']} />
       <GarmentSummary />
 
@@ -162,10 +172,7 @@ export default function Upload() {
 
       {!dual ? (
         <>
-          <Row style={{ justifyContent: 'space-between', marginTop: 18, marginBottom: 10 }}>
-            <T v="titleSm">My models</T>
-            <Pressable onPress={() => router.push(role === 'boutique' ? '/boutique/models' : '/models')}><T v="labelMd" color={colors.secondary}>{myModels.length ? 'Manage' : modelAccess.canAdd ? 'Add' : 'Members'}</T></Pressable>
-          </Row>
+          <AtelierSection eyebrow="Saved" title="My models" action={myModels.length ? 'Manage' : modelAccess.canAdd ? 'Add' : 'Members'} onAction={() => router.push(role === 'boutique' ? '/boutique/models' : '/models')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {myModels.map((m) => {
               const on = t.photo?.modelId === m.id;
@@ -182,10 +189,7 @@ export default function Upload() {
             </Pressable>
           </ScrollView>
 
-          <Row style={{ justifyContent: 'space-between', marginTop: 18, marginBottom: 10 }}>
-            <T v="titleSm">Or test with a sample model</T>
-            <T v="labelMd" color={colors.secondary}>Instant Trial</T>
-          </Row>
+          <AtelierSection eyebrow="Instant trial" title="Or use a sample model" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {SAMPLE_MODELS.map((m) => {
               const on = t.photo?.sample === m.name;
@@ -203,7 +207,7 @@ export default function Upload() {
       ) : null}
 
       <View style={st.tips}>
-        <Row gap={6}><Icon name="tips_and_updates" size={18} color={colors.secondary} /><T v="titleSm">Quick Photo Tips</T></Row>
+        <T v="eyebrow" color="rgba(255,255,255,0.6)">For the best result</T>
         <Row gap={8} style={{ marginTop: 10 }}>
           {[
             ['wb_sunny', 'Even Light', 'No harsh shadows'],
@@ -211,9 +215,9 @@ export default function Upload() {
             ['wallpaper', 'Clean Backing', 'Uncluttered wall'],
           ].map(([i, a, b]) => (
             <View key={a} style={st.tip}>
-              <Icon name={i} size={20} color={colors.primary} />
-              <T v="labelLg" style={{ marginTop: 4 }}>{a}</T>
-              <T v="labelSm" color={colors.onSurfaceVariant}>{b}</T>
+              <Icon name={i} size={20} color="#D4D7DC" />
+              <T v="labelLg" color="#fff" style={{ marginTop: 6 }}>{a}</T>
+              <T v="labelSm" color="rgba(255,255,255,0.6)" style={{ textAlign: 'center' }}>{b}</T>
             </View>
           ))}
         </Row>
@@ -237,15 +241,20 @@ export default function Upload() {
 }
 
 const st = StyleSheet.create({
-  upload: { backgroundColor: '#fff', borderRadius: radius.xl, padding: 18, alignItems: 'center', borderWidth: 1.5, borderColor: colors.primaryFixed, borderStyle: 'dashed', overflow: 'hidden' },
-  glow: { position: 'absolute', right: -40, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: colors.goldSoft },
-  iconFrame: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  upload: { backgroundColor: '#fff', borderRadius: radius.xl, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: colors.outlineVariant, overflow: 'hidden' },
+  finder: { alignSelf: 'stretch', height: 230, borderRadius: radius.lg, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
+  finderLbl: { position: 'absolute', bottom: 14, fontFamily: fonts.bodySemi, fontSize: 10, letterSpacing: 1.8, color: 'rgba(255,255,255,0.55)' },
+  corner: { position: 'absolute', width: 22, height: 22, borderColor: '#D4D7DC' },
+  tl: { left: 14, top: 14, borderLeftWidth: 1.5, borderTopWidth: 1.5 },
+  tr: { right: 14, top: 14, borderRightWidth: 1.5, borderTopWidth: 1.5 },
+  bl: { left: 14, bottom: 14, borderLeftWidth: 1.5, borderBottomWidth: 1.5 },
+  br: { right: 14, bottom: 14, borderRightWidth: 1.5, borderBottomWidth: 1.5 },
   selected: { marginTop: 10, backgroundColor: colors.primarySoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.base },
   dualBox: { marginTop: 12, backgroundColor: '#fff', borderRadius: radius.lg, padding: 12, borderWidth: 1, borderColor: colors.ghost },
   gender: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10, borderRadius: radius.md, backgroundColor: colors.primarySoft },
   addModel: { width: 92, height: 130, alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed', borderColor: colors.outlineVariant, borderWidth: 1 },
   model: { alignItems: 'center', borderRadius: radius.md + 2, padding: 2, borderWidth: 2, borderColor: 'transparent' },
   modelCheck: { position: 'absolute', right: 4, top: 4, backgroundColor: '#fff', borderRadius: 10 },
-  tips: { marginTop: 18, backgroundColor: colors.goldSoft, borderRadius: radius.lg, padding: 14 },
-  tip: { flex: 1, backgroundColor: '#fff', borderRadius: radius.md, padding: 10, alignItems: 'center' },
+  tips: { marginTop: 22, backgroundColor: '#0A0A0A', borderRadius: radius.lg, padding: 16 },
+  tip: { flex: 1, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.2)' },
 });

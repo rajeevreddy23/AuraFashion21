@@ -13,7 +13,7 @@ const classic = {
   surface: '#FFFFFF', // page background
   surfaceDim: '#E6E4DF',
   surfaceLowest: '#FFFFFF', // cards
-  surfaceLow: '#F7F6F3',
+  surfaceLow: '#F6F6F7',
   surfaceContainer: '#F1F0EC',
   surfaceHigh: '#E9E7E2',
   surfaceHighest: '#DFDCD5',
@@ -32,14 +32,14 @@ const classic = {
   onPrimary: '#FFFFFF',
   primaryFixed: '#E7E5E0',
   primarySoft: '#F4F3EF',
-  onPrimaryContainer: '#D9C08A', // gold on black (toast icon etc.)
+  onPrimaryContainer: '#D4D7DC', // platinum on black (toast icon etc.)
 
-  // antique gold — thin details, ratings, premium moments
-  gold: '#B08D4A',
-  goldLight: '#D9C08A',
-  secondary: '#7D5E22', // links: deep gold (AA on white)
-  secondaryContainer: '#F1E8D4',
-  goldSoft: '#F8F3E8',
+  // platinum silver — thin details, ratings, premium moments (names kept as gold*)
+  gold: '#8A8F98',
+  goldLight: '#D4D7DC',
+  secondary: '#3F434A', // links: graphite (AA on white)
+  secondaryContainer: '#ECEEF1',
+  goldSoft: '#F4F5F7',
 
   // deep red — sale badges, highlights
   maroon: '#8C1D2C',
@@ -73,7 +73,7 @@ export const colors = GENZ ? genz : classic;
 /** Pastel blocks (Home, tiles, stickers). Classic maps them to soft couture tones. */
 export const pal = GENZ
   ? { lilac: '#E6D6FF', butter: '#FFF0A3', mint: '#C6F1DC', peach: '#FFD5C2', bubble: '#FFC9DF', sky: '#CFE6FF', hot: '#FF4F9A', sun: '#FFD84D', grape: '#6C3BD1' }
-  : { lilac: '#F2F1EE', butter: '#F8F3E8', mint: '#EEF1EC', peach: '#F6EFE8', bubble: '#F5EDEC', sky: '#EEF0F2', hot: '#8C1D2C', sun: '#D9C08A', grape: '#111111' };
+  : { lilac: '#F2F1EE', butter: '#F4F5F7', mint: '#EEF1EC', peach: '#F6EFE8', bubble: '#F5EDEC', sky: '#EEF0F2', hot: '#8C1D2C', sun: '#C9CDD4', grape: '#111111' };
 /** Outline colour / width for cards, buttons and chips. */
 export const EDGE = GENZ ? '#24131F' : '#DAD9D5';
 export const BW = GENZ ? 2 : 1;
@@ -86,9 +86,9 @@ export const sticker = (x = 4, c = '#24131F'): ViewStyle =>
 /** Hero gradients (black → charcoal) used by headers, banners and login. */
 type Grad = readonly [string, string] | readonly [string, string, string];
 const gradClassic: Record<'hero' | 'silk' | 'champagne' | 'rose' | 'dusk', Grad> = {
-  hero: ['#0B0B0B', '#1A1A1A', '#2B2824'] as const,
+  hero: ['#050505', '#141414', '#26282C'] as const,
   silk: ['#111111', '#2B2B2B'] as const,
-  champagne: ['#F3EAD6', '#D9C08A'] as const,
+  champagne: ['#F4F5F7', '#C9CDD4'] as const,
   rose: ['#6E1622', '#8C1D2C'] as const,
   dusk: ['#141414', '#2A2A2A'] as const,
 };

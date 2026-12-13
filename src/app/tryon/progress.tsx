@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { colors, radius } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 import { BackHeader, Button, Notice, ProgressRing, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
@@ -75,7 +75,9 @@ export default function Progress() {
           <T v="headlineLg" style={{ fontSize: 40, lineHeight: 46 }}>{pct}%</T>
           <T v="labelMd" color={colors.primary}>{status === 'done' ? 'Complete' : 'Simulating'}</T>
         </ProgressRing>
-        <T v="headlineMd" style={{ marginTop: 18, textAlign: 'center' }}>Creating Your Virtual Look...</T>
+        <T v="eyebrow" color={colors.outline} style={{ marginTop: 20 }}>In the fitting room</T>
+        <T style={{ fontFamily: fonts.serif, fontSize: 30, lineHeight: 34, marginTop: 4, textAlign: 'center', color: colors.onSurface }}>Draping your look</T>
+        <View style={{ width: 40, height: 1, backgroundColor: colors.onSurface, marginTop: 10, marginBottom: 6 }} />
         <T v="bodyMd" color={colors.onSurfaceVariant} style={{ textAlign: 'center', marginTop: 4 }}>
           Simulating fabric drape & embroidery alignment. Estimated time: <T v="labelLg">{t.mode === 'design' ? '10–20' : '8–12'} seconds</T>.
         </T>
@@ -83,7 +85,7 @@ export default function Progress() {
 
       <View style={st.card}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <T v="titleSm">Input Ingredients</T>
+          <T v="titleSm">What goes in</T>
           <Tag label={t.mode === 'design' ? 'High-Quality Engine' : 'Fast Neural Engine'} icon="bolt" color={colors.secondary} bg={colors.goldSoft} />
         </Row>
         <Row gap={6} style={{ marginTop: 12, justifyContent: 'center' }}>
@@ -112,7 +114,7 @@ export default function Progress() {
 
       <View style={st.card}>
         <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>
-          <T v="titleSm">Synthesis Pipeline</T>
+          <T v="titleSm">Render stages</T>
           <T v="labelMd" color={colors.onSurfaceVariant}>Stage {stageNo} of 4</T>
         </Row>
         {STAGES.map((s) => {
