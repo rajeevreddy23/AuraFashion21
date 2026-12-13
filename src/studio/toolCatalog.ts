@@ -34,6 +34,7 @@ export const GROUPS: { title: string; sub: string; tools: Tool[] }[] = [
       { icon: 'accessibility', title: 'Fit zones & size chart', sub: 'Ease by body zone, chart size for the body', href: '/studio/workspace?panel=fit' },
       { icon: 'content_cut', title: 'Marker making', sub: 'Nest all sizes on the roll, fabric use and cost', href: '/studio/workspace?panel=marker' },
       { icon: 'straighten', title: 'Size run fit', sub: 'Every size on any body, ease per point, best size', href: '/studio/sizerun', badge: 'New' },
+      { icon: 'eco', title: 'Impact report', sub: 'Carbon, water and care label from the real fabric use, with greener swaps', href: '/studio/impact', badge: 'New' },
       { icon: 'assignment', title: 'Tech pack', sub: 'Points of measure, BOM, fabric metres, cost, PDF/CSV', href: '/studio/techpack', badge: 'New' },
     ],
   },

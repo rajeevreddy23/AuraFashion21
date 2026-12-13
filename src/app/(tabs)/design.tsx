@@ -187,7 +187,7 @@ const FEATURED: { icon: string; title: string; sub: string; href: string; badge?
   { icon: 'polyline', title: 'Pattern CAD', sub: 'Points, curves, notches, sewing', href: '/studio/cad' },
   { icon: 'accessibility_new', title: 'Avatar', sub: 'Real body, skin, hair, size', href: '/studio/avatar' },
   { icon: 'thermostat', title: 'Fit & strain map', sub: 'Pressure heatmap in motion', href: '/studio/strain' },
-  { icon: 'camera', title: 'Render studio', sub: 'Lighting, turntable, stills', href: '/studio/render' },
+  { icon: 'eco', title: 'Impact report', sub: 'Carbon, water, greener swaps', href: '/studio/impact', badge: 'New' },
   { icon: 'assignment', title: 'Tech pack', sub: 'Measures, BOM, cost, PDF', href: '/studio/techpack' },
 ];
 
