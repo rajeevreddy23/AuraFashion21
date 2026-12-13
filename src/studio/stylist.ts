@@ -147,6 +147,7 @@ export function stylistReport(d: Design): StylistReport {
   }
 
   // ---- jewellery
+  const metalName: Record<Metal, string> = { gold: 'Gold', antique: 'Antique gold', silver: 'Silver', rose: 'Rose gold', pearl: 'Pearl' };
   const metal: Metal = warmLook ? (sk.l < 0.35 ? 'antique' : 'gold') : bl.l > 0.75 || sk.l > 0.75 ? 'pearl' : 'silver';
   const deep = d.pattern.neckDepthFront >= 18;
   const necklaceSize = deep ? 40 : 62;
@@ -154,8 +155,8 @@ export function stylistReport(d: Design): StylistReport {
   if (!neck) {
     notes.push({
       id: 'necklace', area: 'Jewellery', tone: 'tip', title: deep ? 'A short necklace for the deep neck' : 'A long haar for the high neck',
-      text: deep ? `The ${d.pattern.neckDepthFront} cm neckline leaves space for a choker or short necklace. ${metal} suits this palette.`
-        : `A high neck needs a long necklace that falls below it. ${metal} suits this palette.`,
+      text: deep ? `The ${d.pattern.neckDepthFront} cm neckline leaves space for a choker or short necklace. ${metalName[metal]} suits this palette.`
+        : `A high neck needs a long necklace that falls below it. ${metalName[metal]} suits this palette.`,
       fixLabel: 'Add the necklace',
       fix: (x) => { x.accessories = [...(x.accessories ?? []), { uid: 'a' + Date.now().toString(36), kind: 'necklace', metal, size: necklaceSize, bead: 6 }]; },
     });
@@ -163,7 +164,7 @@ export function stylistReport(d: Design): StylistReport {
     notes.push({
       id: 'metal', area: 'Jewellery', tone: 'tip', title: `${warmLook ? 'Warm' : 'Cool'} palette, ${neck.metal} jewellery`,
       text: `${warmLook ? 'Warm colours glow next to gold tones' : 'Cool colours look crisper next to silver or pearl'}. Switching the metal ties the look together.`,
-      fixLabel: `Switch to ${metal}`, fix: (x) => { x.accessories = (x.accessories ?? []).map((a) => (a.kind === 'buttons' ? a : { ...a, metal })); },
+      fixLabel: `Switch to ${metalName[metal].toLowerCase()}`, fix: (x) => { x.accessories = (x.accessories ?? []).map((a) => (a.kind === 'buttons' ? a : { ...a, metal })); },
     });
   } else notes.push({ id: 'metal-ok', area: 'Jewellery', tone: 'good', title: 'Jewellery matches the palette', text: 'The metal tone sits well with the colours of the outfit.' });
 
