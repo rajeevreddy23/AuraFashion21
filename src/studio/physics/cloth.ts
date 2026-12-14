@@ -615,7 +615,8 @@ export function buildSkirt(o: {
     const rad = radiusAt(v);
     for (let s = 0; s < segs; s++) {
       const th = (s / segs) * Math.PI * 2;
-      const ripple = 1 + 0.03 * v * Math.cos(th * Math.max(4, kalis));
+      // godets: the hem carries extra fabric as soft waves, which gravity turns into the deep folds of a kali skirt
+      const ripple = 1 + 0.085 * Math.pow(v, 1.3) * Math.cos(th * Math.max(10, kalis));
       const i = r * segs + s;
       p[i * 3] = Math.sin(th) * rad * ripple;
       p[i * 3 + 1] = ys[r];
