@@ -24,6 +24,21 @@ def get_db():
 def init_db() -> None:
     from . import models  # noqa: F401  (register tables)
     Base.metadata.create_all(engine)
+    _upgrade_users()
+
+
+def _upgrade_users() -> None:
+    """Add the Firebase sign-in columns to a users table made before they existed (create_all never alters)."""
+    from sqlalchemy import inspect, text
+    cols = {c["name"] for c in inspect(engine).get_columns("users")}
+    pg = engine.dialect.name == "postgresql"
+    with engine.begin() as conn:
+        for name, ddl in (("firebase_uid", "VARCHAR(128)"), ("email", "VARCHAR(254)")):
+            if name not in cols:
+                conn.exec_driver_sql(f"ALTER TABLE users ADD COLUMN {name} {ddl}")
+                conn.exec_driver_sql(f"CREATE UNIQUE INDEX IF NOT EXISTS ix_users_{name} ON users ({name})")
+        if pg:  # email / Google users have no phone number
+            conn.exec_driver_sql("ALTER TABLE users ALTER COLUMN phone DROP NOT NULL")
 
 
 if settings.database_url.startswith("sqlite"):

@@ -20,7 +20,10 @@ def uid() -> str:
 class User(Base):
     __tablename__ = "users"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
-    phone: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    phone: Mapped[str | None] = mapped_column(String(20), unique=True, index=True, nullable=True)
+    # Firebase sign-in: the Firebase user id is the stable key; email is set for email / Google sign-in.
+    firebase_uid: Mapped[str | None] = mapped_column(String(128), unique=True, index=True, nullable=True)
+    email: Mapped[str | None] = mapped_column(String(254), unique=True, index=True, nullable=True)
     name: Mapped[str] = mapped_column(String(80), default="")
     roles: Mapped[str] = mapped_column(String(80), default="shopper")  # comma list, set only by server/admin
     boutique_id: Mapped[str | None] = mapped_column(ForeignKey("boutiques.id"), nullable=True)

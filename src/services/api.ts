@@ -83,6 +83,21 @@ export const auth = {
       method: 'POST', body: JSON.stringify({ phone: id.replace(/\D/g, '').slice(-10), otp: secret }),
     });
   },
+  /**
+   * POST /auth/firebase {id_token} → {token, user}. The server checks the Firebase token and
+   * finds or creates the account; roles come from the server only. In DEMO mode (no backend)
+   * the Firebase user is signed in locally with the same demo roles as before.
+   */
+  async firebase(fbUser: { getIdToken: () => Promise<string>; displayName: string | null; email: string | null; phoneNumber: string | null },
+    view: 'shopper' | 'boutique' | 'admin') {
+    type U = { name: string; phone: string | null; email?: string | null; roles: ('shopper' | 'boutique' | 'admin')[] };
+    if (DEMO) {
+      const roles: U['roles'] = view === 'admin' ? ['admin'] : view === 'boutique' ? ['shopper', 'boutique'] : ['shopper'];
+      return { token: 'demo', user: { name: fbUser.displayName || 'Dressmate user', phone: fbUser.phoneNumber, email: fbUser.email, roles } as U };
+    }
+    const idToken = await fbUser.getIdToken();
+    return http<{ token: string; user: U }>('/auth/firebase', { method: 'POST', body: JSON.stringify({ id_token: idToken }) });
+  },
   /** POST /auth/logout — revokes the refresh token server-side. */
   async logout() {
     if (DEMO) return { ok: true };
