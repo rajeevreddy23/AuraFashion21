@@ -6,8 +6,8 @@
  */
 export type FigureKind = 'female' | 'male';
 /** first tone is the studio mannequin finish (matte porcelain), the rest are skin tones */
-export const SKIN_TONES = ['#E9E6E2', '#F3D2B8', '#E5B58E', '#C98F63', '#9C6A45', '#6F4730'] as const;
-export const DEFAULT_SKIN = '#E9E6E2';
+export const SKIN_TONES = ['#F3D2B8', '#E5B58E', '#C98F63', '#9C6A45', '#6F4730', '#E9E6E2'] as const;
+export const DEFAULT_SKIN = '#E5B58E';
 
 export interface GradDef {
   id: string;

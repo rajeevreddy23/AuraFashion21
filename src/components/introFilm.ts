@@ -65,6 +65,8 @@ const full = (v: View, fill: string, opacity?: number): El => ({ tag: 'rect', pr
 /** letterbox bars: arrive at the start, part again at the hand-off */
 function bars(t: number, v: View, L: Look): El[] {
   const k = ease(seg(t, BARS[0], BARS[1])) * (1 - ease(seg(t, OUT[0] + 0.4, OUT[1])));
+  // scope bars only on wide screens; on a tall phone screen the stage itself fills the top and bottom
+  if (v.h > v.w * 1.05) return [];
   const target = Math.max(0, (v.h - v.w / 2.39) / 2); // 2.39:1 scope frame
   const hh = r1(Math.min(target, v.h * 0.36) * k);
   if (hh <= 0) return [];
@@ -90,6 +92,50 @@ function spotlight(t: number, v: View, L: Look): El[] {
     const x = 180 + sway + (s1 - 0.5) * 2 * spread * frac * 0.9 + Math.sin(t * 0.8 + i) * 3;
     const op = 0.5 * on * (0.3 + 0.7 * Math.sin(t * 1.3 + i * 1.7) ** 2);
     if (op > 0.04) out.push({ tag: 'circle', props: { cx: r1(x), cy: r1(y), r: r2(0.4 + s3 * 0.9), fill: L.light, opacity: r2(op) } });
+  }
+  return out;
+}
+
+/** the stage around the name on tall screens: a row of ceiling lamps that switch on one by one, and a glossy runway
+ *  floor whose lines run from the horizon to the bottom edge */
+function stage(t: number, v: View, L: Look): El[] {
+  const out: El[] = [];
+  const fade = 1 - ease(seg(t, OUT[0], OUT[1]));
+  const roomAbove = HZ - 120 - v.y, roomBelow = v.y + v.h - (HZ + 100);
+  // ceiling lamps: two rows in perspective, in the space above the beam
+  if (roomAbove > 60) {
+    const rows = [{ y: v.y + roomAbove * 0.28, n: 9, spread: v.w * 0.46, r: 2.2 }, { y: v.y + roomAbove * 0.6, n: 7, spread: v.w * 0.3, r: 1.6 }];
+    rows.forEach((row, ri) => {
+      for (let i = 0; i < row.n; i++) {
+        const u = row.n === 1 ? 0.5 : i / (row.n - 1);
+        const on = easeOut(seg(t, 0.35 + ri * 0.25 + Math.abs(u - 0.5) * 0.9, 0.75 + ri * 0.25 + Math.abs(u - 0.5) * 0.9));
+        if (on <= 0) continue;
+        const x = 180 + (u - 0.5) * 2 * row.spread;
+        const flick = 0.85 + 0.15 * Math.sin(t * 2.3 + i * 1.9 + ri);
+        out.push({ tag: 'circle', props: { cx: r1(x), cy: r1(row.y), r: r1(row.r * 7), fill: 'url(#flare)', opacity: r2(0.28 * on * flick * fade) } });
+        out.push({ tag: 'circle', props: { cx: r1(x), cy: r1(row.y), r: r1(row.r), fill: L.light, opacity: r2(0.9 * on * fade) } });
+      }
+    });
+    // a fine truss line the lamps hang from
+    const tr = ease(seg(t, 0.2, 1.2));
+    out.push({ tag: 'rect', props: { x: r1(180 - v.w * 0.48 * tr), y: r1(v.y + roomAbove * 0.28 - 9), width: r1(v.w * 0.96 * tr), height: 0.5, fill: L.metal, opacity: r2(0.25 * fade) } });
+  }
+  // runway floor: converging lines and slow light passing along them toward the viewer
+  if (roomBelow > 40) {
+    const on = ease(seg(t, SPOT[0] + 0.3, SPOT[1] + 0.4)) * fade;
+    const bottom = v.y + v.h + 10;
+    for (let i = -6; i <= 6; i++) {
+      const xb = 180 + i * (v.w / 7);
+      out.push({ tag: 'polyline', props: { points: `${r1(180 + i * 9)},${HZ + 2} ${r1(xb)},${r1(bottom)}`, stroke: L.metal, strokeWidth: 0.4, fill: 'none', opacity: r2((i === 0 ? 0.22 : 0.12) * on) } });
+    }
+    // cross lines that drift toward the camera, like stage boards seen in perspective
+    for (let j = 0; j < 7; j++) {
+      const u = ((j / 7 + t * 0.06) % 1);
+      const y = HZ + 4 + (bottom - HZ) * u * u;
+      out.push({ tag: 'rect', props: { x: r1(v.x), y: r1(y), width: r1(v.w), height: r2(0.3 + u * 0.6), fill: L.metal, opacity: r2(0.1 * on * Math.sin(Math.PI * u)) } });
+    }
+    // a soft pool where the runway meets the bottom edge
+    out.push({ tag: 'ellipse', props: { cx: 180, cy: r1(bottom - 20), rx: r1(v.w * 0.55), ry: r1(Math.min(90, roomBelow * 0.35)), fill: 'url(#pool)', opacity: r2(0.45 * on) } });
   }
   return out;
 }
@@ -170,7 +216,8 @@ function brand(t: number, v: View, L: Look, theme: IntroTheme): El[] {
   const tg = easeOut(seg(t, TAG, TAG + 0.9)) * fade;
   if (tg > 0) out.push({ tag: 'text', props: { x: cx, y: r1(HZ + 62 + lerp(5, 0, tg)), fill: L.tag, fontSize: 8.5, letterSpacing: r2(lerp(6, 2.6, tg)), textAnchor: 'middle', fontFamily: L.sans, opacity: r2(tg) }, children: [TAGLINE] });
   const cr = easeOut(seg(t, TAG + 0.7, TAG + 1.5)) * fade;
-  if (cr > 0) out.push({ tag: 'text', props: { x: cx, y: HZ + 82, fill: L.tag, fontSize: 6, letterSpacing: 2.2, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(0.55 * cr) }, children: [CREDIT] });
+  const crY = v.y + v.h - (HZ + 100) > 120 ? r1(v.y + v.h - 48) : HZ + 82;
+  if (cr > 0) out.push({ tag: 'text', props: { x: cx, y: crY, fill: L.tag, fontSize: 6, letterSpacing: 2.2, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(0.55 * cr) }, children: [CREDIT] });
   return out;
 }
 
@@ -224,6 +271,7 @@ export function scene(t: number, theme: IntroTheme, v: View, home = '#FFFFFF'): 
     defs,
     full(v, L.bg),
     { tag: 'rect', props: { x: r1(v.x), y: HZ, width: r1(v.w), height: r1(v.y + v.h - HZ), fill: 'url(#floor)', opacity: r2(floorOn) } },
+    ...stage(t, v, L),
     ...rays(t, L),
     ...spotlight(t, v, L),
     full(v, 'url(#vig)'),
