@@ -2,8 +2,8 @@
 import React from 'react';
 import Svg, { Defs, Ellipse, G, Mask, Path, Rect } from 'react-native-svg';
 import { motifPath, MotifShape } from '@/studio/motifs';
-import { buildGarment } from './garment';
-import { Figure } from './Figure';
+import { buildGarment, sleeveBottom } from './garment';
+import { Figure, FigureArms } from './Figure';
 import { FabricOverlay, FillDefs, fabricOpacity } from './Fills';
 import { ART_H, ART_W, GarmentSpec, PartKey, Shape, SketchView } from './types';
 
@@ -36,6 +36,12 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
   const g = view.garment;
   const male = view.figure === 'male';
   const parts = view.showGarment ? buildGarment(g, uid.endsWith('back') ? 'back' : 'front') : [];
+  const fig = view.figure === 'none' ? null : (view.figure ?? 'female');
+  const withFigure = showGuide && !!fig;
+  const back = uid.endsWith('back');
+  const sb = sleeveBottom(g);
+  // hands and forearms come back in front of the garment below the sleeve cuff (or the armhole when sleeveless)
+  const armsFrom = sb == null ? 236 : Math.max(262, sb + 4);
   const styled = (Object.keys(g.looks ?? {}) as PartKey[]).filter((k) => g.looks?.[k] && Object.values(g.looks[k]!).some(Boolean));
   return (
     <Svg ref={svgRef} width={width ?? '100%'} height={height ?? '100%'} viewBox={`0 0 ${ART_W} ${ART_H}`} preserveAspectRatio="xMidYMid meet">
@@ -50,8 +56,15 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
         ))}
       </Defs>
       <Rect x={0} y={0} width={ART_W} height={ART_H} fill={background} />
-      {showGuide && view.figure !== 'none' && <Figure kind={view.figure ?? 'female'} skin={view.skin} back={uid.endsWith('back')} uid={uid} />}
+      {withFigure && <Figure kind={fig!} skin={view.skin} back={back} uid={uid} />}
       <G transform={male ? `translate(${ART_W / 2} 0) scale(1.1 1) translate(${-ART_W / 2} 0)` : undefined}>
+      {withFigure && parts.length > 0 && (
+        // soft contact shadow the garment casts on the body and the backdrop (key light is upper-left)
+        <G>
+          {parts.filter((p) => p.fill !== 'none').map((p) => <Path key={`sh2-${p.id}`} d={p.d} fill="#1B1510" opacity={0.05} transform="translate(9 13)" />)}
+          {parts.filter((p) => p.fill !== 'none').map((p) => <Path key={`sh1-${p.id}`} d={p.d} fill="#1B1510" opacity={0.08} transform="translate(4 6)" />)}
+        </G>
+      )}
       {parts.map((p) => {
         const own = !!p.part && styled.includes(p.part);
         const lg = own ? lookOf(g, p.part) : g;
@@ -69,6 +82,7 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
         );
       })}
       </G>
+      {withFigure && parts.length > 0 && <FigureArms kind={fig!} skin={view.skin} back={back} uid={uid} from={armsFrom} />}
       {view.layers.filter((l) => l.visible).map((l) => (
         <G key={l.id} opacity={l.opacity} mask={l.erase.length ? `url(#${uid}-m-${l.id})` : undefined}>
           {l.shapes.map((s) => <ShapeNode key={s.id} s={s} />)}

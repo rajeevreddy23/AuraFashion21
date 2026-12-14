@@ -5,8 +5,9 @@
  * Light comes from the upper left; every limb uses the same gradient so the whole body is lit consistently.
  */
 export type FigureKind = 'female' | 'male';
-export const SKIN_TONES = ['#F3D2B8', '#E5B58E', '#C98F63', '#9C6A45', '#6F4730'] as const;
-export const DEFAULT_SKIN = '#E5B58E';
+/** first tone is the studio mannequin finish (matte porcelain), the rest are skin tones */
+export const SKIN_TONES = ['#E9E6E2', '#F3D2B8', '#E5B58E', '#C98F63', '#9C6A45', '#6F4730'] as const;
+export const DEFAULT_SKIN = '#E9E6E2';
 
 export interface GradDef {
   id: string;
@@ -18,8 +19,8 @@ export interface GradDef {
   stops: [offset: number, color: string, opacity?: number][];
 }
 export interface FigPath { d: string; fill: string; stroke?: string; sw?: number; opacity?: number; tf?: string }
-/** the head is drawn at 1.26x so proportions read as a ~8.5-head fashion figure */
-export const HEAD_TF = 'translate(300 104) scale(1.26) translate(-300 -104)';
+/** the head is drawn at 1.16x so proportions read as a ~8-head fashion figure */
+export const HEAD_TF = 'translate(300 104) scale(1.16) translate(-300 -104)';
 
 const CX = 300;
 const f = (n: number) => Math.round(n * 10) / 10;
@@ -78,118 +79,183 @@ const ell = (cx: number, cy: number, rx: number, ry: number) =>
 
 interface Build {
   sh: number; neck: number; bust: number; waist: number; hip: number;
-  armW: number; thigh: number; legX: number; leg: number; hair: 'long' | 'short';
+  armW: number; thigh: number; legX: number; leg: number;
 }
 const SPEC: Record<FigureKind, Build> = {
-  female: { sh: 88, neck: 22, bust: 74, waist: 54, hip: 88, armW: 1, thigh: 84, legX: 44, leg: 1, hair: 'long' },
-  male: { sh: 100, neck: 30, bust: 86, waist: 66, hip: 80, armW: 1.28, thigh: 88, legX: 40, leg: 1.12, hair: 'short' },
+  female: { sh: 86, neck: 28, bust: 72, waist: 56, hip: 84, armW: 1, thigh: 84, legX: 44, leg: 1 },
+  male: { sh: 100, neck: 38, bust: 86, waist: 68, hip: 80, armW: 1.26, thigh: 86, legX: 40, leg: 1.12 },
 };
 
-export function buildFigure(kind: FigureKind, skin: string, back: boolean, id: string): { grads: GradDef[]; paths: FigPath[] } {
+/** sections of one arm, shoulder to wrist (side s = -1 left, 1 right) */
+function armSecs(b: Build, s: number): [number, number, number][] {
+  const w = b.armW, sx = b.sh - 10;
+  return [[CX + s * sx, 168, 38 * w], [CX + s * (sx + 7), 212, 33 * w], [CX + s * (sx + 13), 262, 28 * w], [CX + s * (sx + 21), 306, 25 * w], [CX + s * (sx + 26), 330, 27 * w], [CX + s * (sx + 31), 362, 24 * w], [CX + s * (sx + 37), 412, 15 * w]];
+}
+function legSecs(b: Build, s: number): [number, number, number][] {
+  const lx = b.legX, k = b.leg;
+  return [[CX + s * lx, 400, b.thigh * 1.02], [CX + s * (lx - 1), 470, b.thigh * 0.92], [CX + s * (lx - 2), 545, b.thigh * 0.7], [CX + s * (lx - 2), 596, 46 * k], [CX + s * (lx - 3), 650, 52 * k], [CX + s * (lx - 4), 700, 34 * k], [CX + s * (lx - 6), 748, 22 * k]];
+}
+
+/** Outline of the body (torso, neck, legs, arms) — used to keep the garment's cast shadow on the body. */
+export function figureSilhouette(kind: FigureKind): string[] {
+  const b = SPEC[kind];
+  const out = [torsoD(b), limb([[CX, 96, b.neck], [CX, 116, b.neck + 1], [CX, 140, b.neck + 14]])];
+  for (const s of [-1, 1]) out.push(limb(legSecs(b, s)), limb(armSecs(b, s)));
+  return out;
+}
+
+function torsoD(b: Build) {
+  return sym([0, 124], [[[26, 124], [58, 131], [b.sh - 2, 150]], [[b.sh + 6, 160], [b.bust + 8, 190], [b.bust, 232]], [[b.bust - 6, 264], [b.waist, 290], [b.waist, 322]], [[b.waist + 1, 352], [b.hip, 384], [b.hip, 412]], [[b.hip, 444], [54, 474], [0, 482]]]);
+}
+
+/**
+ * Realistic studio mannequin: sculpted, faceless head, soft key light from the upper left, a core shadow and a
+ * cool rim light on the right of every form, contact shadows where limbs meet the body. `only: 'arms'` returns just the
+ * forearms and hands, which the canvas draws again in front of skirts so the hands rest over the fabric.
+ */
+export function buildFigure(kind: FigureKind, skin: string, back: boolean, id: string, only?: 'arms'): { grads: GradDef[]; paths: FigPath[] } {
   const b = SPEC[kind];
   const male = kind === 'male';
   const g = (n: string) => `url(#${id}-${n})`;
-  const hairBase = '#2A1710';
+  const dark = shade(skin, -0.62);
   const grads: GradDef[] = [
-    { id: `${id}-skin`, kind: 'linear', units: 'box', x1: 0, y1: 0, x2: 1, y2: 0.15, stops: [[0, shade(skin, 0.1)], [0.35, shade(skin, 0.17)], [0.7, skin], [1, shade(skin, -0.3)]] },
-    { id: `${id}-body`, kind: 'linear', units: 'user', x1: 205, y1: 0, x2: 395, y2: 40, stops: [[0, shade(skin, 0.14)], [0.38, shade(skin, 0.16)], [0.68, skin], [1, shade(skin, -0.28)]] },
-    { id: `${id}-rim`, kind: 'linear', units: 'box', x1: 0, y1: 0, x2: 1, y2: 0, stops: [[0, '#2A1308', 0.12], [0.24, '#2A1308', 0], [0.68, '#2A1308', 0], [1, '#2A1308', 0.2]] },
-    { id: `${id}-face`, kind: 'radial', units: 'user', cx: 292, cy: 64, r: 56, stops: [[0, shade(skin, 0.2)], [0.55, skin], [1, shade(skin, -0.26)]] },
-    { id: `${id}-hair`, kind: 'linear', units: 'box', x1: 0, y1: 0, x2: 1, y2: 1, stops: [[0, '#5A3A2A'], [0.35, hairBase], [1, '#0F0806']] },
-    { id: `${id}-hl`, kind: 'radial', units: 'box', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, '#FFFFFF', 0.34], [1, '#FFFFFF', 0]] },
-    { id: `${id}-sd`, kind: 'radial', units: 'box', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, '#2A1308', 0.4], [1, '#2A1308', 0]] },
-    { id: `${id}-gnd`, kind: 'radial', units: 'box', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, '#000000', 0.26], [1, '#000000', 0]] },
+    /* each limb is a cylinder: lit on the left, core shadow at ~80 %, bounce light on the far edge */
+    { id: `${id}-cyl`, kind: 'linear', units: 'box', x1: 0, y1: 0, x2: 1, y2: 0.08, stops: [[0, shade(skin, 0.02)], [0.18, shade(skin, 0.2)], [0.4, shade(skin, 0.12)], [0.64, skin], [0.84, shade(skin, -0.38)], [0.95, shade(skin, -0.28)], [1, shade(skin, -0.16)]] },
+    { id: `${id}-body`, kind: 'linear', units: 'user', x1: 206, y1: 0, x2: 394, y2: 30, stops: [[0, shade(skin, 0.04)], [0.2, shade(skin, 0.2)], [0.45, shade(skin, 0.12)], [0.7, shade(skin, -0.06)], [0.88, shade(skin, -0.34)], [0.97, shade(skin, -0.26)], [1, shade(skin, -0.18)]] },
+    { id: `${id}-head`, kind: 'radial', units: 'user', cx: 290, cy: 56, r: 52, stops: [[0, shade(skin, 0.26)], [0.45, shade(skin, 0.08)], [0.78, shade(skin, -0.14)], [1, shade(skin, -0.32)]] },
+    { id: `${id}-spec`, kind: 'radial', units: 'box', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, '#FFFFFF', 0.62], [0.45, '#FFFFFF', 0.22], [1, '#FFFFFF', 0]] },
+    { id: `${id}-hl`, kind: 'radial', units: 'box', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, '#FFFFFF', 0.3], [1, '#FFFFFF', 0]] },
+    { id: `${id}-sd`, kind: 'radial', units: 'box', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, dark, 0.42], [0.6, dark, 0.16], [1, dark, 0]] },
+    { id: `${id}-rimR`, kind: 'linear', units: 'box', x1: 0, y1: 0, x2: 1, y2: 0, stops: [[0, '#DCE6F2', 0], [0.9, '#DCE6F2', 0], [0.97, '#DCE6F2', 0.4], [1, '#DCE6F2', 0]] },
+    { id: `${id}-fall`, kind: 'linear', units: 'user', x1: 0, y1: 120, x2: 0, y2: 780, stops: [[0, '#FFFFFF', 0.06], [0.45, '#000000', 0], [1, '#000000', 0.16]] },
+    { id: `${id}-gnd`, kind: 'radial', units: 'box', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, '#000000', 0.3], [0.5, '#000000', 0.12], [1, '#000000', 0]] },
   ];
-  const skinF = g('skin'), bodyF = g('body'), rim = g('rim'), hl = g('hl'), sd = g('sd');
-  const line = shade(skin, -0.38);
+  const cyl = g('cyl'), bodyF = g('body'), hl = g('hl'), sd = g('sd'), sp = g('spec'), rim = g('rimR');
   const paths: FigPath[] = [];
   let curTf: string | undefined;
   const add = (d: string, fill: string, extra: Partial<FigPath> = {}) => paths.push({ d, fill, ...(curTf ? { tf: curTf } : null), ...extra });
+  const line = (d: string, op: number, sw = 1.4, col = dark) => add(d, 'none', { stroke: col, sw, opacity: op });
 
-  /* ground shadow */
-  add(ell(CX, 781, 118, 11), g('gnd'));
+  const hand = (s: number) => {
+    const w = b.armW, hx = b.sh - 10 + 37;
+    const wr: [number, number] = [CX + s * hx, 412];
+    /* palm, fingers (slightly cupped toward the thigh), thumb */
+    add(limb([[wr[0], wr[1], 16 * w], [wr[0] + s * 2, 428, 22 * w], [wr[0] + s * 2, 442, 21 * w]]), cyl);
+    add(limb([[wr[0] + s * 2, 440, 20 * w], [wr[0] + s * 1, 458, 17 * w], [wr[0] - s * 1, 474, 11 * w]]), cyl);
+    add(limb([[wr[0] - s * 7, 424, 9 * w], [wr[0] - s * 11, 440, 7.5 * w], [wr[0] - s * 11, 452, 6 * w]]), cyl);
+    for (const k of [-4, 1, 6]) line(`M ${f(wr[0] + s * k * w)} ${446} Q ${f(wr[0] + s * (k * w - 0.5))} ${458} ${f(wr[0] + s * (k * w - 1.5))} ${468}`, 0.18, 1);
+    add(ell(wr[0] - s * 3, 432, 5, 9), hl, { opacity: 0.8 });
+  };
+  const arm = (s: number, fromY: number) => {
+    const all = armSecs(b, s).filter(([, y]) => y >= fromY - 50);
+    add(limb(all), cyl);
+    add(limb(all), rim);
+    const sx = b.sh - 10;
+    if (fromY < 200) {
+      add(ell(CX + s * (sx + 2), 184, 13, 17), sp, { opacity: 0.9 });
+      add(ell(CX + s * (sx + 8), 236, 7, 26), hl);
+    }
+    /* elbow crease and forearm sheen */
+    add(ell(CX + s * (sx + 22), 312, 10, 7), sd, { opacity: 0.55 });
+    add(ell(CX + s * (sx + 27), 360, 5, 24), sp, { opacity: 0.55 });
+    hand(s);
+  };
 
-  /* long hair behind the body */
-  if (b.hair === 'long') {
-    add(sym([0, 34], [[[26, 30], [40, 52], [41, 84]], [[42, 124], [48, 176], [43, 220]], [[40, 240], [20, 248], [0, 244]]]), g('hair'), { tf: HEAD_TF });
+  if (only === 'arms') {
+    for (const s of [-1, 1]) arm(s, 300);
+    return { grads, paths };
   }
 
-  /* torso first, then legs (same body-wide gradient, so there is no seam at the hips) */
-  /* torso */
-  add(sym([0, 126], [[[22, 126], [62, 134], [b.sh, 150]], [[b.sh + 4, 162], [b.bust + 8, 192], [b.bust, 232]], [[b.bust - 6, 262], [b.waist, 290], [b.waist, 322]], [[b.waist, 352], [b.hip, 385], [b.hip, 412]], [[b.hip, 442], [52, 474], [0, 480]]]), bodyF);
+  /* floor contact shadow */
+  add(ell(CX, 782, 120, 10), g('gnd'));
+  add(ell(CX, 780, 70, 5), g('gnd'));
+
+  /* legs (behind the torso so the hips stay smooth) */
   for (const s of [-1, 1]) {
     const lx = b.legX, k = b.leg;
-    const legSecs: [number, number, number][] = [[CX + s * lx, 400, b.thigh * 1.02], [CX + s * (lx - 1), 505, b.thigh * 0.86], [CX + s * (lx - 2), 590, 52 * k], [CX + s * (lx - 3), 642, 54 * k], [CX + s * (lx - 5), 700, 36 * k], [CX + s * (lx - 6), 746, 23 * k]];
-    add(limb(legSecs), bodyF);
-    add(limb([[CX + s * (lx - 6), 744, 23 * k], [CX + s * (lx - 5), 764, 25 * k], [CX + s * (lx + 1), 780, 15 * k]]), bodyF);
-    add(limb([[CX + s * (lx - 1), 505, b.thigh * 0.86], [CX + s * (lx - 2), 590, 52 * k], [CX + s * (lx - 3), 642, 54 * k], [CX + s * (lx - 5), 700, 36 * k], [CX + s * (lx - 6), 746, 23 * k]]), rim);
-    add(ell(CX + s * (lx - 3), 600, 14, 20), hl);
-    add(ell(CX + s * (lx - 2), 650, 10, 34), hl);
-    add(ell(CX + s * (lx - 12), 515, 14, 62), hl, { opacity: 0.7 });
+    add(limb(legSecs(b, s)), bodyF);
+    add(limb(legSecs(b, s)), rim);
+    /* feet: female on demi-pointe, male flat and slightly turned out */
+    if (male) add(limb([[CX + s * (lx - 6), 744, 24 * k], [CX + s * (lx - 2), 764, 28 * k], [CX + s * (lx + 6), 778, 20 * k]]), cyl);
+    else add(limb([[CX + s * (lx - 6), 744, 21], [CX + s * (lx - 5), 762, 22], [CX + s * (lx - 3), 776, 14]]), cyl);
+    add(ell(CX + s * (lx - 6), 742, 6, 5), sd, { opacity: 0.6 });
+    /* kneecap, shin and thigh highlights, knee hollow */
+    add(ell(CX + s * (lx - 5), 598, 12, 16), sp, { opacity: 0.75 });
+    add(ell(CX + s * (lx - 4), 622, 14, 6), sd, { opacity: 0.45 });
+    add(ell(CX + s * (lx - 8), 668, 6, 36), sp, { opacity: 0.5 });
+    add(ell(CX + s * (lx - 14), 490, 12, 58), sp, { opacity: 0.45 });
+    add(ell(CX + s * (lx + 8), 708, 6, 18), sd, { opacity: 0.35 });
   }
-  add(ell(CX, 500, 3.5, 42), sd, { opacity: 0.8 });
+  /* inner-thigh occlusion */
+  add(ell(CX, 512, 6, 52), sd, { opacity: 0.85 });
+
+  /* torso */
+  add(torsoD(b), bodyF);
+  add(torsoD(b), rim);
+  /* side planes, waist and hip */
+  for (const s of [-1, 1]) {
+    add(ell(CX + s * (b.waist - 4), 300, 12, 60), sd, { opacity: s > 0 ? 0.75 : 0.3 });
+    add(ell(CX + s * (b.hip - 26), 404, 18, 30), s < 0 ? sp : sd, { opacity: s < 0 ? 0.5 : 0.3 });
+    /* armpit occlusion */
+    add(ell(CX + s * (b.bust - 2), 204, 9, 22), sd, { opacity: 0.7 });
+  }
   if (male) {
-    add(ell(CX - 36, 232, 34, 22), hl);
-    add(ell(CX + 36, 232, 34, 22), hl, { opacity: 0.4 });
-    add(ell(CX, 300, 28, 50), hl, { opacity: 0.4 });
+    for (const s of [-1, 1]) {
+      add(ell(CX + s * 36, 214, 34, 26), s < 0 ? sp : hl, { opacity: s < 0 ? 0.55 : 0.35 });
+      add(ell(CX + s * 38, 246, 30, 7), sd, { opacity: 0.4 });
+    }
+    add(ell(CX, 300, 26, 46), hl, { opacity: 0.45 });
+    line(`M ${CX} 168 L ${CX} 244`, 0.06, 2);
   } else {
-    add(ell(CX - 33, 236, 26, 22), hl);
-    add(ell(CX + 33, 236, 26, 22), hl, { opacity: 0.55 });
-    add(ell(CX, 270, 10, 18), sd, { opacity: 0.35 });
-    add(ell(CX - 20, 356, 26, 34), hl, { opacity: 0.55 });
+    for (const s of [-1, 1]) {
+      /* bust: highlight on the upper plane, soft shadow under */
+      add(ell(CX + s * 34, 228, 27, 24), s < 0 ? sp : hl, { opacity: s < 0 ? 0.6 : 0.4 });
+      add(ell(CX + s * 34, 258, 26, 8), sd, { opacity: s < 0 ? 0.35 : 0.55 });
+    }
+    line(`M ${CX} 160 Q ${CX - 1} 200 ${CX} 232`, 0.05, 2);
+    add(ell(CX - 14, 316, 22, 36), hl, { opacity: 0.55 });
+    add(ell(CX, 346, 2.2, 3.2), sd, { opacity: 0.9 });
   }
-  /* collarbones */
-  add(`M ${CX - 14} 138 Q ${CX - 40} 134 ${CX - b.sh + 14} 148 M ${CX + 14} 138 Q ${CX + 40} 134 ${CX + b.sh - 14} 148`, 'none', { stroke: line, sw: 1.4, opacity: 0.35 });
+  /* collarbones and the notch at the neck */
+  for (const s of [-1, 1]) {
+    line(`M ${CX + s * 10} 140 Q ${CX + s * 38} 134 ${CX + s * (b.sh - 16)} 146`, 0.22, 1.6);
+    add(ell(CX + s * 36, 132, 20, 4), sp, { opacity: s < 0 ? 0.5 : 0.2 });
+  }
+  add(ell(CX, 142, 6, 4), sd, { opacity: 0.6 });
 
   /* neck */
-  add(limb([[CX, 92, b.neck], [CX, 114, b.neck + 1], [CX, 138, b.neck + 12]]), bodyF);
-  add(limb([[CX, 92, b.neck], [CX, 114, b.neck + 1], [CX, 138, b.neck + 12]]), rim);
-  add(ell(CX, 106, b.neck * 0.8, 9), sd, { opacity: 0.95 });
+  const neck = limb([[CX, 96, b.neck], [CX, 116, b.neck + 1], [CX, 140, b.neck + 14]]);
+  add(neck, cyl);
+  add(neck, rim);
+  add(ell(CX, 104, b.neck * 0.72, 9), sd, { opacity: 0.85 });
+  add(ell(CX - 5, 122, 4, 12), hl, { opacity: 0.7 });
 
-  /* arms: upper arm, forearm, hand, thumb */
-  for (const s of [-1, 1]) {
-    const w = b.armW;
-    const sx = b.sh - 5;
-    add(limb([[CX + s * sx, 164, 34 * w], [CX + s * (sx + 9), 235, 33 * w], [CX + s * (sx + 22), 306, 26 * w], [CX + s * (sx + 28), 345, 27 * w], [CX + s * (sx + 38), 412, 16 * w]]), skinF);
-    const hx = sx + 40;
-    add(limb([[CX + s * hx, 412, 17 * w], [CX + s * (hx + 2), 432, 23 * w], [CX + s * (hx + 5), 462, 10 * w]]), skinF);
-    add(limb([[CX + s * (hx - 8), 428, 9 * w], [CX + s * (hx - 12), 450, 6 * w]]), skinF);
-    add(ell(CX + s * (sx + 4), 188, 14, 14), hl);
-    add(ell(CX + s * (sx + 2), 250, 9, 30), hl, { opacity: 0.6 });
-    add(ell(CX + s * (sx + 28), 366, 7, 28), hl, { opacity: 0.55 });
-    add(ell(CX + s * (sx + 22), 304, 12, 14), sd, { opacity: 0.25 });
-  }
+  /* arms */
+  for (const s of [-1, 1]) arm(s, 0);
 
-  /* head (everything from here on is scaled with the head) */
+
+  /* head: a smooth sculpted mannequin head with no painted features */
   curTf = HEAD_TF;
-  const faceD = male
-    ? sym([0, 36], [[[16, 36], [25, 46], [25, 64]], [[25, 80], [23, 91], [17, 97]], [[12, 102], [6, 103], [0, 103]]])
-    : sym([0, 38], [[[15, 38], [23, 48], [23, 63]], [[23, 77], [20, 88], [14, 95]], [[10, 99], [5, 101], [0, 101]]]);
-  for (const s of [-1, 1]) add(ell(CX + s * 24.5, 70, 4.5, 9), g('face'), { tf: HEAD_TF });
-  add(faceD, g('face'), { tf: HEAD_TF });
-  add(ell(CX - 8, 56, 14, 10), hl, { opacity: 0.55, tf: HEAD_TF });
-
+  const headD = male
+    ? sym([0, 30], [[[19, 30], [27, 44], [26, 64]], [[26, 80], [23, 91], [16, 98]], [[11, 103], [5, 104], [0, 104]]])
+    : sym([0, 31], [[[18, 31], [25, 45], [24, 63]], [[24, 78], [20, 89], [13, 96]], [[9, 100], [4, 102], [0, 102]]]);
+  for (const s of [-1, 1]) add(ell(CX + s * 24.5, 70, 3.6, 8), g('head'));
+  add(headD, g('head'));
+  add(headD, rim);
   if (!back) {
-    /* face details */
-    const eyeY = male ? 67 : 68;
+    /* the sculpt: brow plane, soft eye hollows, nose ridge, cheek and jaw planes */
     for (const s of [-1, 1]) {
-      add(`M ${CX + s * 5} ${eyeY} Q ${CX + s * 10} ${eyeY - 3.5} ${CX + s * 15} ${eyeY} Q ${CX + s * 10} ${eyeY + 3} ${CX + s * 5} ${eyeY} Z`, '#2B1B16', { opacity: 0.88 });
-      add(`M ${CX + s * 4} ${eyeY - 6} Q ${CX + s * 10} ${eyeY - 9.5} ${CX + s * 16} ${eyeY - 6}`, 'none', { stroke: hairBase, sw: male ? 2.2 : 1.5, opacity: 0.85 });
+      add(ell(CX + s * 10, 70, 10, 6.5), sd, { opacity: s < 0 ? 0.2 : 0.3 });
+      add(ell(CX + s * 14, 82, 7, 6), s < 0 ? hl : sd, { opacity: s < 0 ? 0.6 : 0.3 });
     }
-    add(`M ${CX} ${eyeY + 3} Q ${CX - 3} ${eyeY + 13} ${CX - 1} ${eyeY + 15} Q ${CX + 2} ${eyeY + 17} ${CX + 4} ${eyeY + 14}`, 'none', { stroke: line, sw: 1.3, opacity: 0.45 });
-    add(`M ${CX - 8} 90 Q ${CX} ${male ? 87 : 86} ${CX + 8} 90 Q ${CX} ${male ? 94 : 95} ${CX - 8} 90 Z`, male ? '#A5645A' : '#B65A6E', { opacity: male ? 0.7 : 0.9 });
-    if (!male) for (const s of [-1, 1]) add(ell(CX + s * 14, 82, 7, 5), '#E0707F', { opacity: 0.16 });
+    add(ell(CX - 0.5, 74, 2.6, 9), sp, { opacity: 0.7 });
+    add(ell(CX + 1.5, 85, 4, 2), sd, { opacity: 0.55 });
+    add(ell(CX, 92, 6, 1.8), sd, { opacity: 0.3 });
+    add(ell(CX, 98, 6, 3), hl, { opacity: 0.6 });
   }
-
-  /* hair on the head */
-  if (back) {
-    add(sym([0, 33], [[[24, 33], [30, 50], [29, 70]], [[29, 90], [22, 101], [0, 104]]]), g('hair'));
-  } else if (male) {
-    add(sym([0, 33], [[[22, 33], [30, 46], [28, 64]], [[27, 56], [14, 49], [0, 51]]]), g('hair'));
-  } else {
-    add(sym([0, 33], [[[22, 33], [31, 48], [29, 78]], [[28, 62], [16, 49], [0, 52]]]), g('hair'));
-  }
-  add(`M ${CX - 14} 40 Q ${CX - 4} 36 ${CX + 10} 40`, 'none', { stroke: '#FFFFFF', sw: 2.4, opacity: 0.22 });
+  add(ell(CX + 14, 92, 9, 10), sd, { opacity: 0.4 });
+  add(ell(CX - 9, 46, 12, 9), sp, { opacity: 0.9 });
+  add(ell(CX - 16, 64, 4, 9), hl, { opacity: 0.6 });
   return { grads, paths };
 }
 

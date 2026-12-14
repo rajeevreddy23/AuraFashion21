@@ -118,7 +118,15 @@ function bodice(s: GarmentSpec, bottom: number): string {
   return `${left} ${right} ${necklineD(s, nh, 'right')} Z`;
 }
 
-const SLEEVE_LEN = { none: 0, cap: 34, short: 78, elbow: 150, three_quarter: 215, full: 292, puff: 70, bell: 230, cold_shoulder: 200 } as const;
+export const SLEEVE_LEN = { none: 0, cap: 34, short: 78, elbow: 150, three_quarter: 215, full: 292, puff: 70, bell: 230, cold_shoulder: 200 } as const;
+
+/** lowest point of the sleeve cuff on the artboard, or null when the garment has no sleeves */
+export function sleeveBottom(s: GarmentSpec): number | null {
+  const len = SLEEVE_LEN[s.sleeve];
+  if (!len || s.neckline === 'halter') return null;
+  const cuffHalf = s.sleeve === 'bell' ? 70 : s.sleeve === 'full' || s.sleeve === 'three_quarter' ? 24 : s.sleeve === 'elbow' ? 30 : 36;
+  return SH_Y + 8 + 0.95 * len + 0.3 * cuffHalf;
+}
 
 function sleeve(s: GarmentSpec, side: -1 | 1): string | null {
   const len = SLEEVE_LEN[s.sleeve];
