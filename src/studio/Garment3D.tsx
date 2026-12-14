@@ -23,6 +23,7 @@ import { clearLive, registerLive } from './export/live';
 import { DEFAULT_RENDER, RenderSettings, cameraFor, rigOf, rotateY } from './render';
 import { BodyDims, bodyColliders, bodyDims, Clip, clipAt, DEFAULT_SIM, hipJointY, kneeY, newPose, petticoatShape, Pose, PoseKey, SHEET_GRID, SimSettings, simEnv, SKIRT_GRID, stepPose, stool, SUBSTEPS, toStage } from './physics/rig';
 import { realHairGeometry, realHeadGeometry, realHeadInfo } from './realHead';
+import { hasRealBody, realBodyMesh } from './realBody';
 import { footGeometry, forearmGeometry, handGeometry, headGeometry, legGeometry, neckGeometry, torsoGeometry, upperArmGeometry } from './humanGeo';
 export type { Clip } from './physics/rig';
 export type { SimSettings } from './physics/rig';
@@ -175,6 +176,22 @@ function RealHead({ male, k, hs, skin, hairColor, hairStyle, iris, wire, skinPro
   );
 }
 
+/** the realistic body (realBody.ts), fitted to the rig and measurements; its bones follow the same pose as ArmPivot / LegPivot */
+function RealBody({ fit, material }: { fit: Parameters<typeof realBodyMesh>[0]; material: THREE.Material }) {
+  const sim = useContext(SimCtx);
+  const body = useMemo(() => realBodyMesh(fit, material), [fit, material]);
+  useEffect(() => () => body.mesh.geometry.dispose(), [body]);
+  useFrame(() => {
+    const p = sim?.pose.current;
+    const { upL, upR, thL, shL, thR, shR } = body.bones;
+    upL.rotation.set(-(p?.armsFwd?.[0] ?? 0), 0, ARM_ANGLE + (p?.arms?.[0] ?? 0), 'XZY');
+    upR.rotation.set(-(p?.armsFwd?.[1] ?? 0), 0, -(ARM_ANGLE + (p?.arms?.[1] ?? 0)), 'XZY');
+    thL.rotation.x = -(p?.legs[1] ?? 0); shL.rotation.x = p?.knees[1] ?? 0;
+    thR.rotation.x = -(p?.legs[0] ?? 0); shR.rotation.x = p?.knees[0] ?? 0;
+  });
+  return <primitive object={body.mesh} />;
+}
+
 function Avatar({ d, wire }: { d: Design; wire: boolean }) {
   const b = d.body;
   const male = d.sex === 'm';
@@ -218,6 +235,36 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
     : <meshPhysicalMaterial color={skin} roughness={0.52} metalness={0} sheen={0.45} sheenRoughness={0.75} sheenColor="#ff8f78" clearcoat={0.06} clearcoatRoughness={0.45} specularIntensity={0.45} wireframe={wire} />;
   const shoeMat = <meshPhysicalMaterial color={mannequin ? MANNEQUIN : male ? '#26262b' : '#5E1A26'} roughness={male ? 0.35 : 0.42} clearcoat={0.5} clearcoatRoughness={0.25} />;
   const legX = hipR * 0.46;
+  const headProps = { roughness: 0.5, metalness: 0, sheen: 0.45, sheenRoughness: 0.75, sheenColor: '#ff8f78', clearcoat: 0.05, clearcoatRoughness: 0.45, specularIntensity: 0.4 };
+  const head3D = (
+    <group position={[0, headY + 0.02 * k, 0.012]}>
+      {mannequin ? (
+        <mesh geometry={head} castShadow>{skinMat}</mesh>
+      ) : (
+        <RealHead male={male} k={k} hs={hs} skin={skin} hairColor={hairColor} hairStyle={hairStyle} iris={d.eyeColor ?? '#4a2b18'} wire={wire} skinProps={headProps} />
+      )}
+    </group>
+  );
+  // a real anatomical body under the real head (women for now); the dress form keeps its sculpted parts
+  const real = !mannequin && hasRealBody(male ? 'male' : 'female');
+  const bodyMat = useMemo(() => new THREE.MeshPhysicalMaterial({ color: skin, vertexColors: true, roughness: 0.52, metalness: 0, sheen: 0.2, sheenRoughness: 0.75, sheenColor: new THREE.Color('#e8a090'), clearcoat: 0.06, clearcoatRoughness: 0.45, specularIntensity: 0.45 }), [skin]);
+  useEffect(() => () => bodyMat.dispose(), [bodyMat]);
+  useEffect(() => { bodyMat.wireframe = wire; }, [bodyMat, wire]);
+  const fit = useMemo(() => {
+    if (!real) return null;
+    const info = realHeadInfo('female');
+    const sc = (1.65 * k) / info.height;
+    const eye: [number, number, number] = [0, headY + 0.02 * k + 0.04 * hs, 0.012 - info.neck[2] * sc];
+    return { k, eye, sc, waistY, sh, legX, hipJointY: 0.82 * k, kneeY: 0.45 * k, upperL, foreL, armAngle: ARM_ANGLE, armR: [r0, r1, r2] as [number, number, number], torso };
+  }, [real, k, headY, hs, waistY, sh, legX, upperL, foreL, r0, r1, r2, torso]);
+  if (real && fit) {
+    return (
+      <group>
+        <RealBody fit={fit} material={bodyMat} />
+        {head3D}
+      </group>
+    );
+  }
   return (
     <group>
       <mesh geometry={torso} castShadow receiveShadow>{skinMat}</mesh>
