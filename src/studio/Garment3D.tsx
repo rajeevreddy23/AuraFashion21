@@ -81,9 +81,9 @@ function clothProps(f: Fabric, heat: boolean) {
   return {
     roughness: w === 'satin' ? 0.42 + f.roughness * 0.3 : w === 'leather' ? 0.5 : 0.62 + f.roughness * 0.35,
     metalness: Math.min(0.25, f.metallic * 0.22),
-    sheen: w === 'velvet' ? 1 : w === 'satin' ? 0.75 : 0.45 + smooth * 0.3,
+    sheen: w === 'velvet' ? 1 : w === 'satin' ? 0.6 : 0.25 + smooth * 0.25,
     sheenRoughness: w === 'velvet' ? 0.45 : w === 'satin' ? 0.35 : 0.7,
-    sheenColor: w === 'velvet' ? base.clone().lerp(new THREE.Color('#ffffff'), 0.25) : base.clone().lerp(new THREE.Color('#ffffff'), 0.6),
+    sheenColor: w === 'velvet' ? base.clone().lerp(new THREE.Color('#ffffff'), 0.25) : base.clone().lerp(new THREE.Color('#ffffff'), 0.2),
     clearcoat: 0,
     specularIntensity: w === 'satin' ? 0.6 : w === 'leather' ? 0.5 : 0.25,
   };
@@ -329,7 +329,36 @@ function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire
     [cm(b.shoulder) / 2 * 0.76, waistY + 0.38 * k],
     [0.07, waistY + 0.415 * k],
   ], [bustR, waistR, bottom, waistY, k, b.shoulder]);
-  const geo = useMemo(() => lathe(profile, 64), [profile]);
+  const geo = useMemo(() => {
+    const g = lathe(profile, 64);
+    if (d.sex !== 'm') {
+      // shape the bodice over the bust, as a fitted choli is darted, so the body never shows through it
+      const br = cm(b.bust) / (2 * Math.PI) * 1.05;
+      const by = waistY + 0.23 * k;
+      const g2 = (t: number, s: number) => Math.exp(-(t * t) / (2 * s * s));
+      const pa = g.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pa.count; i++) {
+        const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+        if (z <= 0) continue;
+        const bump = 0.16 * br * (g2(x - br * 0.42, br * 0.34) + g2(x + br * 0.42, br * 0.34)) * g2(y - by, 0.08 * k);
+        pa.setZ(i, z + bump * Math.min(1, z / (br * 0.4)));
+      }
+      g.computeVertexNormals();
+      // the lathe seam runs down the front: average the normals of its twin vertices so no line shows
+      const nr = g.attributes.normal as THREE.BufferAttribute;
+      const seen = new Map<string, number>();
+      for (let i = 0; i < pa.count; i++) {
+        const key = `${pa.getX(i).toFixed(5)},${pa.getY(i).toFixed(5)},${pa.getZ(i).toFixed(5)}`;
+        const j = seen.get(key);
+        if (j === undefined) { seen.set(key, i); continue; }
+        const nx = nr.getX(i) + nr.getX(j), ny = nr.getY(i) + nr.getY(j), nz = nr.getZ(i) + nr.getZ(j);
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nr.setXYZ(i, nx / l, ny / l, nz / l);
+        nr.setXYZ(j, nx / l, ny / l, nz / l);
+      }
+    }
+    return g;
+  }, [profile, d.sex, b.bust, waistY, k]);
   const frame = useMemo(() => ({ profile, hemY: profile[0][1], neckY: waistY + 0.405 * k, waistY, k }), [profile, waistY, k]);
   const f = d.fabrics.blouse;
   const tex = useMemo(() => (heat ? null : partTexture(d, 'blouse')), [d, heat]);
@@ -1080,12 +1109,12 @@ export default function Garment3D(props: Garment3DProps) {
     <Canvas
       shadows="soft"
       dpr={[1, 1.5]}
-      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: r.exposure }}
+      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping, toneMappingExposure: r.exposure }}
       camera={{ position: [0, 1.0, 3.4], fov: r.fov }}
       style={{ flex: 1, backgroundColor: bg }}
     >
       <color attach="background" args={[bg]} />
-      <StudioEnvironment />
+      <StudioEnvironment intensity={0.5} />
       <hemisphereLight args={[rig.ambient.sky, rig.ambient.ground, rig.ambient.intensity]} />
       {/* lights of the chosen rig; the default (softbox) is key high front-right with soft shadows, cool fill, rim behind */}
       {rig.lights.map((l, i) => (l.shadow ? (
@@ -1102,7 +1131,7 @@ export default function Garment3D(props: Garment3DProps) {
       {floor === 'plain' && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]} receiveShadow>
           <circleGeometry args={[4, 64]} />
-          <meshStandardMaterial color={bg} roughness={0.95} />
+          <meshStandardMaterial color={new THREE.Color(bg).multiplyScalar(0.82)} roughness={0.95} />
         </mesh>
       )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
