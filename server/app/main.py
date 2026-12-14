@@ -593,7 +593,8 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
     entity = evt.get("payload", {}).get("payment", {}).get("entity", {})
     p = db.scalar(select(Payment).where(Payment.gateway_order_id == entity.get("order_id", "")))
     if p:
-        if evt.get("event") in ("payment.captured", "order.paid") and entity.get("amount") == p.amount:
+        if evt.get("event") in ("payment.captured", "order.paid") and entity.get("amount") == p.amount \
+                and entity.get("currency", "INR") == "INR":
             p.gateway_payment_id = p.gateway_payment_id or entity.get("id")
             S.fulfil(db, p)
         elif evt.get("event") == "payment.failed" and p.status == "created":
