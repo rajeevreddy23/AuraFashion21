@@ -8,6 +8,8 @@ import { Photo } from '@/components/Photo';
 import { useApp, useProduct } from '@/store/useApp';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { customiseProduct } from '@/studio/fromProduct';
+import { useWide } from '@/components/Nav';
+import { ProductRails, ServiceStrip } from '@/components/product/Extras';
 
 const CHART = [
   ['S', '34"', '28"', '42"'],
@@ -29,6 +31,7 @@ export default function ProductDetail() {
   const [chart, setChart] = useState(false);
   const [vi, setVi] = useState(0);
   const [img, setImg] = useState(0);
+  const wide = useWide();
 
   if (!p) return <Screen header={<BackHeader title="Product Detail" />}><T>Product not found</T></Screen>;
   const variant = p.variants[Math.min(vi, p.variants.length - 1)];
@@ -49,7 +52,8 @@ export default function ProductDetail() {
       pad={false}
       header={
         <BackHeader
-          title="Product Detail"
+          title={p.boutique}
+          sub={p.category}
           right={
             <>
               <IconBtn name={wish ? 'favorite' : 'favorite_border'} color={wish ? colors.maroon : colors.onSurface} onPress={() => toggle(p.id)} />
@@ -75,7 +79,8 @@ export default function ProductDetail() {
         </Row>
       }
     >
-      <View>
+      <View style={wide ? st.wideRow : null}>
+      <View style={wide ? st.galleryWide : null}>
         <Pressable onPress={() => setImg((i) => (i + 1) % shots.length)} accessibilityLabel="Next photo">
           <Photo src={shots[Math.min(img, shots.length - 1)]} label={`${p.title} — ${variant.name}`} style={{ width: '100%', aspectRatio: 4 / 5 }}>
             <View style={st.aiTag}>
@@ -102,7 +107,7 @@ export default function ProductDetail() {
         ) : null}
       </View>
 
-      <View style={{ padding: 16, gap: 10 }}>
+      <View style={[{ padding: 16, gap: 10 }, wide && { flex: 1, paddingTop: 0, minWidth: 0 }]}>
         <Row style={{ justifyContent: 'space-between' }}>
           <T v="headlineMd" style={{ flex: 1 }}>{p.title}</T>
           <Row gap={4} style={st.rating}>
@@ -174,6 +179,7 @@ export default function ProductDetail() {
         ) : null}
 
         <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>{p.description}</T>
+        <ServiceStrip />
 
         <View style={[st.tryCard, shadow]}>
           <T v="titleSm">Try it on before you buy</T>
@@ -209,13 +215,17 @@ export default function ProductDetail() {
             </Row>
           </View>
         ) : null}
+        <ProductRails p={p} />
         <Notice tone="grey" icon="local_shipping" text={`Free delivery above ${rupee(COMMERCE.freeShippingAbove)} • 7-day return on ready-to-wear (${rupee(COMMERCE.nonDefectReturnFee)} pickup fee if not defective) • prepaid only`} />
+      </View>
       </View>
     </Screen>
   );
 }
 
 const st = StyleSheet.create({
+  wideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 24, paddingHorizontal: 24, paddingTop: 24 },
+  galleryWide: { width: '46%', maxWidth: 560, borderRadius: radius.lg, overflow: 'hidden' },
   aiTag: { position: 'absolute', left: 12, top: 12, flexDirection: 'row', gap: 4, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.base },
   dots: { position: 'absolute', bottom: 12, alignSelf: 'center', left: 0, right: 0, justifyContent: 'center' },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.8)' },
