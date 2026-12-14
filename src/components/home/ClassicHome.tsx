@@ -23,7 +23,7 @@ import { IMAGES, styleSource } from '@/data/images';
 import { TemplateId } from '@/sketch/types';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { PRESETS, THEMES } from '@/data/groupThemes';
-import { AnnounceBar, FeatureCarousel, FeatureSuite, HowItWorks, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
+import { AnnounceBar, DiscoverCards, FeatureCarousel, FeatureSuite, HowItWorks, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
 
 const DEMO_FAMILY = PRESETS[1].members.map((m, i) => ({ ...m, id: 'f' + i }));
 
@@ -243,6 +243,11 @@ export default function ClassicHome() {
           </Section>
         )}
 
+        {/* editorial pages */}
+        <PremiumSection kicker="DISCOVER" title="Beyond the collection">
+          <DiscoverCards />
+        </PremiumSection>
+
         {/* family & group theme outfits */}
         <Section kicker="FAMILY & GROUPS" title="One theme, the whole family" more={() => router.push('/group')}>
           <PressScale onPress={() => router.push('/group')}>
@@ -344,7 +349,7 @@ export default function ClassicHome() {
             <Text style={[st.brand, { color: '#fff' }]}>Dressmate</Text>
             <Text style={[st.body, { color: 'rgba(255,255,255,0.7)', marginTop: 4 }]}>Indian couture, tried on and tailored.</Text>
             <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 16 }}>
-              {[['Orders', '/orders'], ['Wallet', '/wallet'], ['Get it stitched', '/custom/request'], ['Account', '/(tabs)/profile']].map(([l, h]) => (
+              {[['Lookbook', '/lookbook'], ['Ateliers', '/ateliers'], ['Explore', '/explore'], ['Orders', '/orders'], ['Wallet', '/wallet'], ['Get it stitched', '/custom/request'], ['Account', '/(tabs)/profile']].map(([l, h]) => (
                 <Pressable key={l} onPress={() => router.push(h as never)} style={st.footLink}><Text style={st.footLinkT}>{l}</Text></Pressable>
               ))}
             </Row>

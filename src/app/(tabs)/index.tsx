@@ -24,7 +24,7 @@ import { TemplateId } from '@/sketch/types';
 import ClassicHome from '@/components/home/ClassicHome';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { THEMES } from '@/data/groupThemes';
-import { FeatureCarousel, FeatureSuite, HowItWorks, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
+import { DiscoverCards, FeatureCarousel, FeatureSuite, HowItWorks, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
 
 const SQUAD = [
   { id: 's1', name: 'you', age: 'woman' as const, outfit: 'lehenga' as const },
@@ -296,6 +296,11 @@ function GenZHome() {
           </FadeInUp>
         )}
 
+        {/* editorial pages */}
+        <PremiumSection kicker="GO DEEPER" title="lookbook, boutiques & more ✦" delay={230}>
+          <DiscoverCards />
+        </PremiumSection>
+
         {/* today's drops */}
         <FadeInUp delay={240} style={st.sec}>
           <Title k="TODAY'S DROPS" title="steals ending tonight" more={() => router.push('/(tabs)/shop')} />
@@ -422,7 +427,7 @@ function GenZHome() {
             <Text style={st.pfootBrand}>dressmate</Text>
             <Text style={[st.body, { color: 'rgba(255,255,255,0.8)' }]}>your fashion mate ✦</Text>
             <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 14 }}>
-              {[['orders', '/orders'], ['wallet', '/wallet'], ['get it stitched', '/custom/request'], ['account', '/(tabs)/profile']].map(([l, h]) => (
+              {[['lookbook', '/lookbook'], ['boutiques', '/ateliers'], ['explore', '/explore'], ['orders', '/orders'], ['wallet', '/wallet'], ['get it stitched', '/custom/request'], ['account', '/(tabs)/profile']].map(([l, h]) => (
                 <Pressable key={l} onPress={() => router.push(h as never)} style={st.pfootLink}><Text style={st.pfootLinkT}>{l}</Text></Pressable>
               ))}
             </Row>

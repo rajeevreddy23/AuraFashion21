@@ -12,11 +12,11 @@ const CATS = SHOP_CATS[GENZ ? 'genz' : 'classic'];
 const SORTS = ['Popular', 'Price: Low', 'Price: High', 'Rating'] as const;
 
 export default function Shop() {
-  const params = useLocalSearchParams<{ cat?: string }>();
+  const params = useLocalSearchParams<{ cat?: string; q?: string }>();
   const allProducts = useApp((s) => s.products);
   const products = useMemo(() => allProducts.filter((p) => inMode(p, GENZ)), [allProducts]);
   const [cat, setCat] = useState(params.cat && CATS.includes(params.cat) ? params.cat : 'All');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(typeof params.q === 'string' ? params.q.slice(0, 60) : '');
   const [sort, setSort] = useState<(typeof SORTS)[number]>('Popular');
   const [showSort, setShowSort] = useState(false);
 

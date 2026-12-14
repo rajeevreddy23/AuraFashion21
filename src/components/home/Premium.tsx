@@ -237,7 +237,8 @@ export function AnnounceBar() {
 }
 
 /* ------------------------------------------------------------------ feature suite */
-const SUITE: { i: string; t: string; z: string; s: string; zs: string; href: string }[] = [
+export type Tile = { i: string; t: string; z: string; s: string; zs: string; href: string };
+export const SUITE: Tile[] = [
   { i: 'checkroom', t: 'Virtual try-on', z: 'try-on', s: 'Any dress on your photo', zs: 'any fit, your pic', href: '/tryon/share' },
   { i: 'link', t: 'Try from any site', z: 'any link', s: 'Paste a link or screenshot', zs: 'myntra, ajio, insta', href: '/tryon/share' },
   { i: 'view_in_ar', t: '3D design studio', z: '3d studio', s: 'Design and turn it in 3D', zs: 'spin your fit', href: '/(tabs)/design' },
@@ -252,14 +253,14 @@ const SUITE: { i: string; t: string; z: string; s: string; zs: string; href: str
   { i: 'account_balance_wallet', t: 'Dressmate wallet', z: 'wallet', s: 'Top up, refunds in seconds', zs: 'instant refunds', href: '/wallet' },
 ];
 
-export function FeatureSuite() {
+export function FeatureSuite({ items = SUITE, max = 6 }: { items?: Tile[]; max?: number }) {
   const wide = useWide();
   const { width } = useWindowDimensions();
-  const cols = width >= 1200 ? 6 : wide ? 4 : width >= 560 ? 3 : 2;
+  const cols = Math.min(max, width >= 1200 ? 6 : wide ? 4 : width >= 560 ? 3 : 2);
   const tint = [pal.bubble, pal.butter, pal.lilac, pal.mint, pal.sky, pal.peach];
   return (
     <View style={cs.grid}>
-      {SUITE.map((f, k) => (
+      {items.map((f, k) => (
         <View key={f.t} style={{ width: `${100 / cols}%`, padding: GENZ ? 6 : 5 }}>
           <PressScale onPress={go(f.href)} accessibilityRole="link" accessibilityLabel={`${f.t}: ${f.s}`}>
             {GENZ ? (
@@ -438,4 +439,52 @@ const cs = StyleSheet.create({
   zKickPlain: { fontFamily: fonts.headExtra, fontSize: 12, letterSpacing: 1.2, color: '#C2257A' },
   zH2: { fontFamily: fonts.display, fontSize: 28, lineHeight: 31, color: INK, letterSpacing: -0.8, marginTop: 2 },
   zSub: { fontFamily: fonts.bodyMedium, fontSize: 14, color: '#5E4B66', marginTop: 4 },
+});
+
+/* ------------------------------------------------------------------ discover: the editorial pages */
+const DISCOVER = [
+  { href: '/lookbook', photo: 'black-sequin-front', k: 'THE LOOKBOOK', t: 'Stories from\nthe atelier', z: 'the\nlookbook', s: 'Four chapters, every piece shoppable.', zs: 'four edits, all shoppable', bg: pal.lilac },
+  { href: '/ateliers', photo: 'ruffle-champagne-front', k: 'OUR ATELIERS', t: 'Meet the\nmakers', z: 'meet the\nboutiques', s: 'Verified boutiques and what they make.', zs: 'real people, real stitching', bg: pal.butter },
+  { href: '/explore', photo: 'rosegold-crystal-front', k: 'EXPLORE', t: 'Everything in\none place', z: 'explore\neverything', s: 'Every Dressmate feature, mapped.', zs: 'the whole app, mapped', bg: pal.mint },
+];
+export function DiscoverCards() {
+  const { width } = useWindowDimensions();
+  const wide = useWide();
+  const row = width >= 700;
+  const h = wide ? 380 : row ? 300 : 230;
+  return (
+    <View style={[{ gap: 14 }, row && { flexDirection: 'row' }]}>
+      {DISCOVER.map((d) => (
+        <View key={d.href} style={row ? { flex: 1 } : null}>
+          <PressScale onPress={go(d.href)} accessibilityRole="link" accessibilityLabel={`${d.k}: ${d.s}`}>
+            <View style={[{ height: h, overflow: 'hidden' }, GENZ ? [ds.zDisc, sticker(4), { backgroundColor: d.bg }] : ds.cDisc]}>
+              <View style={GENZ ? { position: 'absolute', right: 0, top: 0, bottom: 0, width: row ? '100%' : '55%' } : StyleSheet.absoluteFill}><TopImg src={d.photo} /></View>
+              {GENZ ? (
+                <LinearGradient colors={[d.bg, d.bg + '00']} start={{ x: 0, y: row ? 1 : 0.5 }} end={{ x: row ? 0 : 1, y: row ? 0.35 : 0.5 }} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
+              ) : (
+                <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.88)']} locations={[0.25, 0.55, 1]} style={StyleSheet.absoluteFill} />
+              )}
+              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 18 }}>
+                <Text style={GENZ ? [cs.zKickPlain, { color: INK }] : [cs.cKick, { color: colors.goldLight }]}>{GENZ ? d.k.toLowerCase() : d.k}</Text>
+                <Text style={GENZ ? ds.zDiscT : ds.cDiscT}>{GENZ ? d.z : d.t}</Text>
+                <Row gap={6} style={{ marginTop: 6 }}>
+                  <Text style={GENZ ? ds.zDiscS : ds.cDiscS}>{GENZ ? d.zs : d.s}</Text>
+                  <Icon name="arrow_forward" size={15} color={GENZ ? INK : '#fff'} />
+                </Row>
+              </View>
+            </View>
+          </PressScale>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const ds = StyleSheet.create({
+  cDisc: { borderRadius: 2, backgroundColor: '#111' },
+  cDiscT: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 31, color: '#fff', marginTop: 4 },
+  cDiscS: { fontFamily: fonts.body, fontSize: 13, color: 'rgba(255,255,255,0.82)' },
+  zDisc: { borderRadius: 24, borderWidth: BW, borderColor: EDGE },
+  zDiscT: { fontFamily: fonts.display, fontSize: 28, lineHeight: 29, color: INK, letterSpacing: -0.8, marginTop: 2 },
+  zDiscS: { fontFamily: fonts.bodySemi, fontSize: 13, color: INK },
 });
