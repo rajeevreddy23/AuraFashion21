@@ -9,6 +9,7 @@ import { useApp } from '@/store/useApp';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { payments } from '@/services/api';
 import { cleanText, isIndianMobile, isPin } from '@/services/security';
+import { ensureVerified } from '@/services/verify';
 
 export default function Cart() {
   const cart = useApp((s) => s.cart);
@@ -35,6 +36,7 @@ export default function Cart() {
   const total = sub + ship;
 
   const pay = async () => {
+    if (!(await ensureVerified())) return;
     setBusy(true);
     try {
       const r = await payments.checkout(items.map((x) => ({ productId: x.productId, variantId: x.v.id, size: x.size, qty: x.qty })), { name: cleanText(addr.name, 60), phone: addr.phone, line: cleanText(addr.line, 200), pin: addr.pin });

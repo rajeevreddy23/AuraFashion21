@@ -9,6 +9,7 @@
 import { Platform } from 'react-native';
 import { API_URL, DEMO, http } from './api';
 import { newIdempotencyKey } from './security';
+import { ensureVerified } from './verify';
 
 const abs = (u: string) => (u.startsWith('/') ? API_URL + u : u);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -146,6 +147,7 @@ function loadCheckoutJs(): Promise<void> {
  * the signature. A webhook also confirms it, so a closed tab still gets credited. Returns true when paid.
  */
 export async function payOnce(purpose: 'wallet_topup' | 'job' | 'studio_unlock' | 'custom_order' | 'fabric_pickup', itemRef: string, label: string): Promise<boolean> {
+  if (!(await ensureVerified())) return false;
   if (DEMO) { await wait(900); return true; }
   const order = await http<{ gateway_order_id: string; amount: number; key_id: string }>('/payments/order', {
     method: 'POST', body: JSON.stringify({ purpose, item_ref: itemRef }), headers: { 'Idempotency-Key': `${purpose}:${itemRef}:${newIdempotencyKey()}` },

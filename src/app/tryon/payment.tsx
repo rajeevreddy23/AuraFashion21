@@ -8,6 +8,7 @@ import { GarmentSummary, useGarment } from '@/components/tryon/GarmentSummary';
 import { useApp } from '@/store/useApp';
 import { rupee, WALLET_PACKS, PLANS } from '@/config/pricing';
 import { payments, tryOn } from '@/services/api';
+import { ensureVerified } from '@/services/verify';
 
 type Method = 'wallet' | 'upi' | 'card' | 'netbanking';
 
@@ -31,6 +32,7 @@ export default function Payment() {
   const recordTryOn = useApp((s) => s.recordTryOn);
 
   const pay = async () => {
+    if (!(await ensureVerified())) return;
     if (busy) return; // double-tap guard (server also uses an idempotency key)
     if (!t.photo || !t.consent.self || !t.consent.terms) { toast('Upload a photo and accept consent first'); router.back(); return; }
     const gate = useApp.getState().canStartTryOn(t.mode);

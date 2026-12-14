@@ -19,6 +19,7 @@ import { saveSketch } from '@/services/designSync';
 import { newIdempotencyKey } from '@/services/security';
 import { SketchArt } from '@/sketch/SketchArt';
 import { useLibrary } from '@/sketch/store';
+import { ensureVerified } from '@/services/verify';
 
 const STEPS = ['requested', 'quoted', 'accepted', 'paid', 'in_production', 'trial', 'delivered'] as const;
 const LABEL: Record<string, string> = {
@@ -64,6 +65,7 @@ export default function RealDress() {
   };
 
   const submit = async () => {
+    if (!(await ensureVerified())) return;
     if (!boutique) return toast('Choose a boutique');
     const meas = parse();
     if (!meas) return;

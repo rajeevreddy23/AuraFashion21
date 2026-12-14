@@ -10,6 +10,7 @@ import { COMMERCE, rupee } from '@/config/pricing';
 import { payments } from '@/services/api';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { OCCASIONS, OUTFITS, THEMES } from '@/data/groupThemes';
+import { ensureVerified } from '@/services/verify';
 
 /** Customer compares boutique bids and pays the chosen one into escrow. */
 export default function Bids() {
@@ -31,6 +32,7 @@ export default function Bids() {
     );
 
   const pay = async (bidId: string, total: number) => {
+    if (!(await ensureVerified())) return;
     setBusy(bidId);
     const pickup = 0; // fabric pickup is booked later, only if the boutique asks for your material
     // Server re-reads the bid amount from its DB; the client only sends ids.

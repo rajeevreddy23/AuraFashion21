@@ -8,7 +8,7 @@ import { Icon } from '@/components/Icon';
 import { FadeInUp, PressScale } from '@/components/anim';
 import { useApp, Role } from '@/store/useApp';
 import { auth, setAuthToken } from '@/services/api';
-import { isEmail, isIndianMobile } from '@/services/security';
+import { isEmail, isIndianMobile, loginGuard, waitText } from '@/services/security';
 import * as fb from '@/services/firebase';
 
 /* ---- Dressmate login, classic and simple: a plain dark band with the wordmark, then a white sheet. Gen-Z keeps its own colours. ---- */
@@ -22,7 +22,6 @@ const ROLES: { key: Role; label: string; icon: string; blurb: string }[] = [
   { key: 'shopper', label: 'Consumer', icon: 'person', blurb: 'Discover sarees, lehengas & instant AI virtual try-ons.' },
   { key: 'boutique', label: 'Boutique', icon: 'storefront', blurb: 'Verified boutiques: upload designs, win stitching bids, escrow payouts.' },
 ];
-const MAX_TRIES = 5;
 const RECAPTCHA_ID = 'dm-recaptcha';
 /** With Firebase set up: real phone OTP (web), email + password and Google. Without it: the old demo sign-in. */
 const LIVE = fb.FIREBASE_READY;
@@ -55,8 +54,7 @@ export default function Login() {
   const [name, setName] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [tries, setTries] = useState(0);
-  const [lockUntil, setLockUntil] = useState(0);
+  const [mfaStep, setMfaStep] = useState(false); // 2-step login: waiting for the authenticator-app code
   const [staff, setStaff] = useState(false);
 
   const finish = async (u: Parameters<typeof auth.firebase>[0], ident: string) => {
@@ -64,22 +62,41 @@ export default function Login() {
     const r = await auth.firebase(u, view);
     setAuthToken(r.token);
     login(r.user.name || u.displayName || 'Dressmate user', r.user.phone || r.user.email || ident, r.user.roles, view);
-    setTries(0);
+    await loginGuard.success();
+    setMfaStep(false);
+    if (r.user.mfa_required && !r.user.mfa) {
+      toast('Boutique and staff accounts need 2-step login. Set it up to continue');
+      return router.replace('/security');
+    }
     const granted = useApp.getState().role;
     router.replace(granted === 'boutique' ? '/boutique' : granted === 'admin' ? '/admin' : '/(tabs)');
   };
 
-  const failed = (e: unknown) => {
-    const n = tries + 1;
-    setTries(n);
-    if (n >= MAX_TRIES) { setLockUntil(Date.now() + 60_000); setTries(0); }
-    toast(LIVE ? fb.authErrorText(e) : 'Sign in failed');
+  /** Lock check that survives reloads; returns true (and tells the user) when login is locked. */
+  const locked = async () => {
+    const sec = await loginGuard.secondsLeft();
+    if (sec) toast(`Too many attempts — try again in ${waitText(sec)}`);
+    return sec > 0;
+  };
+
+  const failed = async (e: unknown) => {
+    if (LIVE && fb.needsSecondStep(e)) {
+      setMfaStep(true);
+      setPw('');
+      return toast('Enter the 6-digit code from your authenticator app');
+    }
+    const lock = await loginGuard.fail();
+    toast(lock ? `Too many attempts — login locked for ${waitText(lock)}` : LIVE ? fb.authErrorText(e) : 'Sign in failed');
   };
 
   /** Firebase sign-in: phone OTP (web) or email + password. */
   const submitLive = async (ident: string) => {
     setBusy(true);
     try {
+      if (mfaStep) {
+        if (!/^\d{6}$/.test(pw)) return toast('Enter the 6-digit code');
+        return await finish(await fb.finishSecondStep(pw), ident);
+      }
       if (otpMode) {
         if (!otpSent) {
           if (!isIndianMobile(ident)) return toast('OTP login needs a 10-digit mobile number');
@@ -91,14 +108,18 @@ export default function Login() {
         await finish(await fb.confirmPhoneOtp(pw), ident);
       } else {
         if (!isEmail(ident)) return toast('Enter a valid email');
-        if (pw.length < 8) return toast('Password must be at least 8 characters');
-        if (signup && name.trim().length < 2) return toast('Enter your name');
+        if (!pw) return toast('Enter your password');
+        if (signup) {
+          if (name.trim().length < 2) return toast('Enter your name');
+          const problem = fb.passwordProblem(pw, ident);
+          if (problem) return toast(problem);
+        }
         const u = signup ? await fb.emailSignUp(ident, pw, name) : await fb.emailSignIn(ident, pw);
         if (signup) toast('Account created. Check your email to verify it');
         await finish(u, ident);
       }
     } catch (e) {
-      failed(e);
+      await failed(e);
     } finally {
       setBusy(false);
       if (!otpMode || otpSent) setPw('');
@@ -107,13 +128,13 @@ export default function Login() {
 
   const google = async () => {
     if (!LIVE) return submit();
-    if (Date.now() < lockUntil) return toast(`Too many attempts — wait ${Math.ceil((lockUntil - Date.now()) / 1000)}s`);
+    if (await locked()) return;
     setBusy(true);
     try {
       const u = await fb.googleSignIn();
       await finish(u, u.email ?? '');
     } catch (e) {
-      failed(e);
+      await failed(e);
     } finally {
       setBusy(false);
     }
@@ -128,10 +149,11 @@ export default function Login() {
   };
 
   const submit = async () => {
+    if (LIVE && mfaStep) return submitLive(id.trim());
     const ident = otpMode || !LIVE ? id.trim().replace(/^\+91|\s/g, '') : id.trim();
     if (LIVE && !otpMode) { if (!isEmail(ident)) return toast('Enter a valid email'); }
     else if (!isIndianMobile(ident) && !isEmail(ident)) return toast(otpMode && LIVE ? 'Enter a valid 10-digit mobile' : 'Enter a valid 10-digit mobile or email');
-    if (Date.now() < lockUntil) return toast(`Too many attempts — wait ${Math.ceil((lockUntil - Date.now()) / 1000)}s`);
+    if (await locked()) return;
     if (LIVE) return submitLive(ident);
     if (otpMode && !otpSent) {
       if (!isIndianMobile(ident)) return toast('OTP login needs a mobile number');
@@ -148,11 +170,11 @@ export default function Login() {
       const r = await auth.login(ident, pw, view);
       setAuthToken(r.token);
       login(r.user.name, ident, r.user.roles, view);
-      setTries(0);
+      await loginGuard.success();
       const granted = useApp.getState().role;
       router.replace(granted === 'boutique' ? '/boutique' : granted === 'admin' ? '/admin' : '/(tabs)');
     } catch (e) {
-      failed(e);
+      await failed(e);
     } finally {
       setBusy(false);
       setPw('');
@@ -209,7 +231,14 @@ export default function Login() {
           maxLength={LIVE && otpMode ? 13 : 254}
           right={/^\d/.test(id) ? <T v="labelMd" color={colors.outline}>+91</T> : undefined}
         />
-        {otpMode ? (
+        {mfaStep ? (
+          <>
+            <Field style={{ marginTop: 12 }} placeholder="6-digit code from authenticator app" icon="verified_user" value={pw} onChangeText={setPw} keyboardType="number-pad" maxLength={6} autoFocus />
+            <Pressable onPress={() => { setMfaStep(false); setPw(''); }} style={{ alignSelf: 'flex-end', marginTop: 8 }}>
+              <T v="labelLg" color={EMERALD}>Cancel 2-step login</T>
+            </Pressable>
+          </>
+        ) : otpMode ? (
           otpSent ? (
             <Field style={{ marginTop: 12 }} placeholder="6-digit OTP" icon="sms" value={pw} onChangeText={setPw} keyboardType="number-pad" maxLength={6} />
           ) : null
@@ -224,6 +253,9 @@ export default function Login() {
               secureTextEntry={!show}
               right={<Pressable onPress={() => setShow(!show)} accessibilityLabel={show ? 'Hide password' : 'Show password'}><Icon name={show ? 'visibility' : 'visibility_off'} size={20} color={colors.outline} /></Pressable>}
             />
+            {signup ? (
+              <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>8+ characters with at least one letter and one number</T>
+            ) : null}
             {!signup ? (
               <Pressable onPress={forgot} style={{ alignSelf: 'flex-end', marginTop: 8 }}>
                 <T v="labelLg" color={EMERALD}>Forgot password?</T>
@@ -236,7 +268,7 @@ export default function Login() {
           By continuing, you agree to Dressmate's <T v="bodySm" color={EMERALD}>Terms of Use</T> and <T v="bodySm" color={EMERALD}>Privacy Policy</T>.
         </T>
         <View style={{ marginTop: 14 }}>
-          <Cta title={otpMode ? (otpSent ? 'Verify & Continue' : 'Request OTP') : signup ? 'Create account' : 'Login'} onPress={submit} loading={busy} />
+          <Cta title={mfaStep ? 'Verify code' : otpMode ? (otpSent ? 'Verify & Continue' : 'Request OTP') : signup ? 'Create account' : 'Login'} onPress={submit} loading={busy} />
         </View>
         {!LIVE || (fb.WEB && fb.PHONE_OTP) ? (
           <Pressable onPress={() => { setOtpMode(!otpMode); setOtpSent(false); setPw(''); setId(''); }} style={{ alignSelf: 'center', marginTop: 14 }}>
