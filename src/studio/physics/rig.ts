@@ -106,6 +106,8 @@ export interface BodyDims {
   k: number; waistY: number; waistR: number; hipR: number; bustR: number; sh: number; legX: number; thigh: number;
   /** arm: shoulder radius, upper arm and forearm lengths (m); match the avatar's arm meshes */
   armR: number; upperL: number; foreL: number;
+  /** a woman's bust forms stand out of the round torso: the blouse collides with them too */
+  female?: boolean;
 }
 
 /** A-pose arm angle (rad) shared by the avatar, sleeves and the arm colliders */
@@ -128,6 +130,7 @@ export function bodyDims(b: { height: number; waist: number; hip: number; bust: 
     sh: cm(b.shoulder) / 2,
     legX: hipR * 0.46,
     thigh: Math.min(hipR * 0.58, 0.1 * k) * (male ? 1.02 : 1),
+    female: !male,
   };
 }
 
@@ -254,6 +257,11 @@ export function bodyColliders(d: BodyDims, p: Pose, withUpperBody: boolean, pad 
     // pad > 0 gives the outside of the blouse (jewellery rests on the garment, not the skin)
     out.push({ kind: 'ring', y0: d.waistY + 0.04 * d.k + hy, r0: d.waistR + pad, y1: d.waistY + 0.24 * d.k + hy, r1: d.bustR + pad, cx: hx, cz: hz });
     out.push({ kind: 'ring', y0: d.waistY + 0.24 * d.k + hy, r0: d.bustR + pad, y1: d.waistY + 0.38 * d.k + hy, r1: d.sh * 0.72 + pad, cx: hx, cz: hz });
+    if (d.female) {
+      // the avatar's two bust forms (humanGeo torsoGeometry): their front reaches about 0.98 x bustR
+      const r = d.bustR * 0.3 + pad;
+      for (const sgn of [-1, 1]) out.push({ kind: 'sphere', c: toStage(p, sgn * d.bustR * 0.4, d.waistY + 0.23 * d.k, d.bustR * 0.69), r });
+    }
     out.push({ kind: 'capsule', a: toStage(p, 0, d.waistY + 0.38 * d.k, 0), b: toStage(p, 0, d.waistY + 0.5 * d.k, 0), r: 0.05 * d.k + pad * 0.3 });
     // shoulders, so a dupatta rests on them
     for (const sgn of [-1, 1]) {

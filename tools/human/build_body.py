@@ -112,6 +112,13 @@ def build(sex):
     feet = wsum(lambda b: b.startswith(('foot', 'toe')))
     torso = wsum(lambda b: b.startswith(('spine', 'pelvis', 'root', 'breast', 'clavicle')))
     legs = wsum(lambda b: b.startswith(('upperleg',)))
+    # skinning groups for the live 3D avatar (src/studio/realBody.ts): upper arm, forearm + hand, thigh, shin + foot, per side
+    skin = {}
+    for side in ('L', 'R'):
+        skin['ua' + side] = wsum(lambda b: b.endswith('.' + side) and b.startswith('upperarm'))
+        skin['fa' + side] = wsum(lambda b: b.endswith('.' + side) and b.startswith(('lowerarm', 'wrist', 'finger', 'metacarpal')))
+        skin['th' + side] = wsum(lambda b: b.endswith('.' + side) and b.startswith('upperleg'))
+        skin['sh' + side] = wsum(lambda b: b.endswith('.' + side) and b.startswith(('lowerleg', 'foot', 'toe')))
     # eyes: centre and radius of the eye helper spheres
     eyes = []
     for side in ('l', 'r'):
@@ -132,7 +139,8 @@ def build(sex):
     P[:, 1] -= P[:, 1].min()
     for e in eyes:
         e['c'][1] -= float(V[used][:, 1].min() / 10)
-    joints = {k: (joint(k + '____head') / 10).round(5).tolist() for k in ('upperarm01.L', 'upperarm01.R', 'neck01', 'head', 'spine03', 'pelvis.L', 'lowerleg01.L', 'foot.L', 'breast.L', 'upperleg01.L', 'spine01', 'spine02')}
+    joints = {k: (joint(k + '____head') / 10).round(5).tolist() for k in ('upperarm01.L', 'upperarm01.R', 'neck01', 'head', 'spine03', 'pelvis.L', 'lowerleg01.L', 'foot.L', 'breast.L', 'upperleg01.L', 'spine01', 'spine02',
+                                                   'lowerarm01.L', 'lowerarm01.R', 'wrist.L', 'wrist.R', 'upperleg01.R', 'lowerleg01.R', 'foot.R')}
     joints['breastTip.L'] = (joint('breast.L____tail') / 10).round(5).tolist()
     for v in joints.values():
         v[1] -= float(V[used][:, 1].min() / 10)
@@ -141,7 +149,7 @@ def build(sex):
         'source': 'MakeHuman base mesh + macro targets + default rig, CC0 1.0',
         'pos': np.round(P, 5).ravel().tolist(), 'tri': T.ravel().tolist(),
         'arm': q(arms), 'head': q(head), 'hand': q(hands), 'foot': q(feet), 'torso': q(torso), 'leg': q(legs),
-        'eyes': eyes, 'joints': joints,
+        'eyes': eyes, 'joints': joints, 'skin': {k: q(v) for k, v in skin.items()},
     }
     json.dump(out, open(os.path.join(OUT, f'{sex}.json'), 'w'), separators=(',', ':'))
     print(sex, len(P), len(T), 'height', P[:, 1].max().round(3))

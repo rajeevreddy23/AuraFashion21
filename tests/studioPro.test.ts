@@ -93,9 +93,9 @@ test('fabric scan reads colour, gloss and print from pixels', () => {
   assert.match(f.sku, /^SCAN-/);
 });
 
-test('render settings: default rig matches the original stage, camera zooms', () => {
+test('render settings: default rig is the photo-real softbox, camera zooms', () => {
   assert.equal(rigOf('nope').id, 'softbox');
-  assert.equal(LIGHT_RIGS[0].lights[0].intensity, 1.25);
+  assert.equal(LIGHT_RIGS[0].lights[0].intensity, 1.9); // stronger key over less ambient, so cloth and skin keep their colour
   const base = cameraFor(1, DEFAULT_RENDER);
   assert.deepEqual(base.pos, [0, 0.95, 4.3]);
   assert.ok(cameraFor(1, { zoom: 2, height: 0 }).pos[2] < base.pos[2]);
