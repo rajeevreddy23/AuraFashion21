@@ -1,6 +1,6 @@
-"""Turn the raw renders of tools/render-mannequin.ts into the WebP model images in assets/models/.
+"""Turn the raw renders of tools/human/render.ts into the WebP model images in assets/models/.
 
-    npx tsx tools/render-mannequin.ts /tmp/models 2 && python3 tools/build-mannequins.py /tmp/models
+    npx tsx tools/human/render.ts /tmp/models 3 && python3 tools/build-mannequins.py /tmp/models
 """
 import glob, os, sys
 from PIL import Image
