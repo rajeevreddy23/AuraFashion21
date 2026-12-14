@@ -61,15 +61,19 @@ def _get(url: str, kind: str, limit: int) -> tuple[bytes, str, str]:
     """Fetch with manual, re-validated redirects. Returns (body, content_type, final_url)."""
     for _ in range(4):
         url = check_url(url)
-        with httpx.Client(timeout=TIMEOUT, follow_redirects=False, headers={"User-Agent": UA, "Accept": "text/html,image/*"}) as c:
+        # trust_env=False: never route through an env proxy, so the peer check below sees the real server
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=False, trust_env=False,
+                          headers={"User-Agent": UA, "Accept": "text/html,image/*"}) as c:
             with c.stream("GET", url) as r:
                 # DNS-rebinding guard: check the address we actually connected to, not only what DNS said earlier
                 stream = r.extensions.get("network_stream")
                 peer = stream.get_extra_info("server_addr") if stream is not None else None
-                if peer:
-                    ip = ipaddress.ip_address(peer[0])
-                    if not ip.is_global or ip.is_multicast:
-                        raise ImportError_("This link cannot be opened")
+                # fail closed: if we can't see where we connected, don't read the answer
+                if not peer:
+                    raise ImportError_("This link cannot be opened")
+                ip = ipaddress.ip_address(peer[0])
+                if not ip.is_global or ip.is_multicast:
+                    raise ImportError_("This link cannot be opened")
                 if r.is_redirect:
                     url = urljoin(url, r.headers.get("location", ""))
                     continue

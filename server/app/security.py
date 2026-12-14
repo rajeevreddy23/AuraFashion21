@@ -77,12 +77,30 @@ def verify_firebase_token(id_token: str) -> dict:
         _jwks = jwt.PyJWKClient("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
     try:
         key = _jwks.get_signing_key_from_jwt(id_token).key
-        return jwt.decode(
+        claims = jwt.decode(
             id_token, key, algorithms=["RS256"], audience=settings.firebase_project_id,
             issuer=f"https://securetoken.google.com/{settings.firebase_project_id}",
+            options={"require": ["exp", "iat", "sub", "aud", "iss"]}, leeway=30,
         )
     except jwt.PyJWTError:
         raise HTTPException(401, "Invalid sign-in")
+    # Firebase rules: sub is the user id (non-empty, max 128); auth_time must not be in the future
+    if not claims.get("sub") or len(str(claims["sub"])) > 128 or float(claims.get("auth_time", 0)) > time.time() + 60:
+        raise HTTPException(401, "Invalid sign-in")
+    return claims
+
+
+# ------------------------------------------------------------------ signed ids (bind a third-party task to its owner)
+def sign_owned_id(raw_id: str, user_id: str) -> str:
+    sig = hmac.new(settings.url_signing_secret.encode(), f"task|{raw_id}|{user_id}".encode(), hashlib.sha256).hexdigest()[:24]
+    return f"{raw_id}.{sig}"
+
+
+def unsign_owned_id(token: str, user_id: str) -> str | None:
+    raw_id, _, sig = token.rpartition(".")
+    if not raw_id or not hmac.compare_digest(sign_owned_id(raw_id, user_id), token):
+        return None
+    return raw_id
 
 
 # ------------------------------------------------------------------ Firebase App Check

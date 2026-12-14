@@ -25,6 +25,9 @@ class Settings:
         # Demo sign-in code. On a laptop it defaults to 123456; on a hosted server (Render sets RENDER=true)
         # there is NO default: without DEV_OTP set, demo sign-in is switched off. Never a guessable code online.
         self.dev_otp = _env("DEV_OTP", "" if _env("RENDER", "") else "123456")
+        # Running on a real host (Render, Vercel, Fly, or prod): demo shortcuts such as the shared test
+        # payment secret are switched off even when APP_ENV is still "dev".
+        self.hosted = self.env == "prod" or any(_env(k) for k in ("RENDER", "VERCEL", "FLY_APP_NAME", "K_SERVICE"))
         # Phones allowed to open staff (boutique/admin) accounts through demo sign-in. Empty = none.
         self.dev_staff_phones = {p.strip() for p in _env("DEV_STAFF_PHONES", "").split(",") if p.strip()}
         self.firebase_project_id = _env("FIREBASE_PROJECT_ID")
