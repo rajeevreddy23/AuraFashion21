@@ -23,6 +23,7 @@ import { IMAGES, styleSource } from '@/data/images';
 import { TemplateId } from '@/sketch/types';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { PRESETS, THEMES } from '@/data/groupThemes';
+import { AnnounceBar, FeatureCarousel, FeatureSuite, HowItWorks, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
 
 const DEMO_FAMILY = PRESETS[1].members.map((m, i) => ({ ...m, id: 'f' + i }));
 
@@ -149,9 +150,11 @@ export default function ClassicHome() {
   const catW = wide ? 150 : fit(width, 0.27, 92, 120);
   const h1 = wide ? 58 : fit(width, 0.1, 30, 44);
   const first = user?.name?.split(' ')[0];
+  const banners = useBanners();
 
   return (
     <Screen header={<Header narrow={narrow} />} pad={false} bg={PAPER} maxW={wide ? 1240 : 600}>
+      <AnnounceBar />
       <View style={{ paddingHorizontal: pad }}>
         {/* hero: the boutique's own photograph, text set over a soft shade */}
         <FadeInUp>
@@ -200,6 +203,11 @@ export default function ClassicHome() {
           </View>
         </FadeInUp>
 
+        {/* feature banners */}
+        <PremiumSection kicker="THE DRESSMATE EXPERIENCE" title="Crafted around you">
+          <FeatureCarousel banners={banners} />
+        </PremiumSection>
+
         {/* categories */}
         <Section kicker="SHOP BY CATEGORY" title="Our collections" more={shop()}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
@@ -215,6 +223,11 @@ export default function ClassicHome() {
             ))}
           </ScrollView>
         </Section>
+
+        {/* the full suite */}
+        <PremiumSection kicker="ONE APP, EVERY CRAFT" title="Everything in Dressmate" sub="From the first idea to the final fitting, every tool a modern wardrobe needs.">
+          <FeatureSuite />
+        </PremiumSection>
 
         {/* the boutique's own new sarees */}
         {festive.length > 0 && (
@@ -276,6 +289,11 @@ export default function ClassicHome() {
           </View>
         </FadeInUp>
 
+        {/* how it works */}
+        <PremiumSection kicker="HOW IT WORKS" title="From inspiration to your doorstep">
+          <HowItWorks />
+        </PremiumSection>
+
         {/* bespoke */}
         <FadeInUp style={st.sec}>
           <PressScale onPress={() => router.push('/(tabs)/design')}>
@@ -293,6 +311,11 @@ export default function ClassicHome() {
               </Row>
             </LinearGradient>
           </PressScale>
+        </FadeInUp>
+
+        {/* trust */}
+        <FadeInUp style={st.sec}>
+          <TrustBand />
         </FadeInUp>
 
         {/* picked */}

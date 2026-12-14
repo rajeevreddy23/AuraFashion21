@@ -24,6 +24,7 @@ import { TemplateId } from '@/sketch/types';
 import ClassicHome from '@/components/home/ClassicHome';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { THEMES } from '@/data/groupThemes';
+import { FeatureCarousel, FeatureSuite, HowItWorks, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
 
 const SQUAD = [
   { id: 's1', name: 'you', age: 'woman' as const, outfit: 'lehenga' as const },
@@ -196,6 +197,7 @@ function GenZHome() {
   const prices = useApp((s) => s.prices);
   const user = useApp((s) => s.user);
   const [hh, mm, ss] = useCountdown();
+  const banners = useBanners();
   const blossom = useMemo(() => products.filter((p) => p.tags.includes('Blossom Collection')), [products]);
   const deals = useMemo(() => [...products].filter((p) => p.mrp).sort((a, b) => b.mrp! / b.price - a.mrp! / a.price).slice(0, 8), [products]);
   const boutiques = useMemo(() => Array.from(new Map(products.map((p) => [p.boutiqueId, p.boutique])).entries()).slice(0, 6), [products]);
@@ -237,6 +239,16 @@ function GenZHome() {
             ))}
           </View>
         </FadeInUp>
+
+        {/* feature banners */}
+        <PremiumSection kicker="WHAT'S NEW ✦" title="the dressmate drop" delay={150}>
+          <FeatureCarousel banners={banners} />
+        </PremiumSection>
+
+        {/* everything in the app */}
+        <PremiumSection kicker="ALL THE TOOLS" title="your whole fit toolkit 🧰" sub="every feature, one tap away." delay={170}>
+          <FeatureSuite />
+        </PremiumSection>
 
         {/* try-on modes */}
         <FadeInUp delay={180} style={st.sec}>
@@ -344,6 +356,11 @@ function GenZHome() {
           </PressScale>
         </FadeInUp>
 
+        {/* how it works */}
+        <PremiumSection kicker="HOW IT WORKS" title="idea → doorstep in 4 steps">
+          <HowItWorks />
+        </PremiumSection>
+
         {/* squad / family matching outfits */}
         <FadeInUp delay={330} style={st.sec}>
           <Title k="SQUAD GOALS" title="twinning with your people ✦" more={() => router.push('/group')} />
@@ -382,6 +399,11 @@ function GenZHome() {
               </PressScale>
             ))}
           </ScrollView>
+        </FadeInUp>
+
+        {/* trust */}
+        <FadeInUp delay={390} style={st.sec}>
+          <TrustBand />
         </FadeInUp>
 
         {/* picked for you */}

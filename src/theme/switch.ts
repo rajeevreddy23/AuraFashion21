@@ -4,22 +4,24 @@ import { KEY, ThemeMode } from './mode';
 import { reloadAppAsync } from 'expo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '@/store/useApp';
+import { cleanStash, dataOf } from './stash';
 
 const STASH = 'aura.stash';
 /** Remember the signed-in session / cart across the restart that a theme switch needs. */
 async function stash() {
-  const json = JSON.stringify(useApp.getState());
+  const json = JSON.stringify({ at: Date.now(), data: dataOf(useApp.getState() as unknown as Record<string, unknown>) });
   if (Platform.OS === 'web') sessionStorage.setItem(STASH, json);
   else await AsyncStorage.setItem(STASH, json);
 }
+
 /** Called once at start-up (before the first screen) to put that session back. */
 export async function restoreStash() {
   try {
     const json = Platform.OS === 'web' ? sessionStorage.getItem(STASH) : await AsyncStorage.getItem(STASH);
-    if (!json) return;
     if (Platform.OS === 'web') sessionStorage.removeItem(STASH);
     else await AsyncStorage.removeItem(STASH);
-    useApp.setState(JSON.parse(json));
+    const clean = cleanStash(json, useApp.getState() as unknown as Record<string, unknown>);
+    if (clean) useApp.setState(clean as never);
   } catch {
     /* start fresh */
   }
