@@ -167,14 +167,14 @@ def firebase_login(body: FirebaseLogin, db: Session = Depends(get_db)):
     if u and u.firebase_uid and u.firebase_uid != fb_uid:
         raise HTTPException(409, "This account is linked to another sign-in")
     if not u:
-        u = User(phone=phone or None, name=str(claims.get("name") or "")[:80])
+        u = User(phone=phone or None, name=S.clean_instruction(str(claims.get("name") or ""), 80))
     u.firebase_uid = fb_uid
     if phone and not u.phone:
         u.phone = phone
     if email and verified and not u.email and not db.scalar(select(User).where(User.email == email)):
         u.email = email  # only verified emails are stored, so nobody can squat someone else's address
     if not u.name and claims.get("name"):
-        u.name = str(claims["name"])[:80]
+        u.name = S.clean_instruction(str(claims["name"]), 80)
     db.add(u)
     db.commit()
     mfa = bool((claims.get("firebase") or {}).get("sign_in_second_factor"))
