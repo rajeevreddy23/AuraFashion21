@@ -153,7 +153,7 @@ export default function ClassicHome() {
   const banners = useBanners();
 
   return (
-    <Screen header={<Header narrow={narrow} />} pad={false} bg={PAPER} maxW={wide ? 1240 : 600}>
+    <Screen header={<Header narrow={narrow} />} pad={false} bg={PAPER} maxW={wide ? 1240 : width >= 700 ? 780 : 600}>
       <AnnounceBar />
       <View style={{ paddingHorizontal: pad }}>
         {/* hero: the boutique's own photograph, text set over a soft shade */}

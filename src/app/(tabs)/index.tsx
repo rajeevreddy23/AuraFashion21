@@ -213,7 +213,7 @@ function GenZHome() {
   ];
 
   return (
-    <Screen header={<PhoneHeader />} pad={false} bg="#FFF9F2" maxW={wide ? 1240 : 560}>
+    <Screen header={<PhoneHeader />} pad={false} bg="#FFF9F2" maxW={wide ? 1240 : width >= 700 ? 780 : 560}>
       <View style={{ paddingHorizontal: pad }}>
         <FadeInUp><Hero wide={wide} from={rupee(prices.quick.price)} /></FadeInUp>
       </View>

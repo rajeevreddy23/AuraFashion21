@@ -448,12 +448,12 @@ const DISCOVER = [
   { href: '/explore', photo: 'rosegold-crystal-front', k: 'EXPLORE', t: 'Everything in\none place', z: 'explore\neverything', s: 'Every Dressmate feature, mapped.', zs: 'the whole app, mapped', bg: pal.mint },
 ];
 export function DiscoverCards() {
-  const { width } = useWindowDimensions();
-  const wide = useWide();
-  const row = width >= 700;
-  const h = wide ? 380 : row ? 300 : 230;
+  const [cw, setCw] = useState(0); // the space this block really has (pages cap their width), not the window
+  const row = cw >= 640;
+  const h = cw >= 1000 ? 380 : row ? 300 : 230;
+  const titleSize = cw >= 1000 ? 30 : row ? 24 : 28;
   return (
-    <View style={[{ gap: 14 }, row && { flexDirection: 'row' }]}>
+    <View onLayout={(e) => setCw(e.nativeEvent.layout.width)} style={[{ gap: 14 }, row && { flexDirection: 'row' }]}>
       {DISCOVER.map((d) => (
         <View key={d.href} style={row ? { flex: 1 } : null}>
           <PressScale onPress={go(d.href)} accessibilityRole="link" accessibilityLabel={`${d.k}: ${d.s}`}>
@@ -466,7 +466,7 @@ export function DiscoverCards() {
               )}
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 18 }}>
                 <Text style={GENZ ? [cs.zKickPlain, { color: INK }] : [cs.cKick, { color: colors.goldLight }]}>{GENZ ? d.k.toLowerCase() : d.k}</Text>
-                <Text style={GENZ ? ds.zDiscT : ds.cDiscT}>{GENZ ? d.z : d.t}</Text>
+                <Text style={[GENZ ? ds.zDiscT : ds.cDiscT, { fontSize: titleSize, lineHeight: titleSize + 3 }]}>{GENZ ? d.z : d.t}</Text>
                 <Row gap={6} style={{ marginTop: 6 }}>
                   <Text style={GENZ ? ds.zDiscS : ds.cDiscS}>{GENZ ? d.zs : d.s}</Text>
                   <Icon name="arrow_forward" size={15} color={GENZ ? INK : '#fff'} />
