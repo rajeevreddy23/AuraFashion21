@@ -1,4 +1,4 @@
-/** Rendered studio mannequins for the 2D canvas (tools/render-mannequin.ts). One body and one arms layer per view and tone. */
+/** Rendered realistic models for the 2D canvas (tools/human/render.ts: real human anatomy, face, hair and skin). One body and one arms layer per view and tone. */
 /* eslint-disable @typescript-eslint/no-require-imports */
 export type ModelKey = `${'female' | 'male'}-${'front' | 'back'}-${string}`;
 export const MODEL_IMAGES: Record<string, { body: number; arms: number }> = {
