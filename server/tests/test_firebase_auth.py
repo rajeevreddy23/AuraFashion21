@@ -101,3 +101,74 @@ def test_unconfigured_project_is_refused(monkeypatch):
     with pytest.raises(HTTPException) as e:
         verify_firebase_token("x")
     assert e.value.status_code == 500
+
+
+# ---------------------------------------------------------------- security round 2
+def auth_hdr(r):
+    return {"Authorization": "Bearer " + r.json()["token"]}
+
+
+def test_unverified_email_cannot_pay_or_order(c):
+    r = sign_in(c, "uv1", sub="uid-uv1", email="new@x.in", email_verified=False)
+    h = auth_hdr(r)
+    assert c.post("/payments/order", json={"purpose": "wallet_topup", "item_ref": "500"}, headers=h).json()["detail"] == "Verify your email first"
+    assert c.post("/group-requests", json={}, headers=h).status_code == 403
+    assert c.post("/custom-requests/abc/accept", headers=h).status_code == 403
+    # after verifying, the next sign-in stores the email and the gate opens
+    h2 = auth_hdr(sign_in(c, "uv2", sub="uid-uv1", email="new@x.in", email_verified=True))
+    assert c.post("/payments/order", json={"purpose": "wallet_topup", "item_ref": "500"}, headers=h2).status_code != 403
+
+
+def _make_boutique(uid_sub, phone):
+    from app.db import SessionLocal
+    from app.models import User
+    from sqlalchemy import select
+    with SessionLocal() as db:
+        u = db.scalar(select(User).where(User.firebase_uid == uid_sub))
+        u.roles = "shopper,boutique"
+        db.commit()
+
+
+def test_staff_pages_need_two_step_when_required(c, monkeypatch):
+    sign_in(c, "b1", sub="uid-b1", phone_number="+919876500010")
+    _make_boutique("uid-b1", "9876500010")
+    monkeypatch.setattr(settings, "staff_mfa_required", True)
+    plain = sign_in(c, "b2", sub="uid-b1", phone_number="+919876500010")
+    assert plain.json()["user"]["mfa_required"] is True and plain.json()["user"]["mfa"] is False
+    r = c.get("/boutique/requests", headers=auth_hdr(plain))
+    assert r.status_code == 403 and "2-step" in r.json()["detail"]
+    two = sign_in(c, "b3", sub="uid-b1", phone_number="+919876500010", firebase={"sign_in_second_factor": "totp"})
+    assert c.get("/boutique/requests", headers=auth_hdr(two)).status_code == 200
+    monkeypatch.setattr(settings, "staff_mfa_required", False)
+    assert c.get("/boutique/requests", headers=auth_hdr(plain)).status_code == 200
+
+
+def test_logout_all_ends_old_sessions(c):
+    old = auth_hdr(sign_in(c, "lo1", sub="uid-lo", phone_number="+919876500011"))
+    assert c.post("/auth/logout-all", headers=old).status_code == 200
+    assert c.get("/me", headers=old).status_code == 401
+    new = auth_hdr(sign_in(c, "lo2", sub="uid-lo", phone_number="+919876500011"))
+    assert c.get("/me", headers=new).status_code == 200
+
+
+def test_app_check_enforce_and_monitor(c, monkeypatch):
+    def fake(tok):
+        if tok != "good":
+            raise ValueError("bad")
+        return {}
+    monkeypatch.setattr(M, "verify_app_check", fake)
+    TOKENS["ac"] = {"sub": "uid-ac", "phone_number": "+919876500012"}
+    monkeypatch.setattr(settings, "appcheck_mode", "enforce")
+    assert c.post("/auth/firebase", json={"id_token": "ac"}).status_code == 401
+    assert c.post("/auth/firebase", json={"id_token": "ac"}, headers={"X-Firebase-AppCheck": "good"}).status_code == 200
+    assert c.get("/pricing").status_code == 200  # reads are not blocked
+    monkeypatch.setattr(settings, "appcheck_mode", "monitor")
+    assert c.post("/auth/firebase", json={"id_token": "ac"}).status_code == 200
+
+
+def test_real_app_check_verifier_rejects_junk(monkeypatch):
+    from app.security import verify_app_check
+    monkeypatch.setattr(settings, "firebase_project_number", "402371244007")
+    for bad in ["", "x" * 5000, jwt.encode({"sub": "a"}, "k" * 32, algorithm="HS256")]:
+        with pytest.raises(ValueError):
+            verify_app_check(bad)

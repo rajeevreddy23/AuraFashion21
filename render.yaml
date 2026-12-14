@@ -25,6 +25,12 @@ services:
         value: mock
       - key: FIREBASE_PROJECT_ID   # Firebase login: /auth/firebase accepts ID tokens from this project
         value: aura-70a87
+      - key: FIREBASE_PROJECT_NUMBER   # App Check token audience
+        value: "402371244007"
+      - key: APPCHECK_MODE   # off -> monitor once the website sends App Check tokens -> enforce
+        value: "off"
+      - key: STAFF_MFA_REQUIRED   # set to "1" once 2-step login is switched on in Firebase
+        value: "0"
       - key: TRUST_PROXY   # Render's proxy puts the real client IP in X-Forwarded-For (used for rate limits)
         value: "1"
       # In prod (APP_ENV=prod) drop http://localhost:8081: prod only accepts https:// origins.

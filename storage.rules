@@ -1,0 +1,10 @@
+rules_version = '2';
+// Dressmate stores photos and designs on its own server (private, signed links), not in Firebase Storage.
+// Block all direct access so the bucket can never be used to host or leak files.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

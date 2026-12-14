@@ -17,6 +17,7 @@ import { useApp } from '@/store/useApp';
 import { rupee } from '@/config/pricing';
 import { cleanText } from '@/services/security';
 import { groups } from '@/services/api';
+import { ensureVerified } from '@/services/verify';
 
 const DEADLINES = ['3 weeks', '1 month', '6 weeks', '2 months'];
 const MAX = 30;
@@ -50,6 +51,7 @@ export default function GroupOutfits() {
   const remove = (id: string) => setMembers(members.filter((m) => m.id !== id));
 
   const submit = async () => {
+    if (!(await ensureVerified())) return;
     if (members.length < 2) return toast('Add at least 2 people for a group order');
     const clean = members.map((m) => ({ ...m, name: cleanText(m.name, 40) || AGE_GROUPS.find((a) => a.id === m.age)!.label }));
     const occ = OCCASIONS.find((o) => o.id === occasion)!.label;

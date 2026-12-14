@@ -14,6 +14,7 @@ export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 export const DEMO = !API_URL;
 
 import { newIdempotencyKey, tokenStore } from './security';
+import { appCheckToken } from './firebase';
 
 let authToken: string | null = null;
 export const setAuthToken = (t: string | null) => {
@@ -29,6 +30,7 @@ export async function http<T>(path: string, init: RequestInit = {}): Promise<T> 
   const method = (init.method || 'GET').toUpperCase();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20000);
+  const appCheck = await appCheckToken(); // proves the call comes from the real Dressmate site (when App Check is on)
   try {
     const res = await fetch(API_URL + path, {
       ...init,
@@ -36,6 +38,7 @@ export async function http<T>(path: string, init: RequestInit = {}): Promise<T> 
       headers: {
         ...(typeof FormData !== 'undefined' && init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...(appCheck ? { 'X-Firebase-AppCheck': appCheck } : {}),
         // every write is idempotent: a double tap or network retry never charges twice
         ...(method !== 'GET' ? { 'Idempotency-Key': newIdempotencyKey() } : {}),
         ...(init.headers || {}),
@@ -90,13 +93,18 @@ export const auth = {
    */
   async firebase(fbUser: { getIdToken: () => Promise<string>; displayName: string | null; email: string | null; phoneNumber: string | null },
     view: 'shopper' | 'boutique' | 'admin') {
-    type U = { name: string; phone: string | null; email?: string | null; roles: ('shopper' | 'boutique' | 'admin')[] };
+    type U = { name: string; phone: string | null; email?: string | null; roles: ('shopper' | 'boutique' | 'admin')[]; mfa?: boolean; mfa_required?: boolean };
     if (DEMO) {
       const roles: U['roles'] = view === 'admin' ? ['admin'] : view === 'boutique' ? ['shopper', 'boutique'] : ['shopper'];
       return { token: 'demo', user: { name: fbUser.displayName || 'Dressmate user', phone: fbUser.phoneNumber, email: fbUser.email, roles } as U };
     }
     const idToken = await fbUser.getIdToken();
     return http<{ token: string; user: U }>('/auth/firebase', { method: 'POST', body: JSON.stringify({ id_token: idToken }) });
+  },
+  /** POST /auth/logout-all — ends every session of this account on every device. */
+  async logoutAll() {
+    if (DEMO) return { ok: true };
+    return http<{ ok: boolean }>('/auth/logout-all', { method: 'POST' });
   },
   /** POST /auth/logout — revokes the refresh token server-side. */
   async logout() {

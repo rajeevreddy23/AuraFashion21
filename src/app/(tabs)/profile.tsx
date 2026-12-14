@@ -32,6 +32,7 @@ export default function Profile() {
   const menu = [
     { icon: 'receipt_long', label: 'My Orders & Escrow', go: () => router.push('/orders') },
     { icon: 'account_balance_wallet', label: 'Wallet & Plans', go: () => router.push('/wallet') },
+    { icon: 'verified_user', label: 'Login & security', go: () => router.push('/security') },
     { icon: 'person_pin', label: 'My Models', go: () => router.push('/models') },
     { icon: 'favorite_border', label: 'Wishlist', go: () => router.push('/(tabs)/shop') },
     { icon: 'gavel', label: 'Disputes & Alterations', go: () => router.push('/orders/dispute') },

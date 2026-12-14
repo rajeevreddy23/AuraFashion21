@@ -6,6 +6,7 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Literal
 
+from starlette.concurrency import run_in_threadpool
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -20,7 +21,7 @@ from .models import Asset, Boutique, CustomRequest, Design, GroupRequest, Idempo
 from .providers import engines_status, slot_available
 from . import garments as G
 from .security import (check_media_sig, client_ip, global_limit, hit_or_429, current_user, decrypt, encrypt, issue_token, not_found,
-                       rate_limit, require_role, sanitize_image, sign_media, verify_firebase_token)
+                       rate_limit, require_role, sanitize_image, sign_media, verified_user, verify_app_check, verify_firebase_token)
 from . import services as S
 from . import integrations as AI
 
@@ -45,7 +46,10 @@ app = FastAPI(title="Dressmate API", lifespan=lifespan,
               docs_url=None if settings.env == "prod" else "/docs", redoc_url=None, openapi_url=None if settings.env == "prod" else "/openapi.json")
 app.include_router(AI.router)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST", "PUT", "DELETE"],
-                   allow_headers=["Authorization", "Content-Type", "Idempotency-Key"], allow_credentials=False)
+                   allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Firebase-AppCheck"], allow_credentials=False)
+
+
+APPCHECK_EXEMPT = ("/webhooks/",)  # server-to-server calls (Razorpay) carry their own signature
 
 
 @app.middleware("http")
@@ -62,6 +66,14 @@ async def hardening(request: Request, call_next):
         except HTTPException as e:
             sec.warning("rate_limited ip=%s path=%s", client_ip(request), request.url.path[:80])
             return JSONResponse({"detail": e.detail}, e.status_code, headers=e.headers)
+    if settings.appcheck_mode != "off" and request.method in ("POST", "PUT", "PATCH", "DELETE") \
+            and not request.url.path.startswith(APPCHECK_EXEMPT):
+        try:
+            await run_in_threadpool(verify_app_check, request.headers.get("x-firebase-appcheck", ""))
+        except ValueError:
+            sec.warning("appcheck_failed ip=%s path=%s mode=%s", client_ip(request), request.url.path[:80], settings.appcheck_mode)
+            if settings.appcheck_mode == "enforce":
+                return JSONResponse({"detail": "Please update the app and try again"}, 401)
     try:
         resp = await call_next(request)
     except Exception:
@@ -165,7 +177,11 @@ def firebase_login(body: FirebaseLogin, db: Session = Depends(get_db)):
         u.name = str(claims["name"])[:80]
     db.add(u)
     db.commit()
-    return {"token": issue_token(u), "user": me_dict(u)}  # roles come from our DB, never from the client
+    mfa = bool((claims.get("firebase") or {}).get("sign_in_second_factor"))
+    out = me_dict(u)
+    out["mfa"] = mfa
+    out["mfa_required"] = settings.staff_mfa_required and bool({"boutique", "admin"} & set(u.roles.split(",")))
+    return {"token": issue_token(u, mfa=mfa), "user": out}  # roles come from our DB, never from the client
 
 
 @app.post("/auth/logout-all", dependencies=[Depends(rate_limit("write"))])
@@ -518,7 +534,7 @@ class OrderIn(BaseModel):
 
 
 @app.post("/payments/order", dependencies=[Depends(rate_limit("write"))])
-def create_payment_order(body: OrderIn, user: User = Depends(current_user), db: Session = Depends(get_db),
+def create_payment_order(body: OrderIn, user: User = Depends(verified_user), db: Session = Depends(get_db),
                          idem: str | None = Header(default=None, alias="Idempotency-Key")):
     def go():
         # reuse an unpaid order for the same thing instead of creating duplicates
@@ -674,7 +690,7 @@ def group_out(g: GroupRequest) -> dict:
 
 
 @app.post("/group-requests", dependencies=[Depends(rate_limit("write"))])
-def create_group(body: GroupIn, user: User = Depends(current_user), db: Session = Depends(get_db),
+def create_group(body: GroupIn, user: User = Depends(verified_user), db: Session = Depends(get_db),
                  idem: str | None = Header(default=None, alias="Idempotency-Key")):
     def go():
         g = GroupRequest(user_id=user.id, occasion=body.occasion, theme_id=body.themeId, style=body.style,
@@ -698,7 +714,7 @@ def boutiques(db: Session = Depends(get_db)):
 
 
 @app.post("/custom-requests", dependencies=[Depends(rate_limit("write"))])
-def create_custom(body: CustomIn, user: User = Depends(current_user), db: Session = Depends(get_db),
+def create_custom(body: CustomIn, user: User = Depends(verified_user), db: Session = Depends(get_db),
                   idem: str | None = Header(default=None, alias="Idempotency-Key")):
     def go():
         d = S.owned_design(db, user, body.design_id)
@@ -731,7 +747,7 @@ def my_request(db: Session, user: User, rid: str) -> CustomRequest:
 
 
 @app.post("/custom-requests/{rid}/accept", dependencies=[Depends(rate_limit("write"))])
-def accept_quote(rid: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def accept_quote(rid: str, user: User = Depends(verified_user), db: Session = Depends(get_db)):
     r = my_request(db, user, rid)
     if r.status != "quoted" or not r.feasible:
         raise HTTPException(409, "No quote to accept")

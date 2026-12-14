@@ -8,6 +8,7 @@ import { useApp } from '@/store/useApp';
 import { MIN_TOPUP, PLANS, rupee, STUDIO_UNLOCK_PRICE, WALLET_PACKS } from '@/config/pricing';
 import { payOnce } from '@/services/backend';
 import { payments } from '@/services/api';
+import { ensureVerified } from '@/services/verify';
 
 export default function Wallet() {
   const wallet = useApp((s) => s.wallet);
@@ -113,7 +114,7 @@ export default function Wallet() {
                   kind={p.id === 'pro' ? 'gold' : 'outline'}
                   style={{ marginTop: 12 }}
                   loading={busy === p.id}
-                  onPress={async () => { setBusy(p.id); const r = await payments.subscribe(p.id); setBusy(null); if (r.ok) { setPlan(p.id); toast(`${p.name} plan active`); } }}
+                  onPress={async () => { if (!(await ensureVerified())) return; setBusy(p.id); const r = await payments.subscribe(p.id); setBusy(null); if (r.ok) { setPlan(p.id); toast(`${p.name} plan active`); } }}
                 />
               ) : null}
             </Card>

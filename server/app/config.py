@@ -28,6 +28,11 @@ class Settings:
         # Phones allowed to open staff (boutique/admin) accounts through demo sign-in. Empty = none.
         self.dev_staff_phones = {p.strip() for p in _env("DEV_STAFF_PHONES", "").split(",") if p.strip()}
         self.firebase_project_id = _env("FIREBASE_PROJECT_ID")
+        # App Check (proves calls come from the real Dressmate site): off | monitor (log only) | enforce (reject)
+        self.firebase_project_number = _env("FIREBASE_PROJECT_NUMBER")
+        self.appcheck_mode = _env("APPCHECK_MODE", "off")
+        # Boutique and admin pages need 2-step login (Firebase TOTP) when on
+        self.staff_mfa_required = _env("STAFF_MFA_REQUIRED", "0") == "1"
         # payments
         self.razorpay_key_id = _env("RAZORPAY_KEY_ID")
         self.razorpay_key_secret = _env("RAZORPAY_KEY_SECRET")
@@ -75,6 +80,10 @@ class Settings:
                 raise RuntimeError(f"Missing required secrets in prod: {', '.join(missing)}")
             if self.auth_mode != "firebase":
                 raise RuntimeError("AUTH_MODE must be 'firebase' in prod (dev OTP is disabled)")
+            if self.appcheck_mode not in ("off", "monitor", "enforce"):
+                raise RuntimeError("APPCHECK_MODE must be off, monitor or enforce")
+            if self.appcheck_mode != "off" and not self.firebase_project_number:
+                raise RuntimeError("APPCHECK_MODE needs FIREBASE_PROJECT_NUMBER")
             if self.database_url.startswith("sqlite"):
                 raise RuntimeError("Use PostgreSQL in prod")
             weak = [n for n, v in {"JWT_SECRET": self.jwt_secret, "URL_SIGNING_SECRET": self.url_signing_secret}.items() if len(v) < 32]

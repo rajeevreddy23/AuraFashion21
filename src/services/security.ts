@@ -81,3 +81,58 @@ export const cleanText = (s: string, max = 500) => s.replace(/[\u0000-\u001F\u00
 export const isIndianMobile = (s: string) => /^[6-9]\d{9}$/.test(s);
 export const isPin = (s: string) => /^[1-9]\d{5}$/.test(s);
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+
+/* ---------------------------------------------------------------- login lockout */
+/**
+ * Failed logins are counted on the device and survive a page reload or app restart.
+ * 5 failures lock login for 1 minute, the next 5 for 5 minutes, then 15, then 60.
+ * (Firebase and our server also rate-limit on their side; this stops casual guessing early.)
+ */
+const LOCK_KEY = 'dm.loginLock';
+const LOCK_STEPS_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];
+type LockState = { fails: number; level: number; until: number };
+
+async function readLock(): Promise<LockState> {
+  try {
+    const raw = Platform.OS === 'web'
+      ? (typeof localStorage !== 'undefined' ? localStorage.getItem(LOCK_KEY) : null)
+      : await SecureStore.getItemAsync(LOCK_KEY);
+    const v = raw ? JSON.parse(raw) : null;
+    if (v && typeof v.fails === 'number' && typeof v.level === 'number' && typeof v.until === 'number') return v;
+  } catch { /* corrupt: start fresh */ }
+  return { fails: 0, level: 0, until: 0 };
+}
+
+async function writeLock(v: LockState) {
+  const raw = JSON.stringify(v);
+  try {
+    if (Platform.OS === 'web') { if (typeof localStorage !== 'undefined') localStorage.setItem(LOCK_KEY, raw); }
+    else await SecureStore.setItemAsync(LOCK_KEY, raw);
+  } catch { /* storage full or blocked: memory-only lock still applies this session */ }
+}
+
+export const loginGuard = {
+  /** Seconds left on the lock, or 0 when login is allowed. */
+  async secondsLeft(): Promise<number> {
+    const v = await readLock();
+    return v.until > Date.now() ? Math.ceil((v.until - Date.now()) / 1000) : 0;
+  },
+  /** Record a failure. Returns the lock length in seconds if this failure started a lock. */
+  async fail(): Promise<number> {
+    const v = await readLock();
+    v.fails += 1;
+    if (v.fails >= 5) {
+      const ms = LOCK_STEPS_MS[Math.min(v.level, LOCK_STEPS_MS.length - 1)];
+      v.until = Date.now() + ms;
+      v.level += 1;
+      v.fails = 0;
+      await writeLock(v);
+      return ms / 1000;
+    }
+    await writeLock(v);
+    return 0;
+  },
+  async success() { await writeLock({ fails: 0, level: 0, until: 0 }); },
+};
+
+export const waitText = (sec: number) => (sec >= 60 ? `${Math.ceil(sec / 60)} min` : `${sec}s`);

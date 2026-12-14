@@ -21,9 +21,11 @@ from .models import User
 ALGO = "HS256"
 
 
-def issue_token(user: User) -> str:
+def issue_token(user: User, mfa: bool = False) -> str:
+    """Our session token. `mfa` records that this login used 2-step (needed for staff pages when required)."""
     exp = datetime.now(timezone.utc) + timedelta(minutes=settings.jwt_ttl_minutes)
-    return jwt.encode({"sub": user.id, "tv": user.token_version, "exp": exp, "iss": "aura"}, settings.jwt_secret, algorithm=ALGO)
+    return jwt.encode({"sub": user.id, "tv": user.token_version, "exp": exp, "iss": "aura", "mfa": bool(mfa)},
+                      settings.jwt_secret, algorithm=ALGO)
 
 
 def current_user(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> User:
@@ -36,7 +38,8 @@ def current_user(authorization: str = Header(default=""), db: Session = Depends(
         raise HTTPException(401, "Session expired")
     user = db.get(User, claims["sub"])
     if not user or user.token_version != claims.get("tv"):
-        raise HTTPException(401, "Session expired")  # revoked by logout-all / role change
+        raise HTTPException(401, "Session expired")  # revoked by logout-all / role change / password change
+    user.session_mfa = bool(claims.get("mfa"))  # plain attribute, not stored
     return user
 
 
@@ -44,8 +47,17 @@ def require_role(role: str):
     def dep(user: User = Depends(current_user)) -> User:
         if not user.has(role):
             raise HTTPException(403, "Not allowed")
+        if settings.staff_mfa_required and role in ("boutique", "admin") and not getattr(user, "session_mfa", False):
+            raise HTTPException(403, "Turn on 2-step login to use this")
         return user
     return dep
+
+
+def verified_user(user: User = Depends(current_user)) -> User:
+    """Paying or ordering needs a confirmed contact: a phone (OTP-checked) or a verified email."""
+    if not user.phone and not user.email:
+        raise HTTPException(403, "Verify your email first")
+    return user
 
 
 def not_found() -> HTTPException:
@@ -71,6 +83,29 @@ def verify_firebase_token(id_token: str) -> dict:
         )
     except jwt.PyJWTError:
         raise HTTPException(401, "Invalid sign-in")
+
+
+# ------------------------------------------------------------------ Firebase App Check
+_appcheck_jwks = None
+
+
+def verify_app_check(token: str) -> dict:
+    """Checks an App Check token (header X-Firebase-AppCheck): RS256, our project, not expired. Raises ValueError."""
+    global _appcheck_jwks
+    if not token or len(token) > 4096:
+        raise ValueError("missing")
+    if _appcheck_jwks is None:
+        _appcheck_jwks = jwt.PyJWKClient("https://firebaseappcheck.googleapis.com/v1/jwks", cache_keys=True, lifespan=21600)
+    num = settings.firebase_project_number
+    try:
+        header = jwt.get_unverified_header(token)
+        if header.get("alg") != "RS256" or header.get("typ") != "JWT":
+            raise ValueError("bad header")
+        key = _appcheck_jwks.get_signing_key_from_jwt(token).key
+        return jwt.decode(token, key, algorithms=["RS256"], audience=f"projects/{num}",
+                          issuer=f"https://firebaseappcheck.googleapis.com/{num}")
+    except jwt.PyJWTError as e:
+        raise ValueError(str(e)) from e
 
 
 # ------------------------------------------------------------------ rate limiting
