@@ -80,10 +80,9 @@ function spotlight(t: number, v: View, L: Look): El[] {
   if (on <= 0) return [];
   const sway = Math.sin(t * 0.6) * 4;
   const top = v.y - 20, spread = 120 + v.w * 0.08;
-  const out: El[] = [
-    { tag: 'polygon', props: { points: `${r1(180 - 8 + sway)},${r1(top)} ${r1(180 + 8 + sway)},${r1(top)} ${r1(180 + spread)},${HZ + 4} ${r1(180 - spread)},${HZ + 4}`, fill: 'url(#beam)', opacity: r2(0.55 * on) } },
-    { tag: 'ellipse', props: { cx: 180, cy: HZ + 6, rx: r1(spread * 1.15), ry: 26, fill: 'url(#pool)', opacity: r2(0.7 * on) } },
-  ];
+  // three nested cones of falling opacity give the beam a soft edge, like light through haze
+  const out: El[] = [[1.15, 0.12], [0.85, 0.16], [0.55, 0.2]].map(([w, o]) => ({ tag: 'polygon', props: { points: `${r1(180 - 6 * w + sway)},${r1(top)} ${r1(180 + 6 * w + sway)},${r1(top)} ${r1(180 + spread * w)},${HZ} ${r1(180 - spread * w)},${HZ}`, fill: 'url(#beam)', opacity: r2(o * on) } }) as El);
+  out.push({ tag: 'ellipse', props: { cx: 180, cy: HZ + 4, rx: r1(spread * 1.2), ry: 22, fill: 'url(#pool)', opacity: r2(0.8 * on) } });
   for (let i = 0; i < 26; i++) {
     const s1 = rand(i + 900), s2 = rand(i + 950), s3 = rand(i + 990);
     const y = top + 40 + ((s2 * 300 + t * (6 + s3 * 10)) % (HZ - top - 40));
@@ -105,7 +104,7 @@ function rays(t: number, L: Look): El[] {
     const a = ((i * 30 + rot) * Math.PI) / 180, b = a + 0.06;
     const R = 420;
     const p = `180,${HZ - 14} ${r1(180 + Math.cos(a) * R)},${r1(HZ - 14 - Math.abs(Math.sin(a)) * R)} ${r1(180 + Math.cos(b) * R)},${r1(HZ - 14 - Math.abs(Math.sin(b)) * R)}`;
-    out.push({ tag: 'polygon', props: { points: p, fill: 'url(#ray)', opacity: r2(0.16 * on * (0.6 + 0.4 * Math.sin(t + i))) } });
+    out.push({ tag: 'polygon', props: { points: p, fill: 'url(#ray)', opacity: r2(0.1 * on * (0.6 + 0.4 * Math.sin(t + i))) } });
   }
   return out;
 }
@@ -169,9 +168,9 @@ function brand(t: number, v: View, L: Look, theme: IntroTheme): El[] {
     out.push({ tag: 'ellipse', props: { cx: r1(gx), cy: r1(base - size * 0.32), rx: 12, ry: r1(size * 0.75), fill: 'url(#flare)', opacity: r2(0.5 * Math.sin(Math.PI * g) * fade) } });
   }
   const tg = easeOut(seg(t, TAG, TAG + 0.9)) * fade;
-  if (tg > 0) out.push({ tag: 'text', props: { x: cx, y: r1(HZ + 52 + lerp(5, 0, tg)), fill: L.tag, fontSize: 8.5, letterSpacing: r2(lerp(6, 2.6, tg)), textAnchor: 'middle', fontFamily: L.sans, opacity: r2(tg) }, children: [TAGLINE] });
+  if (tg > 0) out.push({ tag: 'text', props: { x: cx, y: r1(HZ + 62 + lerp(5, 0, tg)), fill: L.tag, fontSize: 8.5, letterSpacing: r2(lerp(6, 2.6, tg)), textAnchor: 'middle', fontFamily: L.sans, opacity: r2(tg) }, children: [TAGLINE] });
   const cr = easeOut(seg(t, TAG + 0.7, TAG + 1.5)) * fade;
-  if (cr > 0) out.push({ tag: 'text', props: { x: cx, y: HZ + 72, fill: L.tag, fontSize: 6, letterSpacing: 2.2, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(0.55 * cr) }, children: [CREDIT] });
+  if (cr > 0) out.push({ tag: 'text', props: { x: cx, y: HZ + 82, fill: L.tag, fontSize: 6, letterSpacing: 2.2, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(0.55 * cr) }, children: [CREDIT] });
   return out;
 }
 
@@ -215,7 +214,7 @@ export function scene(t: number, theme: IntroTheme, v: View, home = '#FFFFFF'): 
     { tag: 'linearGradient', props: { id: 'beam', x1: 0, y1: 0, x2: 0, y2: 1 }, children: [stop(0, L.light, 0.55), stop(0.6, L.light, 0.12), stop(1, L.light, 0.02)] },
     { tag: 'radialGradient', props: { id: 'pool' }, children: [stop(0, L.light, 0.35), stop(0.5, L.metal, 0.12), stop(1, L.bg, 0)] },
     { tag: 'linearGradient', props: { id: 'ray', x1: 0, y1: 1, x2: 0, y2: 0 }, children: [stop(0, L.light, 0.9), stop(1, L.light, 0)] },
-    { tag: 'radialGradient', props: { id: 'floor', cx: 180, cy: HZ, r: r1(Math.max(v.w, 320) * 0.7), gradientUnits: 'userSpaceOnUse' }, children: [stop(0, L.deep, 0.9), stop(1, L.bg, 1)] },
+    { tag: 'linearGradient', props: { id: 'floor', x1: 0, y1: HZ, x2: 0, y2: HZ + 150, gradientUnits: 'userSpaceOnUse' }, children: [stop(0, L.deep, 0.75), stop(0.35, L.deep, 0.25), stop(1, L.bg, 0)] },
     { tag: 'radialGradient', props: { id: 'vig', cx: r1(v.x + v.w / 2), cy: HZ, r: r1(Math.hypot(v.w, v.h) * 0.6), gradientUnits: 'userSpaceOnUse' }, children: [stop(0.45, '#000000', 0), stop(1, '#000000', 0.8)] },
     { tag: 'clipPath', props: { id: 'above' }, children: [{ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(HZ - v.y) } }] },
     { tag: 'clipPath', props: { id: 'below' }, children: [{ tag: 'rect', props: { x: r1(v.x), y: HZ + 1, width: r1(v.w), height: 60 } }] },
