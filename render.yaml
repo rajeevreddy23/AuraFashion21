@@ -23,6 +23,8 @@ services:
         generateValue: true
       - key: PROVIDER_MODE
         value: mock
+      - key: FIREBASE_PROJECT_ID   # Firebase login: /auth/firebase accepts ID tokens from this project
+        value: aura-70a87
       - key: TRUST_PROXY   # Render's proxy puts the real client IP in X-Forwarded-For (used for rate limits)
         value: "1"
       # In prod (APP_ENV=prod) drop http://localhost:8081: prod only accepts https:// origins.

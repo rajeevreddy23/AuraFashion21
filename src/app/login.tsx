@@ -9,6 +9,7 @@ import { FadeInUp, PressScale } from '@/components/anim';
 import { useApp, Role } from '@/store/useApp';
 import { auth, setAuthToken } from '@/services/api';
 import { isEmail, isIndianMobile } from '@/services/security';
+import * as fb from '@/services/firebase';
 
 /* ---- Dressmate login, classic and simple: a plain dark band with the wordmark, then a white sheet. Gen-Z keeps its own colours. ---- */
 const NIGHT = GENZ ? colors.night : '#000000';
@@ -22,6 +23,9 @@ const ROLES: { key: Role; label: string; icon: string; blurb: string }[] = [
   { key: 'boutique', label: 'Boutique', icon: 'storefront', blurb: 'Verified boutiques: upload designs, win stitching bids, escrow payouts.' },
 ];
 const MAX_TRIES = 5;
+const RECAPTCHA_ID = 'dm-recaptcha';
+/** With Firebase set up: real phone OTP (web), email + password and Google. Without it: the old demo sign-in. */
+const LIVE = fb.FIREBASE_READY;
 
 /** Rounded action button in the Dressmate palette. */
 function Cta({ title, onPress, loading, outline, icon }: { title: string; onPress: () => void; loading?: boolean; outline?: boolean; icon?: string }) {
@@ -46,17 +50,89 @@ export default function Login() {
   const [id, setId] = useState('');
   const [pw, setPw] = useState('');
   const [show, setShow] = useState(false);
-  const [otpMode, setOtpMode] = useState(true); // OTP first, like most Indian shopping apps
+  const [otpMode, setOtpMode] = useState(!LIVE || (fb.WEB && fb.PHONE_OTP)); // OTP first, like most Indian shopping apps (web only with Firebase)
+  const [signup, setSignup] = useState(false);
+  const [name, setName] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tries, setTries] = useState(0);
   const [lockUntil, setLockUntil] = useState(0);
   const [staff, setStaff] = useState(false);
 
-  const submit = async () => {
-    const ident = id.trim().replace(/^\+91|\s/g, '');
-    if (!isIndianMobile(ident) && !isEmail(ident)) return toast('Enter a valid 10-digit mobile or email');
+  const finish = async (u: Parameters<typeof auth.firebase>[0], ident: string) => {
+    const view: Role = staff ? 'admin' : role;
+    const r = await auth.firebase(u, view);
+    setAuthToken(r.token);
+    login(r.user.name || u.displayName || 'Dressmate user', r.user.phone || r.user.email || ident, r.user.roles, view);
+    setTries(0);
+    const granted = useApp.getState().role;
+    router.replace(granted === 'boutique' ? '/boutique' : granted === 'admin' ? '/admin' : '/(tabs)');
+  };
+
+  const failed = (e: unknown) => {
+    const n = tries + 1;
+    setTries(n);
+    if (n >= MAX_TRIES) { setLockUntil(Date.now() + 60_000); setTries(0); }
+    toast(LIVE ? fb.authErrorText(e) : 'Sign in failed');
+  };
+
+  /** Firebase sign-in: phone OTP (web) or email + password. */
+  const submitLive = async (ident: string) => {
+    setBusy(true);
+    try {
+      if (otpMode) {
+        if (!otpSent) {
+          if (!isIndianMobile(ident)) return toast('OTP login needs a 10-digit mobile number');
+          await fb.sendPhoneOtp(ident, RECAPTCHA_ID);
+          setOtpSent(true);
+          return toast('OTP sent');
+        }
+        if (!/^\d{6}$/.test(pw)) return toast('Enter the 6-digit OTP');
+        await finish(await fb.confirmPhoneOtp(pw), ident);
+      } else {
+        if (!isEmail(ident)) return toast('Enter a valid email');
+        if (pw.length < 8) return toast('Password must be at least 8 characters');
+        if (signup && name.trim().length < 2) return toast('Enter your name');
+        const u = signup ? await fb.emailSignUp(ident, pw, name) : await fb.emailSignIn(ident, pw);
+        if (signup) toast('Account created. Check your email to verify it');
+        await finish(u, ident);
+      }
+    } catch (e) {
+      failed(e);
+    } finally {
+      setBusy(false);
+      if (!otpMode || otpSent) setPw('');
+    }
+  };
+
+  const google = async () => {
+    if (!LIVE) return submit();
     if (Date.now() < lockUntil) return toast(`Too many attempts — wait ${Math.ceil((lockUntil - Date.now()) / 1000)}s`);
+    setBusy(true);
+    try {
+      const u = await fb.googleSignIn();
+      await finish(u, u.email ?? '');
+    } catch (e) {
+      failed(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const forgot = async () => {
+    if (!LIVE) return toast('Reset link sent');
+    const ident = id.trim();
+    if (!isEmail(ident)) return toast('Enter your email above first');
+    try { await fb.resetPassword(ident); } catch { /* same answer either way: no account probing */ }
+    toast('If this email has an account, a reset link is on its way');
+  };
+
+  const submit = async () => {
+    const ident = otpMode || !LIVE ? id.trim().replace(/^\+91|\s/g, '') : id.trim();
+    if (LIVE && !otpMode) { if (!isEmail(ident)) return toast('Enter a valid email'); }
+    else if (!isIndianMobile(ident) && !isEmail(ident)) return toast(otpMode && LIVE ? 'Enter a valid 10-digit mobile' : 'Enter a valid 10-digit mobile or email');
+    if (Date.now() < lockUntil) return toast(`Too many attempts — wait ${Math.ceil((lockUntil - Date.now()) / 1000)}s`);
+    if (LIVE) return submitLive(ident);
     if (otpMode && !otpSent) {
       if (!isIndianMobile(ident)) return toast('OTP login needs a mobile number');
       setBusy(true);
@@ -75,11 +151,8 @@ export default function Login() {
       setTries(0);
       const granted = useApp.getState().role;
       router.replace(granted === 'boutique' ? '/boutique' : granted === 'admin' ? '/admin' : '/(tabs)');
-    } catch {
-      const n = tries + 1;
-      setTries(n);
-      if (n >= MAX_TRIES) { setLockUntil(Date.now() + 60_000); setTries(0); }
-      toast('Sign in failed');
+    } catch (e) {
+      failed(e);
     } finally {
       setBusy(false);
       setPw('');
@@ -100,7 +173,7 @@ export default function Login() {
           <T style={st.brandSub}>ATELIER  ·  TRY  ·  TAILOR</T>
         </FadeInUp>
         <FadeInUp delay={180} style={{ alignItems: 'center' }}>
-          <T style={st.title}>{role === 'boutique' ? 'Boutique login' : 'Welcome back'}</T>
+          <T style={st.title}>{role === 'boutique' ? 'Boutique login' : signup ? 'Create your account' : 'Welcome back'}</T>
           <T style={st.sub} numberOfLines={2}>{role === 'boutique' ? 'Manage orders, quotes, models and payouts' : 'Your orders, wishlist, designs and try-ons'}</T>
         </FadeInUp>
       </View>
@@ -122,14 +195,18 @@ export default function Login() {
         </View>
         <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 10, textAlign: 'center' }}>{active.blurb}</T>
 
+        {signup && !otpMode ? (
+          <Field style={{ marginTop: 16 }} placeholder="Your name" icon="badge" value={name} onChangeText={setName} autoCapitalize="words" maxLength={80} />
+        ) : null}
         <Field
-          style={{ marginTop: 16 }}
-          placeholder="Enter Mobile number / Email"
+          style={{ marginTop: signup && !otpMode ? 12 : 16 }}
+          placeholder={!LIVE ? 'Enter Mobile number / Email' : otpMode ? 'Enter Mobile number' : 'Enter Email'}
           icon="person"
           value={id}
           onChangeText={setId}
           autoCapitalize="none"
-          keyboardType="email-address"
+          keyboardType={LIVE && otpMode ? 'phone-pad' : 'email-address'}
+          maxLength={LIVE && otpMode ? 13 : 254}
           right={/^\d/.test(id) ? <T v="labelMd" color={colors.outline}>+91</T> : undefined}
         />
         {otpMode ? (
@@ -147,9 +224,11 @@ export default function Login() {
               secureTextEntry={!show}
               right={<Pressable onPress={() => setShow(!show)} accessibilityLabel={show ? 'Hide password' : 'Show password'}><Icon name={show ? 'visibility' : 'visibility_off'} size={20} color={colors.outline} /></Pressable>}
             />
-            <Pressable onPress={() => toast('Reset link sent')} style={{ alignSelf: 'flex-end', marginTop: 8 }}>
-              <T v="labelLg" color={EMERALD}>Forgot password?</T>
-            </Pressable>
+            {!signup ? (
+              <Pressable onPress={forgot} style={{ alignSelf: 'flex-end', marginTop: 8 }}>
+                <T v="labelLg" color={EMERALD}>Forgot password?</T>
+              </Pressable>
+            ) : null}
           </>
         )}
 
@@ -157,21 +236,32 @@ export default function Login() {
           By continuing, you agree to Dressmate's <T v="bodySm" color={EMERALD}>Terms of Use</T> and <T v="bodySm" color={EMERALD}>Privacy Policy</T>.
         </T>
         <View style={{ marginTop: 14 }}>
-          <Cta title={otpMode ? (otpSent ? 'Verify & Continue' : 'Request OTP') : 'Login'} onPress={submit} loading={busy} />
+          <Cta title={otpMode ? (otpSent ? 'Verify & Continue' : 'Request OTP') : signup ? 'Create account' : 'Login'} onPress={submit} loading={busy} />
         </View>
-        <Pressable onPress={() => { setOtpMode(!otpMode); setOtpSent(false); setPw(''); }} style={{ alignSelf: 'center', marginTop: 14 }}>
-          <T v="labelLg" color={EMERALD}>{otpMode ? 'Use password instead' : 'Use OTP instead'}</T>
-        </Pressable>
+        {!LIVE || (fb.WEB && fb.PHONE_OTP) ? (
+          <Pressable onPress={() => { setOtpMode(!otpMode); setOtpSent(false); setPw(''); setId(''); }} style={{ alignSelf: 'center', marginTop: 14 }}>
+            <T v="labelLg" color={EMERALD}>{otpMode ? (LIVE ? 'Use email & password instead' : 'Use password instead') : 'Use mobile OTP instead'}</T>
+          </Pressable>
+        ) : null}
+        {/* invisible reCAPTCHA for Firebase phone OTP (web) */}
+        {LIVE && fb.WEB && fb.PHONE_OTP ? <View nativeID={RECAPTCHA_ID} /> : null}
 
         <Row style={{ marginVertical: 14 }} gap={10}>
           <View style={st.line} />
           <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z" fill={GENZ ? colors.gold : '#9AA0A9'} /></Svg>
           <View style={st.line} />
         </Row>
-        <Cta title="Continue with Google" icon="account_circle" outline onPress={submit} />
+        {!LIVE || fb.WEB ? <Cta title="Continue with Google" icon="account_circle" outline onPress={google} loading={busy} /> : null}
 
-        <Pressable onPress={() => toast('Sign up uses the same form — enter your phone to get an OTP')} style={st.create}>
-          <T v="labelLg" color={EMERALD}>New to Dressmate? Create an account</T>
+        <Pressable
+          onPress={() => {
+            if (!LIVE) return toast('Sign up uses the same form — enter your phone to get an OTP');
+            if (!signup) { setOtpMode(false); setOtpSent(false); }
+            setSignup(!signup); setPw('');
+          }}
+          style={st.create}
+        >
+          <T v="labelLg" color={EMERALD}>{signup ? 'Already have an account? Log in' : 'New to Dressmate? Create an account'}</T>
         </Pressable>
         <Pressable onPress={() => setStaff(!staff)} style={{ alignSelf: 'center', marginTop: 14 }}>
           <T v="labelMd" color={staff ? colors.maroon : colors.outline}>{staff ? 'Staff sign-in ON (admin accounts only)' : 'Staff sign-in'}</T>

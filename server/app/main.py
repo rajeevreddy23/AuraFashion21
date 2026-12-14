@@ -97,7 +97,7 @@ def idempotent(db: Session, user: User, key: str | None, endpoint: str, fn):
 
 
 def me_dict(u: User) -> dict:
-    return {"id": u.id, "name": u.name, "phone": u.phone, "roles": u.roles.split(","), "studio_unlocked": u.studio_unlocked,
+    return {"id": u.id, "name": u.name, "phone": u.phone, "email": u.email, "roles": u.roles.split(","), "studio_unlocked": u.studio_unlocked,
             "boutique_id": u.boutique_id}
 
 
@@ -136,11 +136,33 @@ class FirebaseLogin(BaseModel):
 
 @app.post("/auth/firebase", dependencies=[Depends(rate_limit("auth"))])
 def firebase_login(body: FirebaseLogin, db: Session = Depends(get_db)):
+    """Exchange a Firebase ID token (phone OTP, email + password or Google) for our own session token."""
     claims = verify_firebase_token(body.id_token)
-    phone = (claims.get("phone_number") or "").removeprefix("+91")
-    if not phone:
-        raise HTTPException(400, "Phone sign-in required")
-    u = db.scalar(select(User).where(User.phone == phone)) or User(phone=phone, name=claims.get("name", "")[:80])
+    fb_uid = str(claims.get("sub") or claims.get("user_id") or "")[:128]
+    if not fb_uid:
+        raise HTTPException(401, "Invalid sign-in")
+    raw_phone = claims.get("phone_number") or ""
+    phone = raw_phone.removeprefix("+91") if raw_phone.startswith("+91") else ""
+    email = (claims.get("email") or "").strip().lower()[:254]
+    verified = bool(claims.get("email_verified"))
+    if not phone and not email:
+        raise HTTPException(400, "Sign in with a phone number, email or Google")
+    u = db.scalar(select(User).where(User.firebase_uid == fb_uid))
+    if not u and phone:  # Firebase only issues phone_number after the OTP was confirmed
+        u = db.scalar(select(User).where(User.phone == phone))
+    if not u and email and verified:  # never attach to an existing account through an unverified email
+        u = db.scalar(select(User).where(User.email == email))
+    if u and u.firebase_uid and u.firebase_uid != fb_uid:
+        raise HTTPException(409, "This account is linked to another sign-in")
+    if not u:
+        u = User(phone=phone or None, name=str(claims.get("name") or "")[:80])
+    u.firebase_uid = fb_uid
+    if phone and not u.phone:
+        u.phone = phone
+    if email and verified and not u.email and not db.scalar(select(User).where(User.email == email)):
+        u.email = email  # only verified emails are stored, so nobody can squat someone else's address
+    if not u.name and claims.get("name"):
+        u.name = str(claims["name"])[:80]
     db.add(u)
     db.commit()
     return {"token": issue_token(u), "user": me_dict(u)}  # roles come from our DB, never from the client
