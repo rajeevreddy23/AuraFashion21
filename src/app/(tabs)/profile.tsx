@@ -10,6 +10,7 @@ import { ThemeSwitch } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
 import { PLANS, rupee } from '@/config/pricing';
 import { Body } from '@/studio/model';
+import { MemberCard } from '@/components/home/Premium';
 
 const GROUPS: { title: string; rows: { key: keyof Body; label: string }[] }[] = [
   { title: 'Upper Bodice / Choli', rows: [{ key: 'bust', label: 'Bust Apex Circumference' }, { key: 'underbust', label: 'Underbust Ribcage Band' }, { key: 'shoulder', label: 'Shoulder Width' }, { key: 'bicep', label: 'Bicep Girth' }, { key: 'armLength', label: 'Arm Length' }] },
@@ -44,27 +45,15 @@ export default function Profile() {
 
   return (
     <Screen header={<TopBar title="Profile" />}>
-      <View style={[st.hero, shadow]}>
-        <Row gap={14}>
-          <Photo src="avatar-user" icon="person" rounded={34} style={{ width: 68, height: 68 }} />
-          <View style={{ flex: 1 }}>
-            <Row gap={6}>
-              <T v="headlineSm">{user?.name ?? 'Guest'}</T>
-              <Icon name="verified" size={18} color={colors.primary} />
-            </Row>
-            <T v="bodySm" color={colors.onSurfaceVariant}>{user?.phone || 'Not signed in'}</T>
-            <Tag label={`${PLANS.find((p) => p.id === plan)?.name} plan`} icon="workspace_premium" color={colors.secondary} bg={colors.goldSoft} style={{ marginTop: 6 }} />
-          </View>
-        </Row>
-        <Pressable onPress={() => router.push('/wallet')} style={st.wallet}>
-          <View style={st.coin}><Icon name="toll" size={22} color={colors.secondary} /></View>
-          <View style={{ flex: 1 }}>
-            <T v="titleSm">Dressmate Wallet</T>
-            <Num v="bodySm" color={colors.onSurfaceVariant}>Balance {rupee(wallet)}</Num>
-          </View>
-          <Button title="Add Money" small kind="primary" onPress={() => router.push('/wallet')} />
-        </Pressable>
-      </View>
+      <MemberCard planName={PLANS.find((p) => p.id === plan)?.name ?? 'Free'} />
+      <Pressable onPress={() => router.push('/wallet')} style={[st.wallet, { marginTop: 12 }]} accessibilityRole="link">
+        <View style={st.coin}><Icon name="toll" size={22} color={colors.secondary} /></View>
+        <View style={{ flex: 1 }}>
+          <T v="titleSm">Dressmate Wallet</T>
+          <Num v="bodySm" color={colors.onSurfaceVariant}>Balance {rupee(wallet)}</Num>
+        </View>
+        <Button title="Add Money" small kind="primary" onPress={() => router.push('/wallet')} />
+      </Pressable>
 
       <SectionHeader title="My Measurements" sub="Used for try-on fit, 3D avatar & custom stitching" />
       <Card>

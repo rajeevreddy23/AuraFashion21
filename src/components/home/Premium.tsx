@@ -488,3 +488,116 @@ const ds = StyleSheet.create({
   zDiscT: { fontFamily: fonts.display, fontSize: 28, lineHeight: 29, color: INK, letterSpacing: -0.8, marginTop: 2 },
   zDiscS: { fontFamily: fonts.bodySemi, fontSize: 13, color: INK },
 });
+
+/* ------------------------------------------------------------------ member card (account tab) */
+export function MemberCard({ planName }: { planName: string }) {
+  const user = useApp((s) => s.user);
+  const wallet = useApp((s) => s.wallet);
+  const saved = useApp((s) => s.wishlist.length);
+  const designs = useApp((s) => s.designs.length);
+  const requests = useApp((s) => s.customRequests.length);
+  const name = user?.name ?? (GENZ ? 'guest' : 'Guest');
+  const initials = name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const stats = [
+    { k: GENZ ? 'wallet' : 'Wallet', v: rupee(wallet), href: '/wallet' },
+    { k: GENZ ? 'saved' : 'Saved', v: String(saved), href: '/(tabs)/shop' },
+    { k: GENZ ? 'designs' : 'Designs', v: String(designs), href: '/(tabs)/design' },
+    { k: GENZ ? 'quotes' : 'Quotes', v: String(requests), href: '/custom/bids' },
+  ];
+  const links = [
+    { i: 'verified_user', t: GENZ ? 'security' : 'Security', href: '/security' },
+    { i: 'auto_stories', t: GENZ ? 'lookbook' : 'Lookbook', href: '/lookbook' },
+    { i: 'store', t: GENZ ? 'boutiques' : 'Ateliers', href: '/ateliers' },
+    { i: 'explore', t: GENZ ? 'explore' : 'Explore', href: '/explore' },
+  ];
+  const body = (
+    <View style={{ padding: 20 }}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <Row gap={12} style={{ flex: 1, minWidth: 0 }}>
+          <View style={GENZ ? mc.zAvatar : mc.cAvatar}><Text style={GENZ ? mc.zAvatarT : mc.cAvatarT}>{initials || 'D'}</Text></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={GENZ ? mc.zName : mc.cName} numberOfLines={1}>{GENZ ? name.toLowerCase() : name}</Text>
+            <Text style={GENZ ? mc.zSub : mc.cSub} numberOfLines={1}>{user?.phone || (GENZ ? 'not signed in' : 'Not signed in')}</Text>
+          </View>
+        </Row>
+        <View style={GENZ ? [mc.zPlan, sticker(2)] : mc.cPlan}>
+          <Text style={GENZ ? mc.zPlanT : mc.cPlanT}>{GENZ ? `${planName.toLowerCase()} ✦` : `${planName.toUpperCase()} MEMBER`}</Text>
+        </View>
+      </Row>
+      <Row gap={GENZ ? 8 : 0} style={{ marginTop: 18 }}>
+        {stats.map((x, k) => (
+          <Pressable key={x.k} onPress={go(x.href)} style={[{ flex: 1 }, GENZ ? [mc.zStat, sticker(2)] : [mc.cStat, k > 0 && { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.14)' }]]} accessibilityRole="link" accessibilityLabel={`${x.k}: ${x.v}`}>
+            <Text style={GENZ ? mc.zStatV : mc.cStatV} numberOfLines={1}>{x.v}</Text>
+            <Text style={GENZ ? mc.zStatK : mc.cStatK} numberOfLines={1}>{x.k}</Text>
+          </Pressable>
+        ))}
+      </Row>
+      <Row gap={8} style={{ marginTop: 16, flexWrap: 'wrap' }}>
+        {links.map((l) => (
+          <Pressable key={l.href} onPress={go(l.href)} style={GENZ ? [mc.zLink, sticker(2)] : mc.cLink} accessibilityRole="link">
+            <Icon name={l.i} size={15} color={GENZ ? INK : colors.goldLight} />
+            <Text style={GENZ ? mc.zLinkT : mc.cLinkT}>{l.t}</Text>
+          </Pressable>
+        ))}
+      </Row>
+    </View>
+  );
+  return GENZ ? (
+    <View style={[mc.zCard, sticker(5)]}>{body}</View>
+  ) : (
+    <LinearGradient colors={['#050505', '#16171A', '#2A2D33']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={mc.cCard}>{body}</LinearGradient>
+  );
+}
+
+/* ------------------------------------------------------------------ slim promo strip (shop tab) */
+export function ShopStrip() {
+  const prices = useApp((s) => s.prices);
+  const items = [
+    { i: 'checkroom', t: GENZ ? `try-ons from ${rupee(prices.quick.price)}` : `Try-on from ${rupee(prices.quick.price)}`, href: '/tryon/share' },
+    { i: 'auto_stories', t: GENZ ? 'read the lookbook' : 'The Lookbook', href: '/lookbook' },
+    { i: 'content_cut', t: GENZ ? 'get it stitched' : 'Bespoke tailoring', href: '/custom/request' },
+    { i: 'groups', t: GENZ ? 'squad fits -15%' : 'Group outfits up to 15% off', href: '/group' },
+  ];
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4, paddingRight: 4 }} style={{ marginTop: 12 }}>
+      {items.map((x, k) => (
+        <Pressable key={x.href} onPress={go(x.href)} style={GENZ ? [mc.zChip, sticker(2), { backgroundColor: [pal.bubble, pal.lilac, pal.butter, pal.mint][k] }] : [mc.cChip, k === 0 && { backgroundColor: '#111', borderColor: '#111' }]} accessibilityRole="link">
+          <Icon name={x.i} size={15} color={GENZ ? INK : k === 0 ? colors.goldLight : INK} />
+          <Text style={GENZ ? mc.zChipT : [mc.cChipT, k === 0 && { color: '#fff' }]}>{x.t}</Text>
+          <Icon name="arrow_forward" size={13} color={GENZ ? INK : k === 0 ? '#fff' : colors.outline} />
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+const mc = StyleSheet.create({
+  cCard: { borderRadius: 6, overflow: 'hidden' },
+  cAvatar: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(212,215,220,0.5)', alignItems: 'center', justifyContent: 'center' },
+  cAvatarT: { fontFamily: fonts.serif, fontSize: 22, color: colors.goldLight },
+  cName: { fontFamily: fonts.serif, fontSize: 26, color: '#fff' },
+  cSub: { fontFamily: fonts.body, fontSize: 12.5, color: 'rgba(255,255,255,0.6)' },
+  cPlan: { borderWidth: 1, borderColor: 'rgba(212,215,220,0.45)', paddingHorizontal: 10, paddingVertical: 5 },
+  cPlanT: { fontFamily: fonts.bodySemi, fontSize: 9.5, letterSpacing: 1.6, color: colors.goldLight },
+  cStat: { paddingVertical: 6, paddingHorizontal: 10 },
+  cStatV: { fontFamily: fonts.headSemi, fontSize: 17, color: '#fff' },
+  cStatK: { fontFamily: fonts.bodyMedium, fontSize: 10.5, letterSpacing: 1, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', marginTop: 2 },
+  cLink: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 12, paddingVertical: 7 },
+  cLinkT: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#fff' },
+  zCard: { backgroundColor: pal.lilac, borderRadius: 26, borderWidth: BW, borderColor: EDGE },
+  zAvatar: { width: 52, height: 52, borderRadius: 18, backgroundColor: pal.sun, borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-5deg' }] },
+  zAvatarT: { fontFamily: fonts.display, fontSize: 20, color: INK },
+  zName: { fontFamily: fonts.display, fontSize: 24, color: INK, letterSpacing: -0.6 },
+  zSub: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#5E4B66' },
+  zPlan: { backgroundColor: pal.hot, borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  zPlanT: { fontFamily: fonts.headExtra, fontSize: 12, color: '#fff' },
+  zStat: { backgroundColor: '#fff', borderWidth: 2, borderColor: INK, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 8 },
+  zStatV: { fontFamily: fonts.headExtra, fontSize: 16, color: INK },
+  zStatK: { fontFamily: fonts.bodySemi, fontSize: 11, color: '#5E4B66' },
+  zLink: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  zLinkT: { fontFamily: fonts.headExtra, fontSize: 12.5, color: INK },
+  cChip: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderColor: colors.outlineVariant, paddingHorizontal: 12, height: 36, backgroundColor: '#fff' },
+  cChipT: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: INK },
+  zChip: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 12, height: 36 },
+  zChipT: { fontFamily: fonts.headExtra, fontSize: 12.5, color: INK },
+});
