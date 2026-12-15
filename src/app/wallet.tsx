@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, radius, shadow } from '@/theme';
@@ -6,8 +6,8 @@ import { BackHeader, Button, Card, Divider, Field, Num, Row, Screen, SectionHead
 import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
 import { MIN_TOPUP, PLANS, rupee, STUDIO_UNLOCK_PRICE, WALLET_PACKS } from '@/config/pricing';
-import { payOnce } from '@/services/backend';
-import { payments } from '@/services/api';
+import { payOnce, walletApi } from '@/services/backend';
+import { DEMO, payments } from '@/services/api';
 import { ensureVerified } from '@/services/verify';
 
 export default function Wallet() {
@@ -22,12 +22,27 @@ export default function Wallet() {
   const [custom, setCustom] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
 
+  // With the server connected, the balance shown is the server's real one, never a local number.
+  const syncFromServer = useCallback(async () => {
+    if (DEMO) return;
+    try {
+      const w = await walletApi.get();
+      if (typeof w.balance === 'number') useApp.setState({ wallet: w.balance });
+    } catch {
+      /* signed out or offline: keep what is shown */
+    }
+  }, []);
+  useEffect(() => { syncFromServer(); }, [syncFromServer]);
+
   const add = async (amount: number, bonus = 0, id = 'custom') => {
     if (amount < MIN_TOPUP) return toast(`Minimum top-up is ${rupee(MIN_TOPUP)}`);
     setBusy(id);
     const r = await payments.topUp(amount, 'upi');
     setBusy(null);
-    if (r.ok) { topUp(amount, bonus); toast(`${rupee(amount + bonus)} added to wallet`); }
+    if (r.ok) {
+      if (DEMO) topUp(amount, bonus); else await syncFromServer();
+      toast(`${rupee(amount + bonus)} added to wallet`);
+    }
   };
 
   return (

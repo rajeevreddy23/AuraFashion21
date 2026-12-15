@@ -220,8 +220,9 @@ export const useApp = create<AppState>((set, get) => ({
   prices: JSON.parse(JSON.stringify(TRYON_PRICES)),
   setPrice: (mode, patch) => set((s) => ({ prices: { ...s.prices, [mode]: { ...s.prices[mode], ...patch } } })),
 
-  wallet: 50,
-  txns: [{ id: 'welcome', at: Date.now() - 3600e3, amount: 50, label: 'Top-up ₹50 (demo)', status: 'credited' }],
+  // New users start at ₹0. Real money is only added by a verified top-up.
+  wallet: 0,
+  txns: [],
   topUp: (amount, bonus = 0) =>
     set((s) => ({
       wallet: Math.min(MAX_WALLET_BALANCE, s.wallet + amount + bonus),
