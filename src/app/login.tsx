@@ -69,7 +69,7 @@ export default function Login() {
       return router.replace('/security');
     }
     const granted = useApp.getState().role;
-    router.replace(granted === 'boutique' ? '/boutique' : granted === 'admin' ? '/admin' : '/(tabs)');
+    router.replace(granted === 'boutique' ? '/boutique' : granted === 'admin' ? '/admin' : '/(tabs)/home');
   };
 
   /** Lock check that survives reloads; returns true (and tells the user) when login is locked. */
@@ -172,7 +172,7 @@ export default function Login() {
       login(r.user.name, ident, r.user.roles, view);
       await loginGuard.success();
       const granted = useApp.getState().role;
-      router.replace(granted === 'boutique' ? '/boutique' : granted === 'admin' ? '/admin' : '/(tabs)');
+      router.replace(granted === 'boutique' ? '/boutique' : granted === 'admin' ? '/admin' : '/(tabs)/home');
     } catch (e) {
       await failed(e);
     } finally {

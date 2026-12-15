@@ -11,5 +11,5 @@ export default function Index() {
   if (!user) return <Redirect href="/login" />;
   if (role === 'boutique') return <Redirect href="/boutique" />;
   if (role === 'admin') return <Redirect href="/admin" />;
-  return <Redirect href="/(tabs)" />;
+  return <Redirect href="/(tabs)/home" />;
 }

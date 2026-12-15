@@ -24,11 +24,11 @@ export function areaFor(path: string): NavArea {
   return 'shopper';
 }
 /** Where the Home button goes for this area. */
-export const homeFor = (path: string) => (areaFor(path) === 'boutique' ? '/boutique' : '/(tabs)');
+export const homeFor = (path: string) => (areaFor(path) === 'boutique' ? '/boutique' : '/(tabs)/home');
 
 type Link = { label: string; href: string; icon: string; match: (p: string) => boolean };
 const SHOP_LINKS: Link[] = [
-  { label: 'Home', href: '/(tabs)', icon: 'home', match: (p) => p === '/' || p === '/index' },
+  { label: 'Home', href: '/(tabs)/home', icon: 'home', match: (p) => p === '/' || p === '/home' },
   { label: 'Shop', href: '/(tabs)/shop', icon: 'storefront', match: (p) => p.startsWith('/shop') || p.startsWith('/product') },
   { label: 'Design', href: '/(tabs)/design', icon: 'draw', match: (p) => p.startsWith('/design') || p.startsWith('/studio') },
   { label: 'Try-on', href: '/tryon/share', icon: 'auto_awesome', match: (p) => p.startsWith('/tryon') },
@@ -55,7 +55,7 @@ export function TopNav({ area }: { area: Exclude<NavArea, 'none'> }) {
   return (
     <View style={st.top}>
       <View style={st.topIn}>
-        <Pressable onPress={() => go(area === 'boutique' ? '/boutique' : '/(tabs)')} style={st.brandRow} accessibilityLabel="Dressmate home">
+        <Pressable onPress={() => go(area === 'boutique' ? '/boutique' : '/(tabs)/home')} style={st.brandRow} accessibilityLabel="Dressmate home">
           <View style={st.mono}><Text style={st.monoT}>D</Text></View>
           <View>
             <Text style={st.brand}>dressmate</Text>
@@ -89,7 +89,7 @@ export function TopNav({ area }: { area: Exclude<NavArea, 'none'> }) {
           ) : (
             <>
               <Pressable onPress={() => go('/boutique/models')} style={st.round} accessibilityLabel="Model library"><Icon name="person_pin" size={20} /></Pressable>
-              <Pressable onPress={() => { switchView('shopper'); go('/(tabs)'); }} style={st.switch}><Text style={st.switchT}>Shop as customer</Text></Pressable>
+              <Pressable onPress={() => { switchView('shopper'); go('/(tabs)/home'); }} style={st.switch}><Text style={st.switchT}>Shop as customer</Text></Pressable>
             </>
           )}
         </View>

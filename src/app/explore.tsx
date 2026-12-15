@@ -98,7 +98,7 @@ export default function Explore() {
         </FadeInUp>
 
         <FadeInUp style={{ marginTop: 24 }}>
-          <Pressable onPress={() => router.push('/(tabs)')} style={GENZ ? [s.zHome, sticker(3)] : s.cHome} accessibilityRole="link">
+          <Pressable onPress={() => router.push('/(tabs)/home')} style={GENZ ? [s.zHome, sticker(3)] : s.cHome} accessibilityRole="link">
             <Icon name="home" size={18} color={INK} />
             <Text style={GENZ ? s.zHomeT : s.cHomeT}>{GENZ ? 'back to home' : 'Back to home'}</Text>
           </Pressable>

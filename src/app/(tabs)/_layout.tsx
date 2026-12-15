@@ -7,7 +7,7 @@ import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
 
 const TABS = [
-  { name: 'index', title: 'Home', icon: 'home', on: 'home' },
+  { name: 'home', title: 'Home', icon: 'home', on: 'home' },
   { name: 'shop', title: 'Shop', icon: 'storefront', on: 'storefront' },
   { name: 'design', title: 'Design', icon: 'draw', on: 'draw' },
   { name: 'community', title: 'Social', icon: 'people_outline', on: 'people' },
@@ -50,7 +50,7 @@ function AuraTabBar({ state, navigation }: { state: { index: number; routes: { k
             const go = () => {
               if (focused) return;
               if (navigation?.navigate) navigation.navigate(route.name);
-              else router.navigate(route.name === 'index' ? '/(tabs)' : (`/(tabs)/${route.name}` as never));
+              else router.navigate(`/(tabs)/${route.name}` as never);
             };
             return (
               <Pressable key={route.key} onPress={go} style={st.item} accessibilityRole="button" accessibilityLabel={t.title} accessibilityState={{ selected: focused }}>

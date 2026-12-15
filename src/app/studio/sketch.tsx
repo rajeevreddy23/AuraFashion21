@@ -162,7 +162,7 @@ export default function SketchStudio() {
         <Icon name="arrow_back_ios_new" size={18} />
       </Pressable>
       {wide ? null : (
-        <Pressable onPress={() => router.navigate('/(tabs)' as never)} style={st.iconBtn} accessibilityLabel="Home">
+        <Pressable onPress={() => router.navigate('/(tabs)/home' as never)} style={st.iconBtn} accessibilityLabel="Home">
           <Icon name="home" size={20} />
         </Pressable>
       )}

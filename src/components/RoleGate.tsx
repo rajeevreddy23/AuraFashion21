@@ -10,6 +10,6 @@ export default function RoleGate({ role, children }: { role: Role; children: Rea
   const user = useApp((s) => s.user);
   const roles = useApp((s) => s.roles);
   if (!user) return <Redirect href="/login" />;
-  if (!roles.includes(role)) return <Redirect href="/(tabs)" />;
+  if (!roles.includes(role)) return <Redirect href="/(tabs)/home" />;
   return <>{children}</>;
 }
