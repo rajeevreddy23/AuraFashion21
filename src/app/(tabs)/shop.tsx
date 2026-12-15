@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { CategoryCircles, DealTiles, OfferTicker, PRICE_BANDS, PromoCarousel } from '@/components/home/StoreFront';
 import { colors, GENZ } from '@/theme';
+import { OfferTags, SplitBanners } from '@/components/home/StoreBanners';
 import { inMode, SHOP_CATS } from '@/data/mock';
 import { Button, Chip, Row, Screen, T, useColumns } from '@/components/ui';
 import { Icon } from '@/components/Icon';
@@ -58,7 +59,7 @@ export default function Shop() {
       <View style={{ marginTop: 12 }}>
         <CategoryCircles active={cat} onPick={setCat} />
       </View>
-      {q || cat !== 'All' || band ? null : <DealTiles />}
+      {q || cat !== 'All' || band ? null : <><DealTiles /><SplitBanners /><OfferTags /></>}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
         <Chip label={`Sort: ${sort}`} icon="sort" active={showSort} onPress={() => setShowSort(!showSort)} />
         {PRICE_BANDS.map((b) => <Chip key={b.id} label={b.label} active={band === b.id} onPress={() => setBand(band === b.id ? '' : b.id)} />)}
