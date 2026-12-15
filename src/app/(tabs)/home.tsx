@@ -6,6 +6,7 @@
  * Garment drawings come from the sketch engine, so the page looks finished before real photos are added.
  */
 import { styleSource } from '@/data/images';
+import { Monogram } from '@/components/Monogram';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { router } from 'expo-router';
@@ -79,7 +80,7 @@ function PhoneHeader() {
     <View style={st.ph}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={8}>
-          <View style={[st.mono, sticker(2)]}><Text style={st.monoT}>D</Text></View>
+          <View style={[st.mono, sticker(2), { backgroundColor: '#F7E4E5' }]}><Monogram size={30} /></View>
           <Text style={[st.word, narrow && { fontSize: 23 }]} numberOfLines={1}>dressmate</Text>
         </Row>
         <Row gap={8}>

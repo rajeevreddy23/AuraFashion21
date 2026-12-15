@@ -40,6 +40,8 @@ const LOOKS: Record<IntroTheme, Look> = {
   classic: { bg: '#000000', metal: '#B9BEC6', light: '#FFFFFF', deep: '#2E3136', tag: '#AEB3BB', font: 'CormorantGaramond_600SemiBold', sans: 'DMSans_500Medium', word: 'DRESSMATE', size: 34, track: 8 },
   genz: { bg: '#07040C', metal: '#E9C9A0', light: '#FFF2E3', deep: '#4B2E40', tag: '#F1D9C4', font: 'PlusJakartaSans_800ExtraBold', sans: 'DMSans_500Medium', word: 'dressmate', size: 44, track: 1 },
 };
+import { MARK_D_GOLDEN, MARK_D_LIGHT, MARK_P } from './brandMarks';
+
 export const TAGLINE = 'DESIGN YOUR STYLE. DEFINE YOUR WORLD.';
 const CREDIT = 'A DRESSMATE ORIGINAL  ·  MADE IN INDIA';
 const ADV: Record<IntroTheme, Record<string, number>> = {
@@ -203,6 +205,14 @@ function brand(t: number, v: View, L: Look, theme: IntroTheme): El[] {
     letters.push({ tag: 'text', props: { x: r1(centres[i]), y: r1(y), fill: 'url(#name)', fontSize: r1(size), textAnchor: 'middle', fontFamily: L.font, opacity: r2(fade) }, children: [word[i]] });
     // mirrored across the horizon: y → 2·HZ − y
     mirror.push({ tag: 'text', props: { x: r1(centres[i]), y: r1(y), fill: 'url(#refl)', fontSize: r1(size), textAnchor: 'middle', fontFamily: L.font, opacity: r2(0.32 * fade), transform: `translate(0 ${2 * HZ}) scale(1 -1)` }, children: [word[i]] });
+  }
+  // the DP mark settles above the name: the D rises in, then the P curve slides into it
+  const md = easeOut(seg(t, RISE[0] + 0.5, RISE[0] + 1.3)) * fade;
+  if (md > 0) {
+    const ms = 74 * push, mx = cx - ms / 2, my = base - size - 22 - ms + lerp(14, 0, md);
+    out.push({ tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(mx), y: r1(my), width: r1(ms), height: r1(ms), opacity: r2(md) } });
+    const mp = easeOut(seg(t, RISE[0] + 1.1, RISE[0] + 1.8)) * fade;
+    if (mp > 0) out.push({ tag: 'image', props: { href: MARK_P, x: r1(mx + lerp(ms * 0.12, 0, mp)), y: r1(my), width: r1(ms), height: r1(ms), opacity: r2(mp) } });
   }
   // letters are hidden below the line until they rise: clip above the horizon, and the mirror below it
   out.push({ tag: 'g', props: { clipPath: 'url(#above)' }, children: letters });

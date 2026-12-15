@@ -5,6 +5,7 @@
  * Responsive: type and layout scale with the window; laptop gets a two-column hero.
  */
 import React, { useMemo, useState } from 'react';
+import { Monogram } from '@/components/Monogram';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -72,10 +73,13 @@ function Header({ narrow }: { narrow: boolean }) {
   return (
     <View style={st.head}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <View>
-          <Text style={st.brand}>Dressmate</Text>
-          <Text style={st.brandSub}>COUTURE · TRY-ON · TAILOR</Text>
-        </View>
+        <Row gap={8} style={{ alignItems: 'center' }}>
+          <Monogram size={narrow ? 38 : 44} />
+          <View>
+            <Text style={st.brand}>Dressmate</Text>
+            <Text style={st.brandSub}>COUTURE · TRY-ON · TAILOR</Text>
+          </View>
+        </Row>
         <Row gap={6}>
           <Pressable onPress={() => switchMode('genz')} style={[st.genz, narrow && { paddingHorizontal: 0, width: 38 }]} accessibilityRole="button" accessibilityLabel="Switch to the Gen-Z look">
             <Icon name="auto_awesome" size={15} color={AUB} />
