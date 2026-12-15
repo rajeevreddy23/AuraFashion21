@@ -94,20 +94,20 @@ def hold_funds(db: Session, user: User, amount: int, job_id: str) -> None:
 
 
 # ------------------------------------------------------------------ payment gateway (Razorpay)
-DEV_GATEWAY_SECRET = "dev_razorpay_secret"  # dev only, so tests can sign; prod requires real secrets
+DEV_GATEWAY_SECRET = "dev_razorpay_secret"  # laptop/tests only, so tests can sign. Public, so NEVER used on a host.
 
 
 def gateway_secret() -> str:
-    return settings.razorpay_key_secret or (DEV_GATEWAY_SECRET if settings.env != "prod" else "")
+    return settings.razorpay_key_secret or ("" if settings.hosted else DEV_GATEWAY_SECRET)
 
 
 def webhook_secret() -> str:
-    return settings.razorpay_webhook_secret or (DEV_GATEWAY_SECRET if settings.env != "prod" else "")
+    return settings.razorpay_webhook_secret or ("" if settings.hosted else DEV_GATEWAY_SECRET)
 
 
 def create_gateway_order(amount: int, receipt: str) -> str:
     if not settings.razorpay_key_id:
-        if settings.env == "prod":
+        if settings.hosted:  # a hosted server without Razorpay keys must not hand out fake orders
             raise HTTPException(503, "Payments not configured")
         return "order_dev_" + uid()[:16]
     r = httpx.post("https://api.razorpay.com/v1/orders", auth=(settings.razorpay_key_id, settings.razorpay_key_secret),
@@ -118,11 +118,15 @@ def create_gateway_order(amount: int, receipt: str) -> str:
 
 
 def valid_payment_signature(order_id: str, payment_id: str, signature: str) -> bool:
+    if not gateway_secret():  # an empty key would let anyone compute a "valid" signature
+        return False
     good = hmac.new(gateway_secret().encode(), f"{order_id}|{payment_id}".encode(), hashlib.sha256).hexdigest()
     return hmac.compare_digest(good, signature or "")
 
 
 def valid_webhook_signature(raw_body: bytes, signature: str) -> bool:
+    if not webhook_secret():
+        return False
     good = hmac.new(webhook_secret().encode(), raw_body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(good, signature or "")
 

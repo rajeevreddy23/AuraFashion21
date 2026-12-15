@@ -1,7 +1,7 @@
 /**
  * Render Studio settings: lighting rigs, camera and stage for the live 3D view.
- * The default rig reproduces the studio's original softbox lighting exactly, so screens that pass no
- * `render` prop look the same as before.
+ * The default rig is a photo-real softbox (strong key, low ambient, seamless floor), so screens that pass no
+ * `render` prop get the realistic look too.
  */
 
 export interface LightSpec {
@@ -38,13 +38,13 @@ export const DEFAULT_RENDER: RenderSettings = { rig: 'softbox', exposure: 1.05, 
 
 export const LIGHT_RIGS: LightRig[] = [
   {
-    id: 'softbox', label: 'Studio softbox', note: 'Neutral three-point light with soft shadows', background: '#EDEBE6', floor: 'grid', shadowOpacity: 0.22,
-    ambient: { sky: '#ffffff', ground: '#d9d4cc', intensity: 0.5 },
+    id: 'softbox', label: 'Studio softbox', note: 'Neutral three-point light with soft shadows', background: '#E9E6E1', floor: 'plain', shadowOpacity: 0.3,
+    ambient: { sky: '#fffaf3', ground: '#b9b1a6', intensity: 0.3 },
     lights: [
-      { position: [2.2, 4.2, 3], intensity: 1.25, color: '#fffaf2', shadow: true },
-      { position: [-3, 2, 1.5], intensity: 0.55, color: '#eef2ff' },
-      { position: [0, 1.2, 4], intensity: 0.35, color: '#ffffff' },
-      { position: [0, 3, -4], intensity: 0.7, color: '#fff0e0' },
+      { position: [2.2, 4.2, 3], intensity: 1.9, color: '#fff7ec', shadow: true },
+      { position: [-3, 2, 1.5], intensity: 0.45, color: '#eef2ff' },
+      { position: [0, 1.2, 4], intensity: 0.25, color: '#ffffff' },
+      { position: [0, 3, -4], intensity: 0.9, color: '#fff0e0' },
     ],
   },
   {

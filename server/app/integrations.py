@@ -27,7 +27,7 @@ from . import services as S
 from .config import settings
 from .db import get_db
 from .models import User
-from .security import _check, current_user, rate_limit, sanitize_image
+from .security import _check, current_user, rate_limit, sanitize_image, sign_owned_id, unsign_owned_id
 
 router = APIRouter()
 
@@ -345,17 +345,21 @@ async def ai_to3d_start(body: To3DIn, user: User = Depends(current_user), db: Se
             r = await c.post(MESHY, headers={"Authorization": f"Bearer {settings.meshy_api_key}"},
                              json={"image_url": to_data_uri(src), "enable_pbr": True, "should_texture": True})
             r.raise_for_status()
-            return {"task_id": str(r.json()["result"]), "mock": False}
+            # the id is signed to this user, so nobody else can poll (or download) their model
+            return {"task_id": sign_owned_id(str(r.json()["result"]), user.id), "mock": False}
         except Exception:
             raise HTTPException(502, "The 3D engine could not start")
 
 
 @router.get("/ai/image-to-3d/{task_id}", dependencies=[Depends(rate_limit("read"))])
 async def ai_to3d_status(task_id: str, user: User = Depends(current_user)):
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", task_id):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,120}", task_id):
         raise HTTPException(400, "Bad task id")
     if task_id == "mock" or not live("meshy"):
         return {"status": "SUCCEEDED", "progress": 100, "glb": None, "mock": True}
+    task_id = unsign_owned_id(task_id, user.id) or ""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", task_id):
+        raise HTTPException(404, "Not found")
     async with httpx.AsyncClient(timeout=60, follow_redirects=True) as c:
         try:
             r = await c.get(f"{MESHY}/{task_id}", headers={"Authorization": f"Bearer {settings.meshy_api_key}"})

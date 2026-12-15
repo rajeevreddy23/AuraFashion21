@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+# private, signed-in pages: nothing useful for search and no personal data in results
+Disallow: /admin
+Disallow: /boutique
+Disallow: /security
+Disallow: /wallet
+Disallow: /cart
+Disallow: /orders
+Disallow: /notifications
+Disallow: /models
+Disallow: /tryon/payment
+
+Sitemap: https://aura-fashion-hazel.vercel.app/sitemap.xml

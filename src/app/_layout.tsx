@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
@@ -14,8 +14,10 @@ import { restoreStash } from '@/theme/switch';
 import { startProjectPersistence } from '@/studio/projectStore';
 import { ShareIntentProvider } from 'expo-share-intent';
 import { ShareIntentRouter } from '@/components/ShareIntentRouter';
+import { RouteSeo } from '@/components/Seo';
 
 export default function RootLayout() {
+  const pathname = usePathname();
   const [restored, setRestored] = useState(false);
   useEffect(() => { restoreStash().finally(() => setRestored(true)); }, []);
   useEffect(() => { startProjectPersistence(); }, []);
@@ -43,6 +45,7 @@ export default function RootLayout() {
     <ShareIntentProvider options={{ resetOnBackground: true }}>
     <SafeAreaProvider>
       <StatusBar style="dark" />
+      <RouteSeo path={pathname} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: 'slide_from_right' }} />
       <ToastHost />
       <ShareIntentRouter />

@@ -64,7 +64,7 @@ export function realHeadGeometry(kind: Kind, skin: string, hair: string): THREE.
   const c = new THREE.Color();
   for (let i = 0; i < n; i++) {
     const [brow, lp, ls, bl] = [b.mask[i * 4] / 255, b.mask[i * 4 + 1] / 255, b.mask[i * 4 + 2] / 255, b.mask[i * 4 + 3] / 255];
-    c.copy(s).lerp(blush, bl * 0.5).lerp(lip, lp * (male ? 0.5 : 0.85)).lerp(h, Math.min(1, brow * 1.1)).lerp(lash, Math.min(1, ls * (male ? 0.6 : 0.9)));
+    c.copy(s).lerp(blush, bl * 0.5).lerp(lip, lp * (male ? 0.5 : 0.85)).lerp(h, Math.min(0.7, brow * 0.6)).lerp(lash, Math.min(1, ls * (male ? 0.4 : 0.6)));
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
