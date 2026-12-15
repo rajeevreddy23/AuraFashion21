@@ -23,7 +23,8 @@ import { IMAGES, styleSource } from '@/data/images';
 import { TemplateId } from '@/sketch/types';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { PRESETS, THEMES } from '@/data/groupThemes';
-import { AnnounceBar, DiscoverCards, FeatureCarousel, FeatureSuite, HowItWorks, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
+import { DiscoverCards, FeatureCarousel, FeatureSuite, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
+import { BoutiqueRow, CategoryCircles, DealOfTheDay, DealTiles, OfferTicker, PriceBands, ProductRail, PromoCarousel, ServiceRow } from '@/components/home/StoreFront';
 
 const DEMO_FAMILY = PRESETS[1].members.map((m, i) => ({ ...m, id: 'f' + i }));
 
@@ -144,6 +145,7 @@ export default function ClassicHome() {
   const products = useMemo(() => all.filter((p) => inMode(p, false)), [all]);
   const festive = useMemo(() => products.filter((p) => p.series?.startsWith('SR-')), [products]);
   const blossom = useMemo(() => products.filter((p) => p.tags.includes('Blossom Collection')), [products]);
+  const bestsellers = useMemo(() => [...products].sort((a, b) => b.reviews - a.reviews).slice(0, 10), [products]);
   const pad = wide ? 32 : 18;
   const cols = width >= 1200 ? 4 : wide ? 3 : 2;
   const railW = wide ? 220 : fit(width, 0.42, 140, 190);
@@ -154,94 +156,36 @@ export default function ClassicHome() {
 
   return (
     <Screen header={<Header narrow={narrow} />} pad={false} bg={PAPER} maxW={wide ? 1240 : width >= 700 ? 780 : 600}>
-      <AnnounceBar />
+      <OfferTicker />
       <View style={{ paddingHorizontal: pad }}>
-        {/* hero: the boutique's own photograph, text set over a soft shade */}
-        <FadeInUp>
-          <View style={[st.hero, wide && st.heroWide]}>
-            <View style={[st.heroImgWrap, wide ? { flex: 1, aspectRatio: undefined, minHeight: 560 } : { aspectRatio: 0.78 }]}>
-              <TopPhoto src="purple-silk-front" ratio={2.6} />
-              <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.25)', 'rgba(0,0,0,0.7)', 'rgba(0,0,0,0.9)']} locations={[0, 0.32, 0.52, 1]} style={StyleSheet.absoluteFill} />
-              {wide ? null : (
-                <View style={st.heroText}>
-                  <Text style={st.heroKick}>{first ? `WELCOME, ${first.toUpperCase()}` : 'THE FESTIVE EDIT'}</Text>
-                  <Text style={[st.h1, { fontSize: h1, lineHeight: h1 * 1.08 }]}>Timeless couture,{'\n'}made for you</Text>
-                  <Text style={st.heroLead}>Handcrafted sarees and lehengas from verified boutiques. Try them on, or have your own design stitched.</Text>
-                  <Row gap={10} style={{ marginTop: 18, flexWrap: 'wrap' }}>
-                    <PressScale onPress={shop()}><View style={st.btnLight}><Text style={st.btnLightT}>Shop the collection</Text></View></PressScale>
-                    <PressScale onPress={() => router.push('/tryon/share')}><View style={st.btnGhost}><Text style={st.btnGhostT}>Try it on</Text></View></PressScale>
-                  </Row>
-                </View>
-              )}
-            </View>
-            {wide ? (
-              <View style={{ flex: 1, justifyContent: 'center', paddingLeft: 48 }}>
-                <Text style={[st.heroKick, { color: GOLD }]}>{first ? `WELCOME, ${first.toUpperCase()}` : 'THE FESTIVE EDIT'}</Text>
-                <Text style={[st.h1, { color: INK, fontSize: h1, lineHeight: h1 * 1.05 }]}>Timeless couture,{'\n'}made for you</Text>
-                <Text style={[st.heroLead, { color: MUTED, fontSize: 17, lineHeight: 26, maxWidth: 440 }]}>Handcrafted sarees and lehengas from verified boutiques. Try them on your own photo, or have your own design stitched to measure.</Text>
-                <Row gap={12} style={{ marginTop: 26 }}>
-                  <PressScale onPress={shop()}><View style={[st.btnLight, { backgroundColor: AUB }]}><Text style={[st.btnLightT, { color: '#fff' }]}>Shop the collection</Text></View></PressScale>
-                  <PressScale onPress={() => router.push('/tryon/share')}><View style={[st.btnGhost, { borderColor: AUB }]}><Text style={[st.btnGhostT, { color: AUB }]}>Try it on</Text></View></PressScale>
-                </Row>
-              </View>
-            ) : null}
-          </View>
+        {first ? <Text style={[st.heroKick, { color: MUTED, marginTop: 14 }]}>{`WELCOME BACK, ${first.toUpperCase()}`}</Text> : null}
+        <View style={{ marginTop: first ? 8 : 14 }}>
+          <CategoryCircles />
+        </View>
+
+        {/* big offer banners, store style */}
+        <FadeInUp style={{ marginTop: 14 }}>
+          <PromoCarousel />
         </FadeInUp>
 
-        {/* promises */}
-        <FadeInUp delay={60}>
-          <View style={[st.promises, wide && { flexDirection: 'row' }]}>
-            {PROMISES.map((p, k) => (
-              <Row key={p.t} gap={12} style={[st.promise, wide && { flex: 1 }, k > 0 && !wide && { borderTopWidth: 1, borderTopColor: LINE }]}>
-                <View style={st.promiseIc}><Icon name={p.i} size={18} color={GOLD} /></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={st.promiseT}>{p.t}</Text>
-                  <Text style={st.promiseS}>{p.s}</Text>
-                </View>
-              </Row>
-            ))}
-          </View>
-        </FadeInUp>
+        <ServiceRow />
+        <DealTiles />
+        <DealOfTheDay />
+        <ProductRail title="Bestsellers" sub="Most loved by shoppers" items={bestsellers} more={shop()} />
+        <PriceBands />
+        {festive.length > 0 ? <ProductRail title="The Festive Edit" sub="New arrivals from Aura Studios" items={festive} more={shop('Sarees')} /> : null}
+        {blossom.length > 0 ? <ProductRail title="The Blossom Collection" sub="Embroidered organza with hand-finished florals" items={blossom} more={() => router.push({ pathname: '/(tabs)/shop', params: { q: 'Blossom' } })} /> : null}
+        <BoutiqueRow />
 
-        {/* feature banners */}
-        <PremiumSection kicker="THE DRESSMATE EXPERIENCE" title="Crafted around you">
+        {/* what only Dressmate does */}
+        <PremiumSection kicker="ONLY ON DRESSMATE" title="Crafted around you">
           <FeatureCarousel banners={banners} />
         </PremiumSection>
-
-        {/* categories */}
-        <Section kicker="SHOP BY CATEGORY" title="Our collections" more={shop()}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
-            {CATS.map((c, k) => (
-              <PressScale key={c.label} onPress={shop(c.cat)}>
-                <View style={{ width: catW, alignItems: 'center' }}>
-                  <View style={[st.catImg, { width: catW, height: catW * 1.3 }]}>
-                    <Image source={styleSource(c.t, k)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                  </View>
-                  <Text style={st.catT} numberOfLines={1}>{c.label}</Text>
-                </View>
-              </PressScale>
-            ))}
-          </ScrollView>
-        </Section>
 
         {/* the full suite */}
         <PremiumSection kicker="ONE APP, EVERY CRAFT" title="Everything in Dressmate" sub="From the first idea to the final fitting, every tool a modern wardrobe needs.">
           <FeatureSuite />
         </PremiumSection>
-
-        {/* the boutique's own new sarees */}
-        {festive.length > 0 && (
-          <Section kicker="NEW ARRIVALS · AURA STUDIOS" title="The Festive Edit" more={shop('Sarees')}>
-            <Rail items={festive} w={railW} />
-          </Section>
-        )}
-
-        {blossom.length > 0 && (
-          <Section kicker="DESIGN SERIES" title="The Blossom Collection" more={shop('Sarees')}>
-            <Text style={[st.body, { marginTop: -6, marginBottom: 14 }]}>Embroidered organza sarees with hand-finished florals.</Text>
-            <Rail items={blossom} w={railW} />
-          </Section>
-        )}
 
         {/* editorial pages */}
         <PremiumSection kicker="DISCOVER" title="Beyond the collection">
@@ -293,11 +237,6 @@ export default function ClassicHome() {
             </View>
           </View>
         </FadeInUp>
-
-        {/* how it works */}
-        <PremiumSection kicker="HOW IT WORKS" title="From inspiration to your doorstep">
-          <HowItWorks />
-        </PremiumSection>
 
         {/* bespoke */}
         <FadeInUp style={st.sec}>

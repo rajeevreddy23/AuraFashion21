@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import { ShopStrip } from '@/components/home/Premium';
+import { CategoryCircles, OfferTicker, PRICE_BANDS, PromoCarousel } from '@/components/home/StoreFront';
 import { colors, GENZ } from '@/theme';
 import { inMode, SHOP_CATS } from '@/data/mock';
 import { Button, Chip, Row, Screen, T, useColumns } from '@/components/ui';
@@ -13,22 +13,26 @@ const CATS = SHOP_CATS[GENZ ? 'genz' : 'classic'];
 const SORTS = ['Popular', 'Price: Low', 'Price: High', 'Rating'] as const;
 
 export default function Shop() {
-  const params = useLocalSearchParams<{ cat?: string; q?: string }>();
+  const params = useLocalSearchParams<{ cat?: string; q?: string; band?: string }>();
   const allProducts = useApp((s) => s.products);
   const products = useMemo(() => allProducts.filter((p) => inMode(p, GENZ)), [allProducts]);
   const [cat, setCat] = useState(params.cat && CATS.includes(params.cat) ? params.cat : 'All');
   const [q, setQ] = useState(typeof params.q === 'string' ? params.q.slice(0, 60) : '');
   const [sort, setSort] = useState<(typeof SORTS)[number]>('Popular');
   const [showSort, setShowSort] = useState(false);
+  const [band, setBand] = useState<string>(PRICE_BANDS.some((b) => b.id === params.band) ? String(params.band) : '');
 
   const list = useMemo(() => {
-    let l = products.filter((p) => (cat === 'All' || p.category === cat) && (!q || (p.title + p.fabric + p.color + p.boutique).toLowerCase().includes(q.toLowerCase())));
+    const b = PRICE_BANDS.find((x) => x.id === band);
+    let l = products.filter((p) => (cat === 'All' || p.category === cat)
+      && (!b || ('max' in b ? p.price <= b.max : p.price >= b.min))
+      && (!q || (p.title + p.fabric + p.color + p.boutique + p.tags.join(' ')).toLowerCase().includes(q.toLowerCase())));
     if (sort === 'Price: Low') l = [...l].sort((a, b) => a.price - b.price);
     if (sort === 'Price: High') l = [...l].sort((a, b) => b.price - a.price);
     if (sort === 'Rating') l = [...l].sort((a, b) => b.rating - a.rating);
     if (sort === 'Popular') l = [...l].sort((a, b) => b.reviews - a.reviews);
     return l;
-  }, [products, cat, q, sort]);
+  }, [products, cat, q, sort, band]);
 
   // 2 columns on phones, up to 5 on a desktop
   const cols = useColumns(210, 5);
@@ -43,18 +47,30 @@ export default function Shop() {
         </View>
         <Button title="" icon="tune" kind={showSort ? 'primary' : 'outline'} style={{ width: 52, height: 52, borderRadius: 26, paddingHorizontal: 0 }} onPress={() => setShowSort(!showSort)} />
       </Row>
-      <ShopStrip />
+      {q ? null : (
+        <View style={{ marginTop: 14 }}>
+          <PromoCarousel compact />
+        </View>
+      )}
+      <View style={{ marginTop: 14, marginHorizontal: -16 }}>
+        <OfferTicker />
+      </View>
+      <View style={{ marginTop: 12 }}>
+        <CategoryCircles active={cat} onPick={setCat} />
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
+        <Chip label={`Sort: ${sort}`} icon="sort" active={showSort} onPress={() => setShowSort(!showSort)} />
+        {PRICE_BANDS.map((b) => <Chip key={b.id} label={b.label} active={band === b.id} onPress={() => setBand(band === b.id ? '' : b.id)} />)}
+      </ScrollView>
       {showSort ? (
-        <Row gap={8} style={{ marginTop: 12, flexWrap: 'wrap' }}>
-          {SORTS.map((s) => <Chip key={s} label={s} active={sort === s} onPress={() => setSort(s)} icon="sort" />)}
+        <Row gap={8} style={{ marginBottom: 8, flexWrap: 'wrap' }}>
+          {SORTS.map((x) => <Chip key={x} label={x} active={sort === x} onPress={() => { setSort(x); setShowSort(false); }} />)}
         </Row>
       ) : null}
-      <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 10 }}>
-        {GENZ ? 'fresh mix ✦ co-ords, crop tops, bodycon & jumpsuits — plus festive fusion' : 'The regular collection — sarees, lehengas, kurtis, anarkalis & salwar suits'}
-      </T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 14 }}>
-        {CATS.map((c) => <Chip key={c} label={c} active={cat === c} onPress={() => setCat(c)} />)}
-      </ScrollView>
+      <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+        <T v="titleSm">{cat === 'All' ? (GENZ ? 'Everything' : 'All styles') : cat}</T>
+        <T v="bodySm" color={colors.onSurfaceVariant}>{list.length} {list.length === 1 ? 'style' : 'styles'}</T>
+      </Row>
 
       {list.length === 0 ? (
         <View style={{ alignItems: 'center', paddingVertical: 60, gap: 8 }}>
@@ -63,7 +79,7 @@ export default function Shop() {
           </View>
           <T v="headlineSm">No matching pieces found</T>
           <T v="bodyMd" color={colors.onSurfaceVariant} style={{ textAlign: 'center' }}>Try clearing your search or exploring another category.</T>
-          <Button title="Clear filters" kind="outline" small onPress={() => { setQ(''); setCat('All'); }} />
+          <Button title="Clear filters" kind="outline" small onPress={() => { setQ(''); setCat('All'); setBand(''); }} />
           <Button title="Try on any dress from a link" kind="ghost" small icon="link" onPress={() => router.push('/tryon/share')} />
         </View>
       ) : (

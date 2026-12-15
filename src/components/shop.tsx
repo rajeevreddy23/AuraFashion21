@@ -70,6 +70,7 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
         {off ? <Tag label={`${off}% OFF`} color="#fff" bg={colors.maroon} style={{ position: 'absolute', left: 8, top: 8 }} /> : null}
       </Photo>
       <View style={{ padding: 10, gap: 2 }}>
+        {!compact ? <T v="labelSm" color={colors.onSurface} numberOfLines={1} style={{ fontFamily: fonts.bodySemi }}>{p.boutique}</T> : null}
         <T v="titleSm" numberOfLines={1}>{p.title}</T>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={6}>
@@ -78,6 +79,13 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
           </Row>
           {compact ? <T v="labelSm" color={colors.onSurfaceVariant}>AI Ready</T> : null}
         </Row>
+        {!compact ? (
+          <Row gap={4} style={{ marginTop: 2 }}>
+            <View style={st.rate}><T v="labelSm" color="#fff" style={{ fontFamily: fonts.bodySemi }}>{p.rating.toFixed(1)}</T><Icon name="star" size={10} color="#fff" /></View>
+            <T v="labelSm" color={colors.outline}>({p.reviews >= 1000 ? `${(p.reviews / 1000).toFixed(1)}k` : p.reviews})</T>
+            {off ? <T v="labelSm" color={colors.maroon} style={{ fontFamily: fonts.bodySemi, marginLeft: 'auto' }}>{off}% off</T> : null}
+          </Row>
+        ) : null}
         {!compact ? (
           <Button
             title={`Try On (${rupee(price)})`}
@@ -100,5 +108,6 @@ export const st = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: colors.surface },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surfaceLowest, borderRadius: radius.base, paddingLeft: 18, paddingRight: 8, height: 60, ...shadow, borderWidth: 1, borderColor: colors.ghost },
   card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.ghost, overflow: 'hidden' },
+  rate: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#1E7B4F', borderRadius: 3, paddingHorizontal: 5, paddingVertical: 1 },
   heart: { position: 'absolute', right: 8, top: 8, width: 34, height: 34 },
 });
