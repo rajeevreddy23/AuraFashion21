@@ -94,7 +94,7 @@ const INK_VERT = `
   vInkN = normalize(mat3(uInkBody) * normalize(mat3(modelMatrix) * objectNormal));
 `;
 const INK_FRAG_DECL = 'uniform sampler2D uInkF;\nuniform sampler2D uInkB;\nuniform float uInkOn;\nuniform float uInkScale;\nvarying vec3 vInkP;\nvarying vec3 vInkN;\n'
-  + 'vec4 inkAt(sampler2D t, vec2 uv) { if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0); return texture2D(t, uv); }\n';
+  + 'vec4 inkAt(sampler2D t, vec2 uv) { vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0)); return texture2D(t, clamp(uv, 0.0, 1.0)) * inside.x * inside.y; }\n';
 const INK_FRAG = `
   if (uInkOn > 0.0) {
     float inkV = 1.0 - (778.0 - vInkP.y / uInkScale) / 800.0;

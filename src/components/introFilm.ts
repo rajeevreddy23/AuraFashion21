@@ -1,13 +1,15 @@
 /**
- * Dressmate intro (≈9 s, tap skips): a classic film title. Black, silver and white light; no photos, no people.
+ * Dressmate intro (≈10.5 s, tap skips): a classic film title. Black, silver and white light; no photos, no people.
  *
  *  0.0  black. Widescreen letterbox bars settle in. A spotlight fades up from above onto a dark, glossy stage.
  *  1.0  a single silver thread sweeps across the frame in a loose curve, then pulls taut into a horizon line.
- *  2.6  DRESSMATE rises letter by letter from behind the line, mirrored in the glossy floor, while light rays
+ *  2.4  the DP mark gets two seconds of its own: a halo swells, fine rings draw round it, the D rises in, the P
+ *       curve slides into it and a sweep of light crosses it; then it shrinks up to sit above the name.
+ *  4.4  DRESSMATE rises letter by letter from behind the line, mirrored in the glossy floor, while light rays
  *       turn slowly behind it and the camera pushes in.
- *  4.6  an anamorphic flare passes through the name and a glint runs across the letters.
- *  5.3  the tagline and a small credit line appear.
- *  7.6  the light blooms, the bars open and the picture fades up into the homepage colour.
+ *  6.2  an anamorphic flare passes through the name and a glint runs across the letters.
+ *  7.1  the tagline and a small credit line appear.
+ *  9.2  the light blooms, the bars open and the picture fades up into the homepage colour.
  *
  * Pure scene description: scene(t, theme, view, home) returns the SVG element tree for time t on a 360 x 640
  * stage that fitView grows to fill any screen.
@@ -54,11 +56,12 @@ const BARS = [0, 0.9];
 const SPOT = [0.3, 1.6];
 const THREAD = [1.0, 2.0]; // the thread sweeps across
 const TAUT = [2.0, 2.6]; // and pulls straight
-const RISE = [2.6, 4.2]; // letters rise from behind the line
-const FLARE = [4.4, 5.6];
-const GLINT = [4.7, 5.4];
-const TAG = 5.3;
-const OUT = [7.6, 9.0];
+const LOGO = [2.4, 4.6]; // the DP mark gets its own moment: a halo swells, rings draw round it, D then P, a sweep of light
+const RISE = [4.4, 6.0]; // letters rise from behind the line while the mark settles above them
+const FLARE = [6.2, 7.4];
+const GLINT = [6.5, 7.2];
+const TAG = 7.1;
+const OUT = [9.2, 10.6];
 export const DURATION = OUT[1];
 const HZ = 330; // horizon line (stage y)
 
@@ -206,14 +209,6 @@ function brand(t: number, v: View, L: Look, theme: IntroTheme): El[] {
     // mirrored across the horizon: y → 2·HZ − y
     mirror.push({ tag: 'text', props: { x: r1(centres[i]), y: r1(y), fill: 'url(#refl)', fontSize: r1(size), textAnchor: 'middle', fontFamily: L.font, opacity: r2(0.32 * fade), transform: `translate(0 ${2 * HZ}) scale(1 -1)` }, children: [word[i]] });
   }
-  // the DP mark settles above the name: the D rises in, then the P curve slides into it
-  const md = easeOut(seg(t, RISE[0] + 0.5, RISE[0] + 1.3)) * fade;
-  if (md > 0) {
-    const ms = 74 * push, mx = cx - ms / 2, my = base - size - 22 - ms + lerp(14, 0, md);
-    out.push({ tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(mx), y: r1(my), width: r1(ms), height: r1(ms), opacity: r2(md) } });
-    const mp = easeOut(seg(t, RISE[0] + 1.1, RISE[0] + 1.8)) * fade;
-    if (mp > 0) out.push({ tag: 'image', props: { href: MARK_P, x: r1(mx + lerp(ms * 0.12, 0, mp)), y: r1(my), width: r1(ms), height: r1(ms), opacity: r2(mp) } });
-  }
   // letters are hidden below the line until they rise: clip above the horizon, and the mirror below it
   out.push({ tag: 'g', props: { clipPath: 'url(#above)' }, children: letters });
   out.push({ tag: 'g', props: { clipPath: 'url(#below)' }, children: mirror });
@@ -228,6 +223,59 @@ function brand(t: number, v: View, L: Look, theme: IntroTheme): El[] {
   const cr = easeOut(seg(t, TAG + 0.7, TAG + 1.5)) * fade;
   const crY = v.y + v.h - (HZ + 100) > 120 ? r1(v.y + v.h - 48) : HZ + 82;
   if (cr > 0) out.push({ tag: 'text', props: { x: cx, y: crY, fill: L.tag, fontSize: 6, letterSpacing: 2.2, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(0.55 * cr) }, children: [CREDIT] });
+  return out;
+}
+
+/** the DP mark's own two seconds: a soft halo swells in the dark, two fine rings draw round it, the D rises in,
+ *  the P curve slides into it, a sweep of light crosses the mark, then it shrinks up to sit above the name */
+function logo(t: number, v: View, L: Look, theme: IntroTheme): El[] {
+  if (t < LOGO[0]) return [];
+  const out: El[] = [];
+  const fade = 1 - ease(seg(t, OUT[0], OUT[1] - 0.3));
+  const push = lerp(1, 1.06, ease(seg(t, RISE[0], OUT[1])));
+  const size = L.size * push;
+  // where the mark ends up: centred above the name, as on the login page
+  const endMs = 74 * push, endCy = HZ - 10 - size - 22 - endMs / 2;
+  const startMs = 132, startCy = HZ - 108;
+  const settle = ease(seg(t, LOGO[1] - 0.45, LOGO[1] + 0.25));
+  const ms = lerp(startMs, endMs, settle), cy = lerp(startCy, endCy, settle);
+  // the halo: swells up first, then calms to a soft glow behind the settled mark
+  const halo = easeOut(seg(t, LOGO[0], LOGO[0] + 0.7)) * lerp(1, 0.4, settle) * fade;
+  const breathe = 1 + 0.04 * Math.sin(t * 2.2);
+  if (halo > 0) {
+    out.push({ tag: 'circle', props: { cx: 180, cy: r1(cy), r: r1(ms * 1.9 * breathe), fill: 'url(#halo)', opacity: r2(halo) } });
+    out.push({ tag: 'circle', props: { cx: 180, cy: r1(cy), r: r1(ms * 0.95), fill: 'url(#flare)', opacity: r2(0.22 * halo) } });
+  }
+  // two fine rings draw round the mark in opposite directions, then fade as it settles
+  const ringOn = (1 - settle) * fade;
+  [[0.74, 0.0, 1], [0.9, 0.18, -1]].forEach(([rk, delay, dir]) => {
+    const k = ease(seg(t, LOGO[0] + 0.15 + delay, LOGO[0] + 1.05 + delay));
+    if (k <= 0 || ringOn <= 0) return;
+    const R = ms * rk, C = 2 * Math.PI * R;
+    out.push({ tag: 'circle', props: { cx: 180, cy: r1(cy), r: r1(R), fill: 'none', stroke: L.light, strokeWidth: 0.6, strokeDasharray: `${r1(C)} ${r1(C)}`, strokeDashoffset: r1(C * (1 - k) * dir), opacity: r2(0.55 * ringOn), transform: `rotate(${r1(-90 + t * 18 * dir)} 180 ${r1(cy)})` } });
+  });
+  // small sparks turning slowly on the outer ring
+  const sp = easeOut(seg(t, LOGO[0] + 0.6, LOGO[0] + 1.2)) * ringOn;
+  for (let i = 0; sp > 0 && i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + t * 0.7;
+    const R = ms * (0.9 + 0.06 * Math.sin(t * 1.7 + i));
+    const tw = 0.4 + 0.6 * Math.sin(t * 3 + i * 1.3) ** 2;
+    out.push({ tag: 'circle', props: { cx: r1(180 + Math.cos(a) * R), cy: r1(cy + Math.sin(a) * R), r: r2(0.6 + rand(i + 300) * 0.9), fill: L.light, opacity: r2(0.8 * sp * tw) } });
+  }
+  // the D rises in and grows to size, then the P slides into it
+  const md = easeOut(seg(t, LOGO[0] + 0.35, LOGO[0] + 1.0)) * fade;
+  if (md > 0) {
+    const s = ms * lerp(0.86, 1, md), x = 180 - s / 2, y = cy - s / 2 + lerp(10, 0, md);
+    out.push({ tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(x), y: r1(y), width: r1(s), height: r1(s), opacity: r2(md) } });
+    const mp = easeOut(seg(t, LOGO[0] + 0.85, LOGO[0] + 1.45)) * fade;
+    if (mp > 0) out.push({ tag: 'image', props: { href: MARK_P, x: r1(x + lerp(s * 0.18, 0, mp)), y: r1(y), width: r1(s), height: r1(s), opacity: r2(mp) } });
+  }
+  // a sweep of light crosses the finished mark
+  const g = seg(t, LOGO[0] + 1.4, LOGO[0] + 1.9);
+  if (g > 0 && g < 1) {
+    const gx = lerp(180 - ms * 0.6, 180 + ms * 0.6, ease(g));
+    out.push({ tag: 'ellipse', props: { cx: r1(gx), cy: r1(cy), rx: r1(ms * 0.1), ry: r1(ms * 0.55), fill: 'url(#flare)', opacity: r2(0.6 * Math.sin(Math.PI * g) * fade), transform: `rotate(18 ${r1(gx)} ${r1(cy)})` } });
+  }
   return out;
 }
 
@@ -269,6 +317,7 @@ export function scene(t: number, theme: IntroTheme, v: View, home = '#FFFFFF'): 
     { tag: 'linearGradient', props: { id: 'lineGlow', x1: 0, y1: 0, x2: 1, y2: 0 }, children: [stop(0, L.metal, 0), stop(0.5, L.light, 1), stop(1, L.metal, 0)] },
     { tag: 'linearGradient', props: { id: 'thread', x1: r1(v.x), y1: 0, x2: r1(v.x + v.w), y2: 0, gradientUnits: 'userSpaceOnUse' }, children: [stop(0, L.metal, 0.2), stop(0.5, L.light, 1), stop(1, L.metal, 0.2)] },
     { tag: 'linearGradient', props: { id: 'beam', x1: 0, y1: 0, x2: 0, y2: 1 }, children: [stop(0, L.light, 0.55), stop(0.6, L.light, 0.12), stop(1, L.light, 0.02)] },
+    { tag: 'radialGradient', props: { id: 'halo' }, children: [stop(0, L.light, 0.42), stop(0.35, L.metal, 0.16), stop(1, L.bg, 0)] },
     { tag: 'radialGradient', props: { id: 'pool' }, children: [stop(0, L.light, 0.35), stop(0.5, L.metal, 0.12), stop(1, L.bg, 0)] },
     { tag: 'linearGradient', props: { id: 'ray', x1: 0, y1: 1, x2: 0, y2: 0 }, children: [stop(0, L.light, 0.9), stop(1, L.light, 0)] },
     { tag: 'linearGradient', props: { id: 'floor', x1: 0, y1: HZ, x2: 0, y2: HZ + 150, gradientUnits: 'userSpaceOnUse' }, children: [stop(0, L.deep, 0.75), stop(0.35, L.deep, 0.25), stop(1, L.bg, 0)] },
@@ -285,6 +334,7 @@ export function scene(t: number, theme: IntroTheme, v: View, home = '#FFFFFF'): 
     ...rays(t, L),
     ...spotlight(t, v, L),
     full(v, 'url(#vig)'),
+    ...logo(t, v, L, theme),
     ...brand(t, v, L, theme),
     ...thread(t, v, L),
     ...flare(t, v, L),
