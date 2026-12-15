@@ -8,7 +8,7 @@ import { GROUPS } from '@/studio/toolCatalog';
 import { Icon } from '@/components/Icon';
 import Viewport3D from '@/studio/Viewport3D';
 import PatternCanvas from '@/studio/PatternCanvas';
-import { ClothTool, Motion, SimStatsOut, View3D } from '@/studio/Garment3D';
+import type { ClothTool, Motion, SimStatsOut, View3D } from '@/studio/Garment3D';
 import SimPanel, { withFabric } from '@/studio/SimPanel';
 import AccessoryPanel from '@/studio/AccessoryPanel';
 import VersionPanel from '@/studio/VersionPanel';
@@ -20,7 +20,7 @@ import ExportSheet from '@/studio/ExportSheet';
 import { DEFAULT_SIM, SimSettings } from '@/studio/physics/rig';
 import { useApp } from '@/store/useApp';
 import { BODY_ARCHETYPES, computeStrain, MALE_ARCHETYPES, TRIMS } from '@/studio/model';
-import { EYE_COLORS, HAIR_COLORS, HAIR_STYLES, SKIN_TONES } from '@/studio/humanGeo';
+import { EYE_COLORS, HAIR_COLORS, HAIR_STYLES, SKIN_TONES } from '@/studio/humanPalette';
 import { guard, StudioNav } from '@/studio/StudioChrome';
 
 type Mode = '3d' | '2d' | 'split' | 'stress';

@@ -4,7 +4,7 @@ import { colors, radius, shadow } from '@/theme';
 import { Button, LabeledSlider, Num, Row, Screen, Segmented, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import Viewport3D from '@/studio/Viewport3D';
-import { Motion, View3D } from '@/studio/Garment3D';
+import type { Motion, View3D } from '@/studio/Garment3D';
 import { useApp } from '@/store/useApp';
 import { Body, BODY_ARCHETYPES } from '@/studio/model';
 import { guard, PlanBanner, StudioNav, StudioTopBar } from '@/studio/StudioChrome';

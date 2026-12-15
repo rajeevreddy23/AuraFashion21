@@ -4,7 +4,7 @@ import { colors, radius } from '@/theme';
 import { BackHeader, Button, Chip, IconBtn, LabeledSlider, Row, Screen, Segmented, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import Viewport3D from '@/studio/Viewport3D';
-import { Motion, View3D } from '@/studio/Garment3D';
+import type { Motion, View3D } from '@/studio/Garment3D';
 import { useApp } from '@/store/useApp';
 import { BACKDROPS, CAMERA_SHOTS, DEFAULT_RENDER, LIGHT_RIGS, RenderSettings, rigOf } from '@/studio/render';
 import { livePathTrace, liveRecord, liveSnapshot, videoFormat } from '@/studio/export/live';

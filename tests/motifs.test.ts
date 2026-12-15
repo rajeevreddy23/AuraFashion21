@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newDesign } from '../src/studio/model';
-import { motifCount, partTexture } from '../src/studio/motifs';
+import { motifCount } from '../src/studio/motifs';
+import { partTexture } from '../src/studio/motifTexture';
 
 test('a hand-placed motif is painted exactly where it was dropped', () => {
   const d = newDesign('lehenga');

@@ -4,6 +4,7 @@ import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
+import { Platform } from 'react-native';
 import { PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { CormorantGaramond_500Medium, CormorantGaramond_600SemiBold, CormorantGaramond_500Medium_Italic } from '@expo-google-fonts/cormorant-garamond';
@@ -35,7 +36,10 @@ export default function RootLayout() {
     ...MaterialIcons.font,
     ...MaterialCommunityIcons.font,
   });
-  if (!loaded || !restored)
+  // On the web, show the app after at most a moment even if a font is still downloading (it swaps in when ready).
+  const [fontWait, setFontWait] = useState(Platform.OS === 'web');
+  useEffect(() => { if (!fontWait) return; const t = setTimeout(() => setFontWait(false), 700); return () => clearTimeout(t); }, [fontWait]);
+  if ((!loaded && (Platform.OS !== 'web' || fontWait)) || !restored)
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
         <ActivityIndicator color={colors.primary} />

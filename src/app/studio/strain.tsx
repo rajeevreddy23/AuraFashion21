@@ -6,7 +6,7 @@ import { colors, radius, shadow } from '@/theme';
 import { BackHeader, Button, Chip, IconBtn, LabeledSlider, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import Viewport3D from '@/studio/Viewport3D';
-import { Motion } from '@/studio/Garment3D';
+import type { Motion } from '@/studio/Garment3D';
 import { useApp } from '@/store/useApp';
 import { computeStrain, fitScore, strainColor } from '@/studio/model';
 import { guard, PlanBanner, StudioNav } from '@/studio/StudioChrome';
