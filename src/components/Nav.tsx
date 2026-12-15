@@ -145,6 +145,7 @@ export function SiteFooter({ area }: { area: Exclude<NavArea, 'none'> }) {
     : [
         { h: 'Shop', l: [['All dresses', '/(tabs)/shop'], ['Try any dress', '/tryon/share'], ['Cart', '/cart'], ['Wishlist', '/(tabs)/profile']] },
         { h: 'Create', l: [['Design studio', '/(tabs)/design'], ['Free sketch', '/studio/sketch?template=custom'], ['Get it stitched', '/custom/request']] },
+        { h: 'Discover', l: [['The Lookbook', '/lookbook'], ['Our ateliers', '/ateliers'], ['Explore Dressmate', '/explore'], ['Security centre', '/security']] },
         { h: 'You', l: [['Orders', '/orders'], ['Wallet', '/wallet'], ['Account', '/(tabs)/profile'], ['Notifications', '/notifications']] },
       ];
   return (

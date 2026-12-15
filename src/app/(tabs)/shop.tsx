@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
+import { ShopStrip } from '@/components/home/Premium';
 import { colors, GENZ } from '@/theme';
 import { inMode, SHOP_CATS } from '@/data/mock';
 import { Button, Chip, Row, Screen, T, useColumns } from '@/components/ui';
@@ -12,11 +13,11 @@ const CATS = SHOP_CATS[GENZ ? 'genz' : 'classic'];
 const SORTS = ['Popular', 'Price: Low', 'Price: High', 'Rating'] as const;
 
 export default function Shop() {
-  const params = useLocalSearchParams<{ cat?: string }>();
+  const params = useLocalSearchParams<{ cat?: string; q?: string }>();
   const allProducts = useApp((s) => s.products);
   const products = useMemo(() => allProducts.filter((p) => inMode(p, GENZ)), [allProducts]);
   const [cat, setCat] = useState(params.cat && CATS.includes(params.cat) ? params.cat : 'All');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(typeof params.q === 'string' ? params.q.slice(0, 60) : '');
   const [sort, setSort] = useState<(typeof SORTS)[number]>('Popular');
   const [showSort, setShowSort] = useState(false);
 
@@ -42,6 +43,7 @@ export default function Shop() {
         </View>
         <Button title="" icon="tune" kind={showSort ? 'primary' : 'outline'} style={{ width: 52, height: 52, borderRadius: 26, paddingHorizontal: 0 }} onPress={() => setShowSort(!showSort)} />
       </Row>
+      <ShopStrip />
       {showSort ? (
         <Row gap={8} style={{ marginTop: 12, flexWrap: 'wrap' }}>
           {SORTS.map((s) => <Chip key={s} label={s} active={sort === s} onPress={() => setSort(s)} icon="sort" />)}

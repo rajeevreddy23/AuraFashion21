@@ -23,6 +23,7 @@ import { IMAGES, styleSource } from '@/data/images';
 import { TemplateId } from '@/sketch/types';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { PRESETS, THEMES } from '@/data/groupThemes';
+import { AnnounceBar, DiscoverCards, FeatureCarousel, FeatureSuite, HowItWorks, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
 
 const DEMO_FAMILY = PRESETS[1].members.map((m, i) => ({ ...m, id: 'f' + i }));
 
@@ -149,9 +150,11 @@ export default function ClassicHome() {
   const catW = wide ? 150 : fit(width, 0.27, 92, 120);
   const h1 = wide ? 58 : fit(width, 0.1, 30, 44);
   const first = user?.name?.split(' ')[0];
+  const banners = useBanners();
 
   return (
-    <Screen header={<Header narrow={narrow} />} pad={false} bg={PAPER} maxW={wide ? 1240 : 600}>
+    <Screen header={<Header narrow={narrow} />} pad={false} bg={PAPER} maxW={wide ? 1240 : width >= 700 ? 780 : 600}>
+      <AnnounceBar />
       <View style={{ paddingHorizontal: pad }}>
         {/* hero: the boutique's own photograph, text set over a soft shade */}
         <FadeInUp>
@@ -200,6 +203,11 @@ export default function ClassicHome() {
           </View>
         </FadeInUp>
 
+        {/* feature banners */}
+        <PremiumSection kicker="THE DRESSMATE EXPERIENCE" title="Crafted around you">
+          <FeatureCarousel banners={banners} />
+        </PremiumSection>
+
         {/* categories */}
         <Section kicker="SHOP BY CATEGORY" title="Our collections" more={shop()}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
@@ -216,6 +224,11 @@ export default function ClassicHome() {
           </ScrollView>
         </Section>
 
+        {/* the full suite */}
+        <PremiumSection kicker="ONE APP, EVERY CRAFT" title="Everything in Dressmate" sub="From the first idea to the final fitting, every tool a modern wardrobe needs.">
+          <FeatureSuite />
+        </PremiumSection>
+
         {/* the boutique's own new sarees */}
         {festive.length > 0 && (
           <Section kicker="NEW ARRIVALS · AURA STUDIOS" title="The Festive Edit" more={shop('Sarees')}>
@@ -229,6 +242,11 @@ export default function ClassicHome() {
             <Rail items={blossom} w={railW} />
           </Section>
         )}
+
+        {/* editorial pages */}
+        <PremiumSection kicker="DISCOVER" title="Beyond the collection">
+          <DiscoverCards />
+        </PremiumSection>
 
         {/* family & group theme outfits */}
         <Section kicker="FAMILY & GROUPS" title="One theme, the whole family" more={() => router.push('/group')}>
@@ -276,6 +294,11 @@ export default function ClassicHome() {
           </View>
         </FadeInUp>
 
+        {/* how it works */}
+        <PremiumSection kicker="HOW IT WORKS" title="From inspiration to your doorstep">
+          <HowItWorks />
+        </PremiumSection>
+
         {/* bespoke */}
         <FadeInUp style={st.sec}>
           <PressScale onPress={() => router.push('/(tabs)/design')}>
@@ -293,6 +316,11 @@ export default function ClassicHome() {
               </Row>
             </LinearGradient>
           </PressScale>
+        </FadeInUp>
+
+        {/* trust */}
+        <FadeInUp style={st.sec}>
+          <TrustBand />
         </FadeInUp>
 
         {/* picked */}
@@ -321,7 +349,7 @@ export default function ClassicHome() {
             <Text style={[st.brand, { color: '#fff' }]}>Dressmate</Text>
             <Text style={[st.body, { color: 'rgba(255,255,255,0.7)', marginTop: 4 }]}>Indian couture, tried on and tailored.</Text>
             <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 16 }}>
-              {[['Orders', '/orders'], ['Wallet', '/wallet'], ['Get it stitched', '/custom/request'], ['Account', '/(tabs)/profile']].map(([l, h]) => (
+              {[['Lookbook', '/lookbook'], ['Ateliers', '/ateliers'], ['Explore', '/explore'], ['Orders', '/orders'], ['Wallet', '/wallet'], ['Get it stitched', '/custom/request'], ['Account', '/(tabs)/profile']].map(([l, h]) => (
                 <Pressable key={l} onPress={() => router.push(h as never)} style={st.footLink}><Text style={st.footLinkT}>{l}</Text></Pressable>
               ))}
             </Row>
