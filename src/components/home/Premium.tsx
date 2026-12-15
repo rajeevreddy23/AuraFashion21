@@ -247,7 +247,7 @@ export const SUITE: Tile[] = [
   { i: 'brush', t: 'Heritage motifs', z: 'motifs', s: 'Zari, buttas and borders', zs: 'add cute motifs', href: '/studio/motifs' },
   { i: 'straighten', t: 'Measure in 3D', z: 'measure', s: 'Your exact fit, saved', zs: 'your exact size', href: '/studio/measure' },
   { i: 'style', t: 'Personal stylist', z: 'stylist', s: 'Looks matched to you', zs: 'outfit ideas', href: '/studio/stylist' },
-  { i: 'content_cut', t: 'Bespoke stitching', z: 'get it stitched', s: 'Boutiques quote on your design', zs: 'boutiques bid', href: '/custom/request' },
+  { i: 'content_cut', t: 'Tailoring', z: 'get it stitched', s: 'Boutiques quote on your design', zs: 'boutiques bid', href: '/custom/request' },
   { i: 'groups', t: 'Family & groups', z: 'squad fits', s: 'One theme for everyone', zs: 'match the crew', href: '/group' },
   { i: 'local_shipping', t: 'Order tracking', z: 'track orders', s: 'Every stage, live', zs: 'where’s my fit', href: '/orders' },
   { i: 'account_balance_wallet', t: 'Dressmate wallet', z: 'wallet', s: 'Top up, refunds in seconds', zs: 'instant refunds', href: '/wallet' },
