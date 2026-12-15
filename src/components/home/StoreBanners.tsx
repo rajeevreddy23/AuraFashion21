@@ -152,7 +152,8 @@ export function SpotlightBanner() {
       <PressScale onPress={goShop({ cat: pick.c })}>
         <View style={[st.sec, st.zSpot, { height: h }, sticker(5)]} accessibilityRole="link" accessibilityLabel={`${pick.c}, up to ${pick.o}% off`}>
           <View style={{ flex: 1, padding: 16, justifyContent: 'center', gap: 6 }}>
-            <View style={st.zBadge}><Text style={st.zBadgeT}>today only</Text></View>
+            <View style={st.zBadge}><Text style={st.zBadgeT}>today's pick</Text></View>
+            <Text style={st.zSmall}>up to</Text>
             <Text style={[st.zBig, { fontSize: wide ? 56 : 42 }]}>{pick.o}%</Text>
             <Text style={st.zTitle}>off {pick.c.toLowerCase()}</Text>
             <Text style={st.zSmall}>ends in {left}</Text>
@@ -170,6 +171,7 @@ export function SpotlightBanner() {
         <LinearGradient colors={['#0A0A0A', '#1F1416', '#3A1018']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <View style={{ flex: 1, padding: wide ? 36 : 18, justifyContent: 'center' }}>
           <Text style={st.cKick}>THE SPOTLIGHT · ENDS IN {left.toUpperCase()}</Text>
+          <Text style={[st.cTitle, { fontSize: wide ? 16 : 13, marginTop: 8, opacity: 0.85 }]}>Up to</Text>
           <Text style={[st.cBig, { fontSize: wide ? 64 : 46, lineHeight: wide ? 68 : 50 }]}>{pick.o}%</Text>
           <Text style={[st.cTitle, { fontSize: wide ? 26 : 19 }]}>off {pick.c}</Text>
           <View style={st.cCta}><Text style={st.cCtaT}>Shop the spotlight</Text><Icon name="arrow_forward" size={14} color={INK} /></View>
