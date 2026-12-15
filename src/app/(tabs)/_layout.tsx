@@ -71,7 +71,7 @@ function AuraTabBar({ state, navigateToTab }: { state: { index: number; routes: 
 
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <AuraTabBar {...(p as unknown as Parameters<typeof AuraTabBar>[0])} />}>
+    <Tabs screenOptions={{ headerShown: false, lazy: false }} tabBar={(p) => <AuraTabBar {...(p as unknown as Parameters<typeof AuraTabBar>[0])} />}>
       {TABS.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}
