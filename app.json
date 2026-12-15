@@ -19,7 +19,7 @@
     "android": {
       "package": "com.aurastudios.aurafashion",
       "adaptiveIcon": {
-        "backgroundColor": "#8C1D2C",
+        "backgroundColor": "#F7E4E5",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
