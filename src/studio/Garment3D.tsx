@@ -11,10 +11,11 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import * as PathTracer from 'three-gpu-pathtracer';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildPieces, Design, Fabric, StrainPoint, strainColor } from './model';
 import { blouseOutlines, buildSewnBlouse, tack } from './physics/sew';
-import { partTexture } from './motifs';
+import { partTexture } from './motifTexture';
 import { BlouseConstruction, SleeveConstruction } from './Construction3D';
 import { fabricNormal, weaveOf } from './weave';
 import { buildSheet, buildSkirt, Cloth, Collider, fabricPhysics, FabricPhysics, Vec3 } from './physics/cloth';
@@ -1084,7 +1085,7 @@ function Stage(props: Garment3DProps) {
   const baseYaw = { front: 0, back: Math.PI, side: Math.PI / 2, '360': 0 }[view];
   useEffect(() => {
     const g = group.current;
-    registerLive({ group: g, gl, scene, camera, setFrameloop });
+    registerLive({ group: g, gl, scene, camera, setFrameloop }, THREE, () => Promise.resolve(PathTracer));
     return () => clearLive(g);
   }, [gl, scene, camera, setFrameloop]);
   const rz = props.render?.zoom ?? 1, rh = props.render?.height ?? 0, rf = props.render?.fov ?? DEFAULT_RENDER.fov;

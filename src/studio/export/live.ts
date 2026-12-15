@@ -3,7 +3,13 @@
  * group here, and the export sheet reads the current (simulated) geometry or takes a snapshot.
  */
 import { Platform } from 'react-native';
-import * as THREE from 'three';
+import type * as THREE from 'three';
+
+/** The 3D engine is loaded only with the 3D view, which hands it over in registerLive (keeps three.js off the other pages). */
+let T3: typeof THREE | null = null;
+type TracerMod = typeof import('three-gpu-pathtracer');
+let loadTracer: (() => Promise<TracerMod>) | null = null;
+const three = () => { if (!T3) throw new Error('Open the 3D view first'); return T3; };
 import type { MeshData } from './mesh';
 import { encodePNG } from './png';
 
@@ -20,7 +26,7 @@ type Frameloop = 'always' | 'demand' | 'never';
 interface Live { group: THREE.Group | null; gl: THREE.WebGLRenderer | null; scene: THREE.Scene | null; camera: THREE.Camera | null; setFrameloop?: (v: Frameloop) => void }
 const live: Live = { group: null, gl: null, scene: null, camera: null };
 
-export function registerLive(v: Live) { Object.assign(live, v); }
+export function registerLive(v: Live, engine?: typeof THREE, tracer?: () => Promise<TracerMod>) { if (engine) T3 = engine; if (tracer) loadTracer = tracer; Object.assign(live, v); }
 export function clearLive(group: THREE.Group | null) { if (live.group === group) Object.assign(live, { group: null, gl: null, scene: null, camera: null, setFrameloop: undefined }); }
 export const hasLive = () => !!live.group;
 
@@ -38,9 +44,9 @@ export function liveMeshes(includeAvatar: boolean): MeshData[] {
   const g = live.group;
   if (!g) throw new Error('Open the 3D view first');
   g.updateWorldMatrix(true, true);
-  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
+  const inv = new (three()).Matrix4().copy(g.matrixWorld).invert();
   const out: MeshData[] = [];
-  const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  const m = new (three()).Matrix4(), nm = new (three()).Matrix3(), v = new (three()).Vector3();
   let n = 0;
   g.traverse((o) => {
     const mesh = o as THREE.Mesh;
@@ -62,7 +68,7 @@ export function liveMeshes(includeAvatar: boolean): MeshData[] {
     const uvs = UV ? new Float32Array(count * 2 * copies) : undefined;
     const baseIdx = geo.index ? Array.from(geo.index.array as ArrayLike<number>) : Array.from({ length: count }, (_, i) => i);
     const indices = new Uint32Array(baseIdx.length * copies);
-    const mi = new THREE.Matrix4(), full = new THREE.Matrix4();
+    const mi = new (three()).Matrix4(), full = new (three()).Matrix4();
     for (let c = 0; c < copies; c++) {
       if (im.isInstancedMesh) { im.getMatrixAt(c, mi); full.multiplyMatrices(m, mi); } else full.copy(m);
       nm.getNormalMatrix(full);
@@ -77,7 +83,7 @@ export function liveMeshes(includeAvatar: boolean): MeshData[] {
       for (let t = 0; t < baseIdx.length; t++) indices[c * baseIdx.length + t] = baseIdx[t] + o;
     }
     const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
-    const c = new THREE.Color(mesh.userData.color ?? tag.color ?? mat.color ?? '#cccccc');
+    const c = new (three()).Color(mesh.userData.color ?? tag.color ?? mat.color ?? '#cccccc');
     const meshName = mesh.userData.name ?? `${tag.name ?? tag.part}_${++n}`;
     const png = uvs ? texturePNG(mat.map) : null;
     out.push({
@@ -88,7 +94,7 @@ export function liveMeshes(includeAvatar: boolean): MeshData[] {
       color: [c.r, c.g, c.b, mat.transparent ? mat.opacity : 1],
       roughness: mat.roughness ?? 0.8,
       metallic: mat.metalness ?? 0,
-      doubleSided: mat.side === THREE.DoubleSide,
+      doubleSided: mat.side === three().DoubleSide,
     });
   });
   if (!out.length) throw new Error('Nothing to export');
@@ -120,7 +126,8 @@ export async function livePathTrace(samples = 160, onProgress?: (f: number) => v
   const { gl, scene, camera, setFrameloop } = live;
   if (!gl || !scene || !camera) throw new Error('Open the 3D view first');
   if (Platform.OS !== 'web') throw new Error('Photoreal tracing runs in the web app');
-  const { WebGLPathTracer } = await import('three-gpu-pathtracer');
+  if (!loadTracer) throw new Error('Open the 3D view first');
+  const { WebGLPathTracer } = await loadTracer();
   setFrameloop?.('never');
   // the contact-shadow disc is a raster trick; the path tracer makes real shadows, so hide it while tracing
   const hidden: THREE.Object3D[] = [];

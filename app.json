@@ -19,7 +19,7 @@
     "android": {
       "package": "com.aurastudios.aurafashion",
       "adaptiveIcon": {
-        "backgroundColor": "#111111",
+        "backgroundColor": "#8C1D2C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -31,7 +31,7 @@
       "bundler": "metro",
       "output": "single",
       "name": "Dressmate",
-      "themeColor": "#111111"
+      "themeColor": "#8C1D2C"
     },
     "plugins": [
       "expo-router",
@@ -58,6 +58,15 @@
             "text/*",
             "image/*"
           ]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#FBF7F2"
         }
       ]
     ],
