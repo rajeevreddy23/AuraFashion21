@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Monogram } from '@/components/Monogram';
 import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { router } from 'expo-router';
@@ -190,6 +191,7 @@ export default function Login() {
       {/* ---- hero: plain dark band with the wordmark, a fine rule and the greeting ---- */}
       <View style={[st.hero, { backgroundColor: NIGHT }]}>
         <FadeInUp delay={60} style={{ alignItems: 'center' }}>
+          <Monogram size={56} light />
           <T style={[st.brand, { fontSize: brandSize, lineHeight: brandSize + 6 }]} numberOfLines={1}>Dressmate</T>
           <View style={st.rule} />
           <T style={st.brandSub}>ATELIER  ·  TRY  ·  TAILOR</T>

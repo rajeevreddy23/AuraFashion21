@@ -9,15 +9,17 @@ import { fonts } from '@/theme';
 
 const D_IMG = require('../../assets/brand/logo-d.png');
 const P_IMG = require('../../assets/brand/logo-p.png');
+const D_LIGHT = require('../../assets/brand/logo-d-light.png');
 
 export const LOGO_MAROON = '#6E1C3A';
 export const LOGO_ROSE = '#D67892';
 
 /** The still mark. */
-export function Monogram({ size = 64 }: { size?: number }) {
+/** `light` draws the D in ivory for dark backgrounds. */
+export function Monogram({ size = 64, light = false }: { size?: number; light?: boolean }) {
   return (
     <View style={{ width: size, height: size }} accessibilityRole="image" accessibilityLabel="Dressmate">
-      <Image source={D_IMG} style={{ position: 'absolute', width: size, height: size }} />
+      <Image source={light ? D_LIGHT : D_IMG} style={{ position: 'absolute', width: size, height: size }} />
       <Image source={P_IMG} style={{ position: 'absolute', width: size, height: size }} />
     </View>
   );
