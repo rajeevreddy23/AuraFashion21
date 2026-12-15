@@ -26,8 +26,22 @@ const MOTIONS: { k: Motion; l: string }[] = [
   { k: 'twirl', l: 'Twirl' },
 ];
 
-export default function Window3D({ spec, sex, skin, body, name, avatarStyle = 'human' }: { spec: GarmentSpec; sex: 'f' | 'm'; skin: string; body: Partial<Body>; name: string; avatarStyle?: 'mannequin' | 'human' }) {
+export default function Window3D({ spec, sex, skin, body, name, avatarStyle = 'human', drawing, side }: {
+  spec: GarmentSpec; sex: 'f' | 'm'; skin: string; body: Partial<Body>; name: string; avatarStyle?: 'mannequin' | 'human';
+  /** the 2D drawing layers (transparent SVGs) shown live on the garment */
+  drawing?: { front?: string; back?: string };
+  /** which side the 2D canvas is editing: the 3D window turns to match */
+  side?: 'front' | 'back';
+}) {
   const [view, setView] = useState<View3D>('front');
+  const [ink, setInk] = useState(true);
+  const hasInk = !!(drawing?.front || drawing?.back);
+  // follow the 2D canvas: drawing on the Back view turns the model round
+  useEffect(() => { if (side) setView((v) => (v === '360' || v === 'side' ? v : side)); }, [side]);
+  // the drawing reaches 3D a moment after the stroke ends (cheap to rasterise, no cloth restart)
+  const [inkLive, setInkLive] = useState(drawing);
+  useEffect(() => { const t = setTimeout(() => setInkLive(drawing), 120); return () => clearTimeout(t); }, [drawing?.front, drawing?.back]);
+  const inkProp = useMemo(() => (ink && inkLive ? { front: inkLive.front, back: inkLive.back } : undefined), [ink, inkLive]);
   const [motion, setMotion] = useState<Motion>('drape');
   const [playing, setPlaying] = useState(true);
   const [restartKey, setRestartKey] = useState(0);
@@ -52,7 +66,7 @@ export default function Window3D({ spec, sex, skin, body, name, avatarStyle = 'h
 
   return (
     <View style={{ flex: 1, backgroundColor: '#E6E8EC' }}>
-      <Viewport3D style={{ flex: 1 }} background="#E6E8EC" design={design} motion={motion} playing={playing} view={view} wireframe={wire} restartKey={restartKey} wind={1.2} />
+      <Viewport3D style={{ flex: 1 }} background="#E6E8EC" design={design} motion={motion} playing={playing} view={view} wireframe={wire} restartKey={restartKey} wind={1.2} drawing={inkProp} />
       <View style={st.views} pointerEvents="box-none">
         {VIEWS.map((x) => (
           <Pressable key={x.k} onPress={() => setView(x.k)} style={[st.pill, view === x.k && st.pillOn]} accessibilityLabel={`${x.l} view`}>
@@ -69,12 +83,18 @@ export default function Window3D({ spec, sex, skin, body, name, avatarStyle = 'h
         <Pressable onPress={() => setPlaying((p) => !p)} style={st.pill} accessibilityLabel={playing ? 'Pause' : 'Play'}>
           <Icon name={playing ? 'pause' : 'play_arrow'} size={16} />
         </Pressable>
+        {hasInk && (
+          <Pressable onPress={() => setInk((v) => !v)} style={[st.pill, ink && st.pillOn, { flexDirection: 'row', gap: 4 }]} accessibilityLabel={ink ? 'Hide drawing on the model' : 'Show drawing on the model'}>
+            <Icon name="draw" size={14} color={ink ? colors.white : colors.onSurface} />
+            <T v="labelSm" color={ink ? colors.white : colors.onSurface}>Ink</T>
+          </Pressable>
+        )}
         <Pressable onPress={() => setWire((w) => !w)} style={[st.pill, wire && st.pillOn]} accessibilityLabel="Wireframe">
           <Icon name="grid_on" size={14} color={wire ? colors.white : colors.onSurface} />
         </Pressable>
       </View>
       <View style={st.tag} pointerEvents="none">
-        <T v="labelSm" color={colors.onSurfaceVariant}>3D • drag to rotate</T>
+        <T v="labelSm" color={colors.onSurfaceVariant}>{hasInk && ink ? '3D • your drawing is live on the model' : '3D • drag to rotate'}</T>
       </View>
     </View>
   );

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist, StateStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { templateSpec, TEMPLATES } from './garment';
-import { GarmentSpec, IDENTITY, Layer, PartKey, PartLook, Shape, SketchDoc, SketchView, TemplateId, Tool } from './types';
+import { ART_W, GarmentSpec, IDENTITY, Layer, PartKey, PartLook, Shape, SketchDoc, SketchView, TemplateId, Tool } from './types';
 
 export const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
@@ -69,9 +69,11 @@ interface Editor {
   open: (d: SketchDoc) => void;
   setTool: (t: Tool) => void;
   setView: (v: ViewKey) => void;
-  set: (p: Partial<Pick<Editor, 'stroke' | 'width' | 'fill' | 'zoom' | 'pan' | 'selected' | 'layerId' | 'partSel'>>) => void;
+  set: (p: Partial<Pick<Editor, 'stroke' | 'width' | 'fill' | 'zoom' | 'pan' | 'selected' | 'layerId' | 'partSel' | 'mirror'>>) => void;
   /** garment piece being designed in the Parts panel (highlighted on the canvas) */
   partSel: PartKey | null;
+  /** symmetry: every new stroke or shape is mirrored across the centre line (CLO-style symmetric drawing) */
+  mirror: boolean;
   setLook: (part: PartKey, patch: Partial<PartLook> | null) => void;
   /** every edit goes through here so undo/redo always works */
   edit: (fn: (d: SketchDoc, v: SketchView) => void) => void;
@@ -96,7 +98,7 @@ export const activeLayer = (e: Pick<Editor, 'doc' | 'view' | 'layerId'>) =>
 export const useEditor = create<Editor>((set, get) => ({
   doc: null, view: 'front', tool: 'pen', layerId: null, selected: null,
   stroke: '#1A1A1A', width: 3, fill: 'none', zoom: 1, pan: { x: 0, y: 0 },
-  past: [], future: [], dirty: false, partSel: null,
+  past: [], future: [], dirty: false, partSel: null, mirror: false,
   setLook: (part, patch) => get().edit((_d, v) => {
     const looks = { ...(v.garment.looks ?? {}) };
     if (patch === null) delete looks[part];
@@ -141,7 +143,17 @@ export const useEditor = create<Editor>((set, get) => ({
     const layer = activeLayer(e);
     if (!layer || layer.locked || !layer.visible) return null;
     const id = rid();
-    e.edit((_d, v) => { v.layers.find((l) => l.id === layer.id)!.shapes.push({ ...s, id, xf: s.xf ?? { ...IDENTITY } }); });
+    e.edit((_d, v) => {
+      const shapes = v.layers.find((l) => l.id === layer.id)!.shapes;
+      const xf = s.xf ?? { ...IDENTITY };
+      shapes.push({ ...s, id, xf });
+      if (e.mirror) {
+        // mirror across the croquis centre line (x = ART_W / 2): flip about the shape's own centre, then move it over
+        const cx = s.box.x + s.box.w / 2;
+        const mx = { ...xf, sx: -xf.sx, rot: -xf.rot, tx: ART_W - 2 * cx - xf.tx };
+        if (Math.abs(cx + xf.tx - ART_W / 2) > 2) shapes.push({ ...s, id: rid(), xf: mx });
+      }
+    });
     return id;
   },
   updateShape: (id, patch, record = true) => {

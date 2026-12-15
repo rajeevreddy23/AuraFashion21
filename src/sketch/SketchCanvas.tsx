@@ -73,6 +73,7 @@ export function SketchCanvas() {
   const pan = useEditor((s) => s.pan);
   const partSel = useEditor((s) => s.partSel);
   const selected = useEditor((s) => s.selected);
+  const mirror = useEditor((s) => s.mirror);
   const [size, setSize] = useState({ w: 1, h: 1 });
   const [live, setLive] = useState<Drag | null>(null);
   const drag = useRef<Drag | null>(null);
@@ -180,7 +181,11 @@ export function SketchCanvas() {
       const path = smoothPath(d.pts);
       if (st.tool === 'eraser') {
         const layer = activeLayer(st);
-        if (layer) st.edit((_doc, v) => { v.layers.find((l) => l.id === layer.id)!.erase.push({ d: path, width: st.width * 4 }); });
+        if (layer) st.edit((_doc, v) => {
+          const er = v.layers.find((l) => l.id === layer.id)!.erase;
+          er.push({ d: path, width: st.width * 4 });
+          if (st.mirror) er.push({ d: smoothPath(d.pts.map((q) => ({ x: ART_W - q.x, y: q.y }))), width: st.width * 4 });
+        });
         return;
       }
       const brush = st.tool === 'brush';
@@ -255,7 +260,9 @@ export function SketchCanvas() {
     >
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale: zoom }] }]}>
         <SketchArt view={v} uid={`ed-${view}`} highlight={partSel}>
+          {mirror && <Line x1={ART_W / 2} y1={0} x2={ART_W / 2} y2={ART_H} stroke={colors.primary} strokeWidth={1.2 * inv} strokeDasharray={`${8 * inv} ${6 * inv}`} opacity={0.55} />}
           {preview}
+          {mirror && preview ? <G transform={`translate(${ART_W} 0) scale(-1 1)`} opacity={0.6}>{preview}</G> : null}
           {selShape && (
             <G transform={xfString(selShape)}>
               <Rect x={selShape.box.x - 6 * inv} y={selShape.box.y - 6 * inv} width={selShape.box.w + 12 * inv} height={selShape.box.h + 12 * inv}

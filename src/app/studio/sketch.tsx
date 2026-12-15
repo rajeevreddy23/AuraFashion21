@@ -3,7 +3,7 @@
  * Templates → independent garment components (front & back) → free drawing layers → save / export →
  * "Make it Real" (realistic garment generation).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +21,7 @@ import { ExportHost } from '@/sketch/ExportHost';
 import { activeLayer, newLayer, newSketch, useEditor, useLibrary } from '@/sketch/store';
 import { saveSketch } from '@/services/designSync';
 import Window3D from '@/studio/Window3D';
+import { drawingSvg } from '@/studio/drawingTexture';
 import PatternEditor from '@/studio/PatternEditor';
 import PiecePanel from '@/studio/PiecePanel';
 import { MALE_ARCHETYPES, BODY_ARCHETYPES, Body } from '@/studio/model';
@@ -89,6 +90,7 @@ export default function SketchStudio() {
       else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); st.duplicateSelected(); }
       else if (e.key === 'Delete' || e.key === 'Backspace') st.deleteSelected();
       else if (!mod) {
+        if (e.key === 'm') { st.set({ mirror: !st.mirror }); return; }
         const map: Record<string, Tool> = { v: 'select', p: 'pen', b: 'brush', e: 'eraser', l: 'line', c: 'curve', r: 'rect', o: 'ellipse', h: 'pan' };
         if (map[e.key]) st.setTool(map[e.key]);
       }
@@ -98,6 +100,9 @@ export default function SketchStudio() {
   }, []);
 
   const doc = ed.doc;
+  const inkFront = useMemo(() => drawingSvg(doc?.views.front), [doc?.views.front]);
+  const inkBack = useMemo(() => drawingSvg(doc?.views.back), [doc?.views.back]);
+  const drawing = useMemo(() => ({ front: inkFront || undefined, back: inkBack || undefined }), [inkFront, inkBack]);
   if (!doc) return null;
   const v = doc.views[ed.view];
   const g = v.garment;
@@ -192,6 +197,9 @@ export default function SketchStudio() {
           <Icon name={x.icon} size={21} color={ed.tool === x.t ? colors.white : colors.onSurface} />
         </Pressable>
       ))}
+      <Pressable onPress={() => { ed.set({ mirror: !ed.mirror }); toast(ed.mirror ? 'Mirror drawing off' : 'Mirror drawing on: both sides draw together'); }} style={[st.tool, ed.mirror && st.toolOn]} accessibilityLabel="Mirror drawing" testID="tool-mirror">
+        <Icon name="flip" size={21} color={ed.mirror ? colors.white : colors.onSurface} />
+      </Pressable>
       <View style={st.sep} />
       <Pressable onPress={() => ed.set({ zoom: Math.min(6, ed.zoom * 1.25) })} style={st.tool} accessibilityLabel="Zoom in"><Icon name="zoom_in" size={21} /></Pressable>
       <Pressable onPress={() => ed.set({ zoom: Math.max(0.5, ed.zoom / 1.25) })} style={st.tool} accessibilityLabel="Zoom out"><Icon name="zoom_out" size={21} /></Pressable>
@@ -544,7 +552,7 @@ export default function SketchStudio() {
             <View style={{ flex: 1 }}>
               <SketchCanvas />
               <View style={st.status} pointerEvents="none">
-                <T v="labelSm" color={colors.onSurfaceVariant}>{TOOLS.find((x) => x.t === ed.tool)?.label} • {layer ? layer.name : 'No layer'}{layer?.locked ? ' (locked)' : ''} • {Math.round(ed.zoom * 100)}%</T>
+                <T v="labelSm" color={colors.onSurfaceVariant}>{TOOLS.find((x) => x.t === ed.tool)?.label} • {layer ? layer.name : 'No layer'}{layer?.locked ? ' (locked)' : ''} • {Math.round(ed.zoom * 100)}%{ed.mirror ? ' • Mirror on' : ''}</T>
               </View>
             </View>
           </View>
@@ -556,7 +564,7 @@ export default function SketchStudio() {
         )}
         {(mode === 'split' || mode === '3d' || mode === 'pat3d') && (
           <View style={{ flex: 1, borderLeftWidth: wide && mode !== '3d' ? 1 : 0, borderLeftColor: colors.ghost }}>
-            <Window3D spec={g} sex={avSex} skin={v.skin ?? DEFAULT_SKIN} body={avBody} name={doc.name} avatarStyle={avStyle} />
+            <Window3D spec={g} sex={avSex} skin={v.skin ?? DEFAULT_SKIN} body={avBody} name={doc.name} avatarStyle={avStyle} drawing={drawing} side={ed.view} />
           </View>
         )}
         {side}

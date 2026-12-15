@@ -23,6 +23,7 @@ import { Accessory, ACCESSORY_KINDS, buildRope, chainPhysics, METALS, samplePath
 import { clearLive, registerLive } from './export/live';
 import { DEFAULT_RENDER, RenderSettings, cameraFor, rigOf, rotateY } from './render';
 import { BodyDims, bodyColliders, bodyDims, Clip, clipAt, DEFAULT_SIM, hipJointY, kneeY, newPose, petticoatShape, Pose, PoseKey, SHEET_GRID, SimSettings, simEnv, SKIRT_GRID, stepPose, stool, SUBSTEPS, toStage } from './physics/rig';
+import { artScale as artScaleOf } from './drawingTexture';
 import { realHairGeometry, realHeadGeometry, realHeadInfo } from './realHead';
 import { hasRealBody, realBodyMesh } from './realBody';
 import { footGeometry, forearmGeometry, handGeometry, headGeometry, legGeometry, neckGeometry, torsoGeometry, upperArmGeometry } from './humanGeo';
@@ -60,9 +61,105 @@ export interface Garment3DProps {
   clothTool?: ClothTool;
   /** called after a pin or tack is placed, with a short description */
   onToolUse?: (msg: string) => void;
+  /** live 2D drawing: transparent SVGs of the front / back drawing layers, projected onto the garment */
+  drawing?: { front?: string; back?: string; strength?: number };
 }
 
 export type ClothTool = 'off' | 'pin' | 'tack';
+
+/* ---------------------------------------------------------------- live 2D drawing ("ink") */
+/**
+ * The 2D drawing layers are projected onto every garment surface in the body's own frame: front-facing
+ * cloth takes the front drawing, back-facing cloth the back drawing (mirrored, as seen from behind).
+ * Because the projection follows the body (turn, walk, twirl), a line drawn on the skirt stays on the skirt.
+ */
+interface InkUniforms {
+  uInkF: { value: THREE.Texture };
+  uInkB: { value: THREE.Texture };
+  uInkOn: { value: number };
+  uInkScale: { value: number };
+  uInkBody: { value: THREE.Matrix4 };
+}
+const blankTex = (() => {
+  const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  return t;
+})();
+const InkCtx = createContext<InkUniforms | null>(null);
+
+const INK_VERT_DECL = 'uniform mat4 uInkBody;\nvarying vec3 vInkP;\nvarying vec3 vInkN;\n';
+const INK_VERT = `
+  vec4 inkW = modelMatrix * vec4(transformed, 1.0);
+  vInkP = (uInkBody * inkW).xyz;
+  vInkN = normalize(mat3(uInkBody) * normalize(mat3(modelMatrix) * objectNormal));
+`;
+const INK_FRAG_DECL = 'uniform sampler2D uInkF;\nuniform sampler2D uInkB;\nuniform float uInkOn;\nuniform float uInkScale;\nvarying vec3 vInkP;\nvarying vec3 vInkN;\n'
+  + 'vec4 inkAt(sampler2D t, vec2 uv) { if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0); return texture2D(t, uv); }\n';
+const INK_FRAG = `
+  if (uInkOn > 0.0) {
+    float inkV = 1.0 - (778.0 - vInkP.y / uInkScale) / 800.0;
+    vec4 inkF = inkAt(uInkF, vec2((300.0 + vInkP.x / uInkScale) / 600.0, inkV));
+    vec4 inkB = inkAt(uInkB, vec2((300.0 - vInkP.x / uInkScale) / 600.0, inkV));
+    float wF = smoothstep(-0.2, 0.25, vInkN.z) * inkF.a * uInkOn;
+    float wB = smoothstep(-0.2, 0.25, -vInkN.z) * inkB.a * uInkOn;
+    diffuseColor.rgb = mix(diffuseColor.rgb, inkF.rgb, clamp(wF, 0.0, 1.0));
+    diffuseColor.rgb = mix(diffuseColor.rgb, inkB.rgb, clamp(wB, 0.0, 1.0));
+  }
+`;
+
+/** material props that add the live drawing to a cloth material (or nothing when no drawing is shown) */
+function useInk(): { onBeforeCompile?: (sh: THREE.WebGLProgramParametersWithUniforms) => void; customProgramCacheKey?: () => string } {
+  const u = useContext(InkCtx);
+  return useMemo(() => {
+    if (!u) return {};
+    return {
+      customProgramCacheKey: () => 'dm-ink-v1',
+      onBeforeCompile: (sh: THREE.WebGLProgramParametersWithUniforms) => {
+        Object.assign(sh.uniforms, u);
+        sh.vertexShader = INK_VERT_DECL + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + INK_VERT);
+        sh.fragmentShader = INK_FRAG_DECL + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + INK_FRAG);
+      },
+    };
+  }, [u]);
+}
+
+/** rasterise a drawing SVG into a texture (web); native builds keep the 3D window without the overlay */
+function useInkTexture(svg: string | undefined): THREE.Texture | null {
+  const [tex, setTex] = React.useState<THREE.Texture | null>(null);
+  useEffect(() => {
+    if (!svg || typeof document === 'undefined' || typeof Image === 'undefined') { setTex(null); return; }
+    let dead = false;
+    const img = new Image();
+    img.onload = () => {
+      if (dead) return;
+      const c = document.createElement('canvas');
+      c.width = img.width || 1024;
+      c.height = img.height || 1365;
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      setTex((old) => { old?.dispose(); return t; });
+    };
+    img.onerror = () => { if (!dead) setTex(null); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    return () => { dead = true; };
+  }, [svg]);
+  useEffect(() => () => { tex?.dispose(); }, [tex]);
+  return tex;
+}
+
+/** keeps the projection locked to the body: world → body frame, updated every frame */
+function InkTracker({ u, dims }: { u: InkUniforms; dims: BodyDims }) {
+  const g = useRef<THREE.Group>(null);
+  useEffect(() => { u.uInkScale.value = artScaleOf(dims.waistY); }, [u, dims.waistY]);
+  useFrame(() => {
+    if (!g.current) return;
+    g.current.updateWorldMatrix(true, false);
+    u.uInkBody.value.copy(g.current.matrixWorld).invert();
+  });
+  return <group ref={g} />;
+}
 
 
 /* ---------------------------------------------------------------- cloth shading */
@@ -315,6 +412,7 @@ function Avatar({ d, wire }: { d: Design; wire: boolean }) {
 
 /* ---------------------------------------------------------------- trousers */
 function Pants({ d, wire }: { d: Design; wire: boolean }) {
+  const ink = useInk();
   const b = d.body;
   const male = d.sex === 'm';
   const k = cm(b.height) / 1.65;
@@ -345,7 +443,7 @@ function Pants({ d, wire }: { d: Design; wire: boolean }) {
       ], 48),
     [hipR, waistR, waistY, k]
   );
-  const mat = <meshStandardMaterial color={color} roughness={f.roughness + 0.1} metalness={0} side={THREE.DoubleSide} wireframe={wire} />;
+  const mat = <meshStandardMaterial color={color} roughness={f.roughness + 0.1} metalness={0} {...ink} side={THREE.DoubleSide} wireframe={wire} />;
   return (
     <group>
       <mesh geometry={hips} castShadow>{mat}</mesh>
@@ -361,6 +459,7 @@ function Pants({ d, wire }: { d: Design; wire: boolean }) {
 
 /* ---------------------------------------------------------------- blouse */
 function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire: boolean }) {
+  const ink = useInk();
   const b = d.body;
   const k = cm(b.height) / 1.65;
   const ease = cm(d.pattern.ease);
@@ -424,14 +523,14 @@ function Blouse({ d, heat, wire }: { d: Design; heat: StrainPoint[] | null; wire
   return (
     <group>
       <mesh geometry={geo} castShadow>
-        <meshPhysicalMaterial map={tex ?? undefined} color={tex ? '#ffffff' : color} {...clothProps(f, !!heat)} {...(weave ?? {})} side={THREE.DoubleSide} wireframe={wire} />
+        <meshPhysicalMaterial map={tex ?? undefined} color={tex ? '#ffffff' : color} {...clothProps(f, !!heat)} {...(weave ?? {})} {...ink} side={THREE.DoubleSide} wireframe={wire} />
       </mesh>
       {sleeveLen > 0.01 &&
         [-1, 1].map((sgn) => (
           <ArmPivot key={sgn} sgn={sgn} position={[sgn * sh * 0.95, waistY + 0.36 * k, 0]}>
             <mesh position={[0, -sleeveLen / 2 + 0.02, 0]} castShadow>
               <cylinderGeometry args={[cm(b.bicep) / (2 * Math.PI) * 1.18, cm(b.bicep) / (2 * Math.PI) * 1.12, sleeveLen, 24, 1, true]} />
-              <meshPhysicalMaterial map={sleeveTex ?? undefined} color={armpitHeat ? strainColor(armpitHeat.kpa) : sleeveTex ? '#ffffff' : color} {...clothProps(f, !!heat)} {...(sleeveWeave ?? {})} side={THREE.DoubleSide} wireframe={wire} />
+              <meshPhysicalMaterial map={sleeveTex ?? undefined} color={armpitHeat ? strainColor(armpitHeat.kpa) : sleeveTex ? '#ffffff' : color} {...clothProps(f, !!heat)} {...(sleeveWeave ?? {})} {...ink} side={THREE.DoubleSide} wireframe={wire} />
             </mesh>
             {!heat ? <SleeveConstruction d={d} hemY={-sleeveLen + 0.02} r={cm(b.bicep) / (2 * Math.PI) * 1.12} /> : null}
           </ArmPivot>
@@ -599,6 +698,7 @@ function splitProfile(prof: [number, number][], y: number): [[number, number][],
 
 /* ---------------------------------------------------------------- skirt (XPBD cloth) */
 function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] | null; wire: boolean; restartKey: number }) {
+  const ink = useInk();
   const { pose, dims, settings, playing, skirtProfile, simStats } = useSim();
   const b = d.body;
   const p = d.pattern;
@@ -708,7 +808,7 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
   void k;
   return (
     <mesh geometry={sim.g} castShadow receiveShadow frustumCulled={false} userData={{ part: 'garment', name: d.type === 'saree' ? 'Saree' : 'Skirt', color: f.color }}>
-      <meshPhysicalMaterial vertexColors map={tex ?? undefined} {...clothProps(f, !!heat)} {...(weave ?? {})} side={THREE.DoubleSide} wireframe={wire} />
+      <meshPhysicalMaterial vertexColors map={tex ?? undefined} {...clothProps(f, !!heat)} {...(weave ?? {})} {...ink} side={THREE.DoubleSide} wireframe={wire} />
     </mesh>
   );
 }
@@ -720,6 +820,7 @@ function Skirt({ d, heat, wire, restartKey }: { d: Design; heat: StrainPoint[] |
  * then simulated as one cloth. Pin and tack tools act on it with a click.
  */
 function SewnBlouse({ d, wire, restartKey, tool, onToolUse }: { d: Design; wire: boolean; restartKey: number; tool: ClothTool; onToolUse?: (msg: string) => void }) {
+  const ink = useInk();
   const { pose, dims, settings, playing, simStats, blouseCloth } = useSim();
   const f = d.fabrics.blouse;
   const base = useMemo(() => fabricPhysics(f), [f]);
@@ -808,7 +909,7 @@ function SewnBlouse({ d, wire, restartKey, tool, onToolUse }: { d: Design; wire:
   return (
     <group>
       <mesh geometry={sim.geo} castShadow receiveShadow frustumCulled={false} onPointerDown={onDown} userData={{ part: 'garment', name: 'Blouse', color: f.color }}>
-        <meshPhysicalMaterial map={tex} color="#ffffff" {...clothProps(f, false)} {...weave} side={THREE.DoubleSide} wireframe={wire} />
+        <meshPhysicalMaterial map={tex} color="#ffffff" {...clothProps(f, false)} {...weave} {...ink} side={THREE.DoubleSide} wireframe={wire} />
       </mesh>
       <points geometry={sim.mk} frustumCulled={false}>
         <pointsMaterial color="#E8C77A" size={0.018} sizeAttenuation depthTest={false} />
@@ -819,6 +920,7 @@ function SewnBlouse({ d, wire, restartKey, tool, onToolUse }: { d: Design; wire:
 
 /* ---------------------------------------------------------------- dupatta (XPBD cloth) */
 function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey: number }) {
+  const ink = useInk();
   const { pose, dims, settings, playing, skirtProfile, simStats, dupattaCloth, blouseCloth } = useSim();
   const shoulderY = dims.waistY + 0.38 * dims.k;
   const len = Math.min(cm(d.pattern.dupattaLength) * 0.55, 1.35);
@@ -884,7 +986,7 @@ function Dupatta({ d, wire, restartKey }: { d: Design; wire: boolean; restartKey
   const weave = useMemo(() => fabricNormal(f, wid, len), [f, wid, len]);
   return (
     <mesh geometry={sim.g} castShadow frustumCulled={false} userData={{ part: 'garment', name: d.type === 'saree' ? 'Pallu' : 'Dupatta', color: f.color }}>
-      <meshPhysicalMaterial map={tex} color="#ffffff" {...clothProps(f, false)} {...weave} transparent opacity={Math.max(0.35, f.opacity / 100)} depthWrite={false} side={THREE.DoubleSide} wireframe={wire} />
+      <meshPhysicalMaterial map={tex} color="#ffffff" {...clothProps(f, false)} {...weave} transparent opacity={Math.max(0.35, f.opacity / 100)} depthWrite={false} {...ink} side={THREE.DoubleSide} wireframe={wire} />
     </mesh>
   );
 }
@@ -1083,6 +1185,16 @@ function Stage(props: Garment3DProps) {
   useEffect(() => { pose.current = newPose(); timeRef.current = 0; }, [restartKey]);
   const shared = useMemo<SimShared>(() => ({ pose, dims, settings, playing, skirtProfile, simStats, dupattaCloth, blouseCloth }), [dims, settings, playing]);
   const baseYaw = { front: 0, back: Math.PI, side: Math.PI / 2, '360': 0 }[view];
+  // live 2D drawing projected onto the garment
+  const inkF = useInkTexture(props.drawing?.front);
+  const inkB = useInkTexture(props.drawing?.back);
+  const ink = useMemo<InkUniforms>(() => ({ uInkF: { value: blankTex }, uInkB: { value: blankTex }, uInkOn: { value: 0 }, uInkScale: { value: 0.0022 }, uInkBody: { value: new THREE.Matrix4() } }), []);
+  const inkStrength = props.drawing?.strength ?? 1;
+  useEffect(() => {
+    ink.uInkF.value = inkF ?? blankTex;
+    ink.uInkB.value = inkB ?? blankTex;
+    ink.uInkOn.value = inkF || inkB ? Math.max(0, Math.min(1, inkStrength)) : 0;
+  }, [ink, inkF, inkB, inkStrength]);
   useEffect(() => {
     const g = group.current;
     registerLive({ group: g, gl, scene, camera, setFrameloop }, THREE, () => Promise.resolve(PathTracer));
@@ -1129,10 +1241,12 @@ function Stage(props: Garment3DProps) {
   });
   return (
     <SimCtx.Provider value={shared}>
+      <InkCtx.Provider value={heatmap ? null : ink}>
       <group ref={group}>
         <RigDriver motion={motion} sequence={props.sequence} poseKeys={props.poseKeys} timeRef={timeRef} clipRef={clipRef} />
         <Stool />
         <BodyGroup>
+          <InkTracker u={ink} dims={dims} />
           {showAvatar && <group userData={{ part: 'avatar', name: 'Avatar' }}><Avatar d={d} wire={wireframe} /></group>}
           {showGarment && !heatmap && !hide('accessories') && (d.accessories ?? []).filter((a) => a.kind === 'buttons').map((a) => <Buttons key={a.uid} a={a} />)}
           {showGarment && !hide('blouse') && !(settings.sewn && !heatmap) && <group userData={{ part: 'garment', name: 'Blouse', color: d.fabrics.blouse.color }}><Blouse d={d} heat={heatmap ?? null} wire={wireframe} /></group>}
@@ -1144,6 +1258,7 @@ function Stage(props: Garment3DProps) {
         {showGarment && !hide('dupatta') && !heatmap && <Dupatta d={d} wire={wireframe} restartKey={restartKey} />}
         {showGarment && !heatmap && !hide('accessories') && <Accessories d={d} restartKey={restartKey} />}
       </group>
+      </InkCtx.Provider>
     </SimCtx.Provider>
   );
 }
