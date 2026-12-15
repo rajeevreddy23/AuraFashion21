@@ -24,7 +24,8 @@ import { TemplateId } from '@/sketch/types';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { PRESETS, THEMES } from '@/data/groupThemes';
 import { DiscoverCards, FeatureCarousel, FeatureSuite, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
-import { BoutiqueRow, CategoryCircles, DealOfTheDay, DealTiles, OfferTicker, PriceBands, ProductRail, PromoCarousel, ServiceRow } from '@/components/home/StoreFront';
+import { DealOfTheDay } from '@/components/home/StoreFront';
+import { BoutiqueSpotlight, CoverStory, EditorialRail, ShopByOccasion } from '@/components/home/HomeEditorial';
 
 const DEMO_FAMILY = PRESETS[1].members.map((m, i) => ({ ...m, id: 'f' + i }));
 
@@ -156,26 +157,17 @@ export default function ClassicHome() {
 
   return (
     <Screen header={<Header narrow={narrow} />} pad={false} bg={PAPER} maxW={wide ? 1240 : width >= 700 ? 780 : 600}>
-      <OfferTicker />
+      {/* magazine cover: the Home page reads like a fashion magazine, the Shop page like a store */}
+      <CoverStory />
       <View style={{ paddingHorizontal: pad }}>
-        {first ? <Text style={[st.heroKick, { color: MUTED, marginTop: 14 }]}>{`WELCOME BACK, ${first.toUpperCase()}`}</Text> : null}
-        <View style={{ marginTop: first ? 8 : 14 }}>
-          <CategoryCircles />
-        </View>
+        {first ? <Text style={[st.heroKick, { color: MUTED, marginTop: 18, textAlign: 'center' }]}>{`WELCOME BACK, ${first.toUpperCase()}`}</Text> : null}
 
-        {/* big offer banners, store style */}
-        <FadeInUp style={{ marginTop: 14 }}>
-          <PromoCarousel />
-        </FadeInUp>
-
-        <ServiceRow />
-        <DealTiles />
+        <ShopByOccasion />
         <DealOfTheDay />
-        <ProductRail title="Bestsellers" sub="Most loved by shoppers" items={bestsellers} more={shop()} />
-        <PriceBands />
-        {festive.length > 0 ? <ProductRail title="The Festive Edit" sub="New arrivals from Aura Studios" items={festive} more={shop('Sarees')} /> : null}
-        {blossom.length > 0 ? <ProductRail title="The Blossom Collection" sub="Embroidered organza with hand-finished florals" items={blossom} more={() => router.push({ pathname: '/(tabs)/shop', params: { q: 'Blossom' } })} /> : null}
-        <BoutiqueRow />
+        <EditorialRail kicker="MOST LOVED" title="Trending this week" items={bestsellers} more={shop()} />
+        <BoutiqueSpotlight />
+        {festive.length > 0 ? <EditorialRail kicker="NEW IN · AURA STUDIOS" title="The Festive Edit" items={festive} more={shop('Sarees')} /> : null}
+        {blossom.length > 0 ? <EditorialRail kicker="DESIGN SERIES" title="The Blossom Collection" items={blossom} more={() => router.push({ pathname: '/(tabs)/shop', params: { q: 'Blossom' } })} /> : null}
 
         {/* what only Dressmate does */}
         <PremiumSection kicker="ONLY ON DRESSMATE" title="Crafted around you">
