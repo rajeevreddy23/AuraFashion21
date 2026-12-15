@@ -22,6 +22,7 @@ import { rupee } from '@/config/pricing';
 import { Image } from 'react-native';
 import { TemplateId } from '@/sketch/types';
 import ClassicHome from '@/components/home/ClassicHome';
+import { OfferTags, SplitBanners, SpotlightBanner } from '@/components/home/StoreBanners';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { THEMES } from '@/data/groupThemes';
 import { DiscoverCards, FeatureCarousel, FeatureSuite, HowItWorks, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
@@ -239,6 +240,10 @@ function GenZHome() {
             ))}
           </View>
         </FadeInUp>
+
+        <SplitBanners />
+        <SpotlightBanner />
+        <OfferTags />
 
         {/* feature banners */}
         <PremiumSection kicker="WHAT'S NEW ✦" title="the dressmate drop" delay={150}>

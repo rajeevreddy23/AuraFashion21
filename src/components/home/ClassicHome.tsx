@@ -25,6 +25,7 @@ import FamilyPreview from '@/components/group/FamilyPreview';
 import { PRESETS, THEMES } from '@/data/groupThemes';
 import { DiscoverCards, FeatureCarousel, FeatureSuite, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
 import { DealOfTheDay } from '@/components/home/StoreFront';
+import { OfferTags, SplitBanners, SpotlightBanner } from '@/components/home/StoreBanners';
 import { BoutiqueSpotlight, CoverStory, EditorialRail, ShopByOccasion } from '@/components/home/HomeEditorial';
 
 const DEMO_FAMILY = PRESETS[1].members.map((m, i) => ({ ...m, id: 'f' + i }));
@@ -163,9 +164,12 @@ export default function ClassicHome() {
         {first ? <Text style={[st.heroKick, { color: MUTED, marginTop: 18, textAlign: 'center' }]}>{`WELCOME BACK, ${first.toUpperCase()}`}</Text> : null}
 
         <ShopByOccasion />
+        <SplitBanners />
         <DealOfTheDay />
+        <SpotlightBanner />
         <EditorialRail kicker="MOST LOVED" title="Trending this week" items={bestsellers} more={shop()} />
         <BoutiqueSpotlight />
+        <OfferTags />
         {festive.length > 0 ? <EditorialRail kicker="NEW IN · AURA STUDIOS" title="The Festive Edit" items={festive} more={shop('Sarees')} /> : null}
         {blossom.length > 0 ? <EditorialRail kicker="DESIGN SERIES" title="The Blossom Collection" items={blossom} more={() => router.push({ pathname: '/(tabs)/shop', params: { q: 'Blossom' } })} /> : null}
 
