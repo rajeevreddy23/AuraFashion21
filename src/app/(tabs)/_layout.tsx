@@ -7,7 +7,7 @@ import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
 
 const TABS = [
-  { name: 'index', title: 'Home', icon: 'home', on: 'home' },
+  { name: 'home', title: 'Home', icon: 'home', on: 'home' },
   { name: 'shop', title: 'Shop', icon: 'storefront', on: 'storefront' },
   { name: 'design', title: 'Design', icon: 'draw', on: 'draw' },
   { name: 'community', title: 'Social', icon: 'people_outline', on: 'people' },
@@ -17,7 +17,7 @@ const ND = Platform.OS !== 'web';
 const PILL_W = 58;
 
 /** Dressmate phone tab bar: a solid bar pinned to the bottom (never covers the page), with a pill that glides to the active tab. */
-function AuraTabBar({ state, navigation }: { state: { index: number; routes: { key: string; name: string }[] }; navigation?: { navigate: (n: string) => void } }) {
+function AuraTabBar({ state, navigateToTab }: { state: { index: number; routes: { key: string; name: string }[] }; navigateToTab?: (key: string) => void }) {
   const insets = useSafeAreaInsets();
   const wish = useApp((s) => s.wishlist.length);
   const [w, setW] = useState(0);
@@ -49,11 +49,12 @@ function AuraTabBar({ state, navigation }: { state: { index: number; routes: { k
             const focused = state.index === i;
             const go = () => {
               if (focused) return;
-              if (navigation?.navigate) navigation.navigate(route.name);
-              else router.navigate(route.name === 'index' ? '/(tabs)' : (`/(tabs)/${route.name}` as never));
+              // switch through the navigator itself, so a tab opened for the first time mounts and shows at once
+              if (navigateToTab && route.key) navigateToTab(route.key);
+              else router.navigate(`/(tabs)/${route.name}` as never);
             };
             return (
-              <Pressable key={route.key} onPress={go} style={st.item} accessibilityRole="button" accessibilityLabel={t.title} accessibilityState={{ selected: focused }}>
+              <Pressable key={route.key ?? route.name} onPress={go} style={st.item} accessibilityRole="button" accessibilityLabel={t.title} accessibilityState={{ selected: focused }}>
                 <View style={st.iconBox}>
                   <Icon name={focused ? t.on : t.icon} size={22} color={focused ? '#FFFFFF' : colors.onSurfaceVariant} />
                   {t.name === 'profile' && wish ? <View style={st.badge}><Text style={st.badgeText}>{wish}</Text></View> : null}
@@ -70,7 +71,7 @@ function AuraTabBar({ state, navigation }: { state: { index: number; routes: { k
 
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <AuraTabBar {...(p as unknown as Parameters<typeof AuraTabBar>[0])} />}>
+    <Tabs screenOptions={{ headerShown: false, lazy: false }} tabBar={(p) => <AuraTabBar {...(p as unknown as Parameters<typeof AuraTabBar>[0])} />}>
       {TABS.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}

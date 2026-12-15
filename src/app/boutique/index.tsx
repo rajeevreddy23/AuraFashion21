@@ -44,7 +44,7 @@ export default function BoutiqueDashboard() {
             <Row gap={4}><Icon name="verified" size={12} color={colors.secondary} /><T v="labelSm" color={colors.secondary}>STUDIO PARTNER</T></Row>
           </View>
           <IconBtn name="notifications_none" badge={5} onPress={() => router.push('/notifications')} />
-          <IconBtn name="swap_horiz" onPress={() => { switchView('shopper'); router.replace('/(tabs)'); }} />
+          <IconBtn name="swap_horiz" onPress={() => { switchView('shopper'); router.replace('/(tabs)/home'); }} />
         </Row>
       }
     >
