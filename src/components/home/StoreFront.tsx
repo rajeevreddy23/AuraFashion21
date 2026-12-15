@@ -196,7 +196,7 @@ export function CategoryCircles({ active, onPick }: { active?: string; onPick?: 
   const wide = useWide();
   const { width } = useWindowDimensions();
   const size = wide ? 92 : Math.round(Math.min(78, Math.max(60, width * 0.17)));
-  const cats = (GENZ ? CATS_GENZ : CATS_CLASSIC).map((c) => ({ ...c, img: photoFor(c.cat === 'All' ? list : list.filter((p) => p.category === c.cat)), n: c.cat === 'All' ? list.length : list.filter((p) => p.category === c.cat).length }));
+  const cats = (GENZ ? CATS_GENZ : CATS_CLASSIC).map((c) => ({ ...c, img: c.cat === 'All' ? photoFor(list, 3) : photoFor(list.filter((p) => p.category === c.cat)), n: c.cat === 'All' ? list.length : list.filter((p) => p.category === c.cat).length }));
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: wide ? 22 : 14, paddingVertical: 6, paddingRight: 8 }}>
       {cats.filter((c) => c.n > 0 || c.cat === 'All').map((c, k) => {
