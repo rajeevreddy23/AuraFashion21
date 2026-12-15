@@ -1,6 +1,6 @@
 /** Small, cheap animations (react-native Animated, native driver where possible). */
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
+import { Animated, Easing, Platform, Pressable, PressableProps, StyleProp, StyleSheet, ViewStyle } from 'react-native';
 
 const ND = Platform.OS !== 'web';
 
@@ -21,8 +21,13 @@ export function FadeInUp({ delay = 0, children, style }: { delay?: number; child
 export function PressScale({ children, style, ...rest }: PressableProps & { style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
   const s = useRef(new Animated.Value(1)).current;
   const to = (x: number) => Animated.spring(s, { toValue: x, useNativeDriver: ND, speed: 40, bounciness: 8 }).start();
+  // Sizing from the caller (flex, a fixed width, alignSelf) also goes on the Pressable, or a tile inside a row collapses to zero width.
+  const flat = StyleSheet.flatten(style) ?? {};
+  const outer: { -readonly [K in keyof ViewStyle]: ViewStyle[K] } = {};
+  (['flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf'] as const).forEach((k) => { if (flat[k] !== undefined) (outer as Record<string, unknown>)[k] = flat[k]; });
+  if (typeof flat.width === 'number') outer.width = flat.width;
   return (
-    <Pressable {...rest} onPressIn={() => to(0.94)} onPressOut={() => to(1)}>
+    <Pressable {...rest} style={outer} onPressIn={() => to(0.94)} onPressOut={() => to(1)}>
       <Animated.View style={[style, { transform: [{ scale: s }] }]}>{children}</Animated.View>
     </Pressable>
   );
