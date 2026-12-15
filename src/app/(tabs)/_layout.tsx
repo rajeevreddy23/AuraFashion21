@@ -17,7 +17,7 @@ const ND = Platform.OS !== 'web';
 const PILL_W = 58;
 
 /** Dressmate phone tab bar: a solid bar pinned to the bottom (never covers the page), with a pill that glides to the active tab. */
-function AuraTabBar({ state, navigation }: { state: { index: number; routes: { key: string; name: string }[] }; navigation?: { navigate: (n: string) => void } }) {
+function AuraTabBar({ state, navigateToTab }: { state: { index: number; routes: { key: string; name: string }[] }; navigateToTab?: (key: string) => void }) {
   const insets = useSafeAreaInsets();
   const wish = useApp((s) => s.wishlist.length);
   const [w, setW] = useState(0);
@@ -49,11 +49,12 @@ function AuraTabBar({ state, navigation }: { state: { index: number; routes: { k
             const focused = state.index === i;
             const go = () => {
               if (focused) return;
-              if (navigation?.navigate) navigation.navigate(route.name);
+              // switch through the navigator itself, so a tab opened for the first time mounts and shows at once
+              if (navigateToTab && route.key) navigateToTab(route.key);
               else router.navigate(`/(tabs)/${route.name}` as never);
             };
             return (
-              <Pressable key={route.key} onPress={go} style={st.item} accessibilityRole="button" accessibilityLabel={t.title} accessibilityState={{ selected: focused }}>
+              <Pressable key={route.key ?? route.name} onPress={go} style={st.item} accessibilityRole="button" accessibilityLabel={t.title} accessibilityState={{ selected: focused }}>
                 <View style={st.iconBox}>
                   <Icon name={focused ? t.on : t.icon} size={22} color={focused ? '#FFFFFF' : colors.onSurfaceVariant} />
                   {t.name === 'profile' && wish ? <View style={st.badge}><Text style={st.badgeText}>{wish}</Text></View> : null}
