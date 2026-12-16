@@ -1,5 +1,5 @@
 /**
- * Dressmate opening: a quick 2-second logo splash (see introFilm.ts splash), then the app. Fills any screen size or shape. Renders the scene from introFilm.ts every frame
+ * Dressmate opening: a quick 3-second logo splash (see introFilm.ts splash), then the app. Fills any screen size or shape. Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';

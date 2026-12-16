@@ -62,13 +62,13 @@ const FLARE = [6.2, 7.4];
 const GLINT = [6.5, 7.2];
 const TAG = 7.1;
 const OUT = [9.2, 10.6];
-/** the app opens with a quick 2-second logo splash, the way shopping apps like Flipkart and Myntra do; the full
+/** the app opens with a quick 3-second logo splash, the way shopping apps like Flipkart and Myntra do; the full
  *  film below stays in the code (set SPLASH to false to bring it back) */
 export const SPLASH = true;
-const SPLASH_LEN = 1.9;
+const SPLASH_LEN = 3.0;
 export const DURATION = SPLASH ? SPLASH_LEN : OUT[1];
 /** how much of the picture is left: 1 while it plays, falling to 0 as it hands over to the page underneath */
-export const filmOpacity = (t: number) => (SPLASH ? 1 - ease(seg(t, SPLASH_LEN - 0.35, SPLASH_LEN)) : 1 - ease(seg(t, OUT[0] + 0.5, OUT[1])));
+export const filmOpacity = (t: number) => (SPLASH ? 1 - ease(seg(t, SPLASH_LEN - 0.45, SPLASH_LEN)) : 1 - ease(seg(t, OUT[0] + 0.5, OUT[1])));
 const HZ = 330; // horizon line (stage y)
 
 const full = (v: View, fill: string, opacity?: number): El => ({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill, opacity: opacity === undefined ? undefined : r2(opacity) } });
@@ -322,7 +322,7 @@ function splash(t: number, theme: IntroTheme, v: View): El[] {
   const L = LOOKS[theme];
   const stop = (offset: number, stopColor: string, stopOpacity?: number): El => ({ tag: 'stop', props: { offset, stopColor, stopOpacity } });
   const cx = 180, cy = 296;
-  const a = easeOut(seg(t, 0.05, 0.55));
+  const a = easeOut(seg(t, 0.1, 0.8));
   const ms = 120 * lerp(0.9, 1, a), x = cx - ms / 2, y = cy - ms / 2 + lerp(7, 0, a);
   const out: El[] = [
     { tag: 'defs', children: [
@@ -334,16 +334,16 @@ function splash(t: number, theme: IntroTheme, v: View): El[] {
     { tag: 'circle', props: { cx, cy, r: r1(ms * 1.7), fill: 'url(#sglow)', opacity: r2(a) } },
     { tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(x), y: r1(y), width: r1(ms), height: r1(ms), opacity: r2(a) } },
   ];
-  const pa = easeOut(seg(t, 0.3, 0.75));
+  const pa = easeOut(seg(t, 0.45, 1.05));
   if (pa > 0.01) out.push({ tag: 'image', props: { href: MARK_P, x: r1(x + lerp(ms * 0.11, 0, pa)), y: r1(y), width: r1(ms), height: r1(ms), opacity: r2(pa) } });
-  const sh = seg(t, 0.85, 1.35);
+  const sh = seg(t, 1.2, 1.85);
   if (sh > 0 && sh < 1) {
     const sx = lerp(x - ms * 0.2, x + ms, ease(sh));
     out.push({ tag: 'g', props: { clipPath: 'url(#smark)' }, children: [
       { tag: 'rect', props: { x: r1(sx), y: r1(y - 10), width: r1(ms * 0.22), height: r1(ms + 20), fill: 'url(#sshine)', opacity: r2(0.35 * Math.sin(Math.PI * sh)), transform: `skewX(-18)` } },
     ] });
   }
-  const ta = easeOut(seg(t, 0.55, 1.0));
+  const ta = easeOut(seg(t, 0.8, 1.4));
   if (ta > 0.01) {
     out.push({ tag: 'text', props: { x: cx, y: r1(cy + ms / 2 + 34 + lerp(4, 0, ta)), fill: L.light, fontSize: 21, letterSpacing: 6, textAnchor: 'middle', fontFamily: L.font, opacity: r2(0.92 * ta) }, children: ['DRESSMATE'] });
     out.push({ tag: 'text', props: { x: cx, y: r1(cy + ms / 2 + 58), fill: L.tag, fontSize: 8, letterSpacing: 2.4, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(0.75 * ta) }, children: ['DESIGN · TRY · TAILOR'] });
