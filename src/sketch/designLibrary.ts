@@ -1,5 +1,5 @@
 /**
- * Ready-made design library (130+ designs). Every design is a real GarmentSpec for the parametric engine,
+ * Ready-made design library (220+ designs). Every design is a real GarmentSpec for the parametric engine,
  * so a tapped design opens in the 2D studio where each part (top, sleeves, skirt, dupatta, border…) can be restyled,
  * drawn on, tried on and sent to a boutique. Colour-ways x style presets keep the list large without hand-drawing each one.
  */
@@ -40,6 +40,14 @@ const WAYS: Record<string, [string, string, string]> = {
   Mint: ['#B8E8D0', '#2E8B57', '#FFFFFF'],
   Hot: ['#FF4F9A', '#24131F', '#FFD84D'],
   Denim: ['#4B6A9A', '#F2EFEA', '#FFFFFF'],
+  Maroon: ['#5C1A24', '#C9A24D', '#F2D9A0'],
+  Teal: ['#126E73', '#E8C77A', '#FFF4DA'],
+  Rust: ['#A8462B', '#2F3A2F', '#F6D7B0'],
+  Olive: ['#6B7A3A', '#E4D3A1', '#FFFFFF'],
+  Powder: ['#BFD7EA', '#2C4A6B', '#FFFFFF'],
+  Champagne: ['#E9DCC4', '#8C6A3F', '#FFFFFF'],
+  Indigo: ['#2E3A87', '#F2EFEA', '#FFFFFF'],
+  Magenta: ['#A3195B', '#F2C94C', '#FFE6F0'],
 };
 
 interface Style {
@@ -69,6 +77,28 @@ const STYLES: Style[] = [
   { t: 'gown', label: 'Reception Gown', group: 'Party', mode: 'both', patch: { fabric: 'net', neckline: 'sweetheart', sleeve: 'none', skirt: 'ball', length: 'floor', border: 'none', embroidery: 'yoke', pattern: 'solid' }, ways: ['Navy', 'Wine', 'Black', 'Ivory', 'Blush'] },
   { t: 'gown', label: 'Mermaid Gown', group: 'Party', mode: 'genz', patch: { fabric: 'silk', neckline: 'halter', sleeve: 'none', skirt: 'mermaid', length: 'floor', border: 'none', embroidery: 'none', pattern: 'solid' }, ways: ['Black', 'Crimson', 'Emerald', 'Hot'] },
   { t: 'skirt', label: 'Pleated Midi Skirt', group: 'Street', mode: 'genz', patch: { fabric: 'georgette', skirt: 'pleated', length: 'midi', border: 'none', pattern: 'solid' }, ways: ['Lavender', 'Sage', 'Black', 'Butter'] },
+  // ---- more traditional ----
+  { t: 'lehenga', label: 'Velvet Winter Lehenga', group: 'Bridal', mode: 'classic', patch: { fabric: 'velvet', neckline: 'high', sleeve: 'full', skirt: 'flared', length: 'floor', border: 'scallop', embroidery: 'hem_band', dupatta: true, pattern: 'solid' }, ways: ['Maroon', 'Emerald', 'Navy', 'Magenta'] },
+  { t: 'lehenga', label: 'Pastel Engagement Lehenga', group: 'Bridal', mode: 'both', patch: { fabric: 'net', neckline: 'sweetheart', sleeve: 'cap', skirt: 'ball', length: 'floor', border: 'thin', embroidery: 'all_over', dupatta: true, pattern: 'floral' }, ways: ['Champagne', 'Blush', 'Powder', 'Mint', 'Lavender'] },
+  { t: 'lehenga', label: 'Ikat Sangeet Lehenga', group: 'Festive', mode: 'both', patch: { fabric: 'cotton', neckline: 'v', sleeve: 'elbow', skirt: 'tiered', length: 'ankle', border: 'double', embroidery: 'none', dupatta: true, pattern: 'ikat' }, ways: ['Indigo', 'Rust', 'Teal', 'Mustard'] },
+  { t: 'lehenga', label: 'Pleated Haldi Lehenga', group: 'Festive', mode: 'genz', patch: { fabric: 'georgette', neckline: 'square', sleeve: 'puff', skirt: 'pleated', length: 'ankle', border: 'none', embroidery: 'yoke', dupatta: true, pattern: 'polka' }, ways: ['Butter', 'Mustard', 'Peach', 'Mint'] },
+  { t: 'saree', label: 'Kanjivaram Silk Saree', group: 'Bridal', mode: 'classic', patch: { fabric: 'silk', neckline: 'high', sleeve: 'elbow', border: 'broad', pattern: 'checks', embroidery: 'hem_band' }, ways: ['Magenta', 'Teal', 'Maroon', 'Mustard', 'Indigo'] },
+  { t: 'saree', label: 'Ikat Handloom Saree', group: 'Daily', mode: 'classic', patch: { fabric: 'cotton', neckline: 'round', sleeve: 'three_quarter', border: 'double', pattern: 'ikat', embroidery: 'none' }, ways: ['Indigo', 'Rust', 'Olive', 'Teal'] },
+  { t: 'saree', label: 'Ruffle Pre-draped Saree', group: 'Party', mode: 'genz', patch: { fabric: 'georgette', neckline: 'halter', sleeve: 'none', border: 'scallop', pattern: 'solid', embroidery: 'none' }, ways: ['Black', 'Lavender', 'Hot', 'Sage', 'Champagne'] },
+  { t: 'saree', label: 'Linen Office Saree', group: 'Office', mode: 'both', patch: { fabric: 'linen', neckline: 'closed', sleeve: 'three_quarter', border: 'thin', pattern: 'stripes', embroidery: 'none', collar: 'mandarin' }, ways: ['Olive', 'Powder', 'Champagne', 'Navy'] },
+  { t: 'saree', label: 'Sequin Cocktail Saree', group: 'Party', mode: 'both', patch: { fabric: 'net', neckline: 'deep_u', sleeve: 'none', border: 'thin', pattern: 'solid', embroidery: 'all_over' }, ways: ['Black', 'Wine', 'Navy', 'Champagne'] },
+  { t: 'anarkali', label: 'Floor-length Kalidar Anarkali', group: 'Festive', mode: 'classic', patch: { fabric: 'silk', neckline: 'round', sleeve: 'full', skirt: 'flared', length: 'floor', border: 'broad', embroidery: 'hem_band', dupatta: true, pattern: 'butti' }, ways: ['Teal', 'Maroon', 'Magenta', 'Olive'] },
+  { t: 'anarkali', label: 'Bell-sleeve Anarkali', group: 'Party', mode: 'genz', patch: { fabric: 'georgette', neckline: 'keyhole', sleeve: 'bell', skirt: 'flared', length: 'ankle', border: 'none', embroidery: 'yoke', dupatta: true, pattern: 'solid' }, ways: ['Lavender', 'Powder', 'Peach', 'Black'] },
+  { t: 'kurti', label: 'Angrakha Kurti', group: 'Festive', mode: 'classic', patch: { fabric: 'cotton', neckline: 'v', sleeve: 'three_quarter', skirt: 'flared', length: 'midi', border: 'thin', pattern: 'paisley', embroidery: 'none', pants: 'churidar' }, ways: ['Rust', 'Indigo', 'Teal', 'Maroon'] },
+  { t: 'kurti', label: 'Checked Office Kurti', group: 'Office', mode: 'both', patch: { fabric: 'linen', neckline: 'closed', sleeve: 'three_quarter', skirt: 'straight', length: 'knee', border: 'none', pattern: 'checks', embroidery: 'none', pants: 'straight', collar: 'mandarin' }, ways: ['Navy', 'Olive', 'Powder', 'Champagne'] },
+  { t: 'kurti', label: 'Cold-shoulder Short Kurti', group: 'Street', mode: 'genz', patch: { fabric: 'cotton', neckline: 'square', sleeve: 'cold_shoulder', skirt: 'a_line', length: 'hip', border: 'none', pattern: 'floral', embroidery: 'none', pants: 'palazzo' }, ways: ['Mint', 'Coral', 'Butter', 'Sky'] },
+  { t: 'salwar', label: 'Patiala Suit', group: 'Festive', mode: 'classic', patch: { fabric: 'silk', neckline: 'v', sleeve: 'elbow', skirt: 'straight', length: 'hip', border: 'thin', pattern: 'butti', embroidery: 'yoke', pants: 'salwar', dupatta: true }, ways: ['Magenta', 'Mustard', 'Teal', 'Rust'] },
+  { t: 'salwar', label: 'Palazzo Suit Set', group: 'Daily', mode: 'both', patch: { fabric: 'cotton', neckline: 'round', sleeve: 'three_quarter', skirt: 'straight', length: 'knee', border: 'none', pattern: 'ikat', embroidery: 'none', pants: 'palazzo', dupatta: true }, ways: ['Indigo', 'Sage', 'Peach', 'Powder'] },
+  { t: 'gown', label: 'Indo-western Cape Gown', group: 'Party', mode: 'both', patch: { fabric: 'georgette', neckline: 'v', sleeve: 'bell', skirt: 'flared', length: 'floor', border: 'thin', embroidery: 'yoke', pattern: 'solid' }, ways: ['Teal', 'Wine', 'Champagne', 'Indigo'] },
+  { t: 'gown', label: 'Off-shoulder Ball Gown', group: 'Party', mode: 'genz', patch: { fabric: 'net', neckline: 'boat', sleeve: 'cold_shoulder', skirt: 'ball', length: 'floor', border: 'none', embroidery: 'all_over', pattern: 'solid' }, ways: ['Powder', 'Blush', 'Black', 'Lavender'] },
+  { t: 'skirt', label: 'Tiered Boho Skirt', group: 'Daily', mode: 'genz', patch: { fabric: 'cotton', skirt: 'tiered', length: 'ankle', border: 'thin', pattern: 'ikat' }, ways: ['Rust', 'Indigo', 'Olive', 'Mustard'] },
+  { t: 'western', label: 'Peter Pan Collar Dress', group: 'Daily', mode: 'genz', patch: { fabric: 'cotton', collar: 'peter_pan', neckline: 'closed', sleeve: 'puff', skirt: 'a_line', length: 'knee', pattern: 'checks' }, ways: ['Powder', 'Butter', 'Blush', 'Black'] },
+  { t: 'shirt', label: 'Shawl-collar Blazer Shirt', group: 'Office', mode: 'classic', patch: { fabric: 'linen', collar: 'shawl', neckline: 'v', sleeve: 'full', length: 'hip', pattern: 'solid' }, ways: ['Black', 'Navy', 'Champagne', 'Olive'] },
   // ---- office ----
   { t: 'shirt', label: 'Classic Shirt', group: 'Office', mode: 'both', patch: { fabric: 'cotton', collar: 'shirt', neckline: 'closed', sleeve: 'full', length: 'hip', pattern: 'stripes' }, ways: ['Sky', 'Ivory', 'Blush', 'Mint'] },
   { t: 'trousers', label: 'Tailored Trousers', group: 'Office', mode: 'both', patch: { fabric: 'linen', pants: 'straight', length: 'ankle', pattern: 'solid' }, ways: ['Black', 'Navy', 'Sage', 'Ivory'] },
