@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import { CategoryCircles, DealTiles, OfferTicker, PRICE_BANDS, PromoCarousel } from '@/components/home/StoreFront';
+import { CategoryCircles, DealOfTheDay, DealTiles, OfferTicker, PRICE_BANDS, ProductRail, PromoCarousel } from '@/components/home/StoreFront';
+import { AppliedFilters, FilterPanel, SortFilterBar } from '@/components/ShopFilters';
+import { applyFilter, filterCount, NO_FILTER, ShopFilter } from '@/data/shopFilter';
 import { colors, GENZ } from '@/theme';
 import { OfferTags, SplitBanners } from '@/components/home/StoreBanners';
 import { inMode, SHOP_CATS } from '@/data/mock';
@@ -11,7 +13,7 @@ import { ProductCard, SearchBar, TopBar } from '@/components/shop';
 import { useApp } from '@/store/useApp';
 
 const CATS = SHOP_CATS[GENZ ? 'genz' : 'classic'];
-const SORTS = ['Popular', 'Price: Low', 'Price: High', 'Rating'] as const;
+const SORTS = ['Popular', 'Price: Low', 'Price: High', 'Rating', 'Discount'] as const;
 
 export default function Shop() {
   const params = useLocalSearchParams<{ cat?: string; q?: string; band?: string }>();
@@ -21,6 +23,8 @@ export default function Shop() {
   const [q, setQ] = useState(typeof params.q === 'string' ? params.q.slice(0, 60) : '');
   const [sort, setSort] = useState<(typeof SORTS)[number]>('Popular');
   const [showSort, setShowSort] = useState(false);
+  const [filter, setFilter] = useState<ShopFilter>(NO_FILTER);
+  const [showFilter, setShowFilter] = useState(false);
   const [band, setBand] = useState<string>(PRICE_BANDS.some((b) => b.id === params.band) ? String(params.band) : '');
 
   const list = useMemo(() => {
@@ -32,8 +36,13 @@ export default function Shop() {
     if (sort === 'Price: High') l = [...l].sort((a, b) => b.price - a.price);
     if (sort === 'Rating') l = [...l].sort((a, b) => b.rating - a.rating);
     if (sort === 'Popular') l = [...l].sort((a, b) => b.reviews - a.reviews);
-    return l;
-  }, [products, cat, q, sort, band]);
+    if (sort === 'Discount') l = [...l].sort((a, b) => (b.mrp ? 1 - b.price / b.mrp : 0) - (a.mrp ? 1 - a.price / a.mrp : 0));
+    return applyFilter(l, filter);
+  }, [products, cat, q, sort, band, filter]);
+  const nFilters = filterCount(filter);
+  const browsing = !q && cat === 'All' && !band && !nFilters;
+  const topRated = useMemo(() => [...products].filter((p) => p.rating >= 4.7).sort((a, b) => b.reviews - a.reviews).slice(0, 12), [products]);
+  const value = useMemo(() => [...products].filter((p) => p.price <= 2999).sort((a, b) => b.rating - a.rating).slice(0, 12), [products]);
 
   // 2 columns on phones, up to 5 on a desktop
   const cols = useColumns(210, 5);
@@ -59,9 +68,11 @@ export default function Shop() {
       <View style={{ marginTop: 12 }}>
         <CategoryCircles active={cat} onPick={setCat} />
       </View>
-      {q || cat !== 'All' || band ? null : <><DealTiles /><SplitBanners /><OfferTags /></>}
+      {browsing ? <><DealTiles /><SplitBanners /><OfferTags /><DealOfTheDay /><ProductRail title="Top rated" sub="Loved by shoppers, 4.7★ and above" items={topRated} more={() => setSort('Rating')} /><ProductRail title="Best value under ₹2,999" sub="Great picks that are easy on the wallet" items={value} more={() => setBand('u5')} /></> : null}
+      <SortFilterBar sortLabel={sort} onSort={() => { setShowSort(!showSort); setShowFilter(false); }} filters={nFilters} open={showFilter} onFilter={() => { setShowFilter(!showFilter); setShowSort(false); }} />
+      {showFilter ? <FilterPanel base={products} value={filter} onApply={(f) => { setFilter(f); setShowFilter(false); }} onClose={() => setShowFilter(false)} /> : null}
+      <AppliedFilters f={filter} onChange={setFilter} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
-        <Chip label={`Sort: ${sort}`} icon="sort" active={showSort} onPress={() => setShowSort(!showSort)} />
         {PRICE_BANDS.map((b) => <Chip key={b.id} label={b.label} active={band === b.id} onPress={() => setBand(band === b.id ? '' : b.id)} />)}
       </ScrollView>
       {showSort ? (
@@ -81,7 +92,7 @@ export default function Shop() {
           </View>
           <T v="headlineSm">No matching pieces found</T>
           <T v="bodyMd" color={colors.onSurfaceVariant} style={{ textAlign: 'center' }}>Try clearing your search or exploring another category.</T>
-          <Button title="Clear filters" kind="outline" small onPress={() => { setQ(''); setCat('All'); setBand(''); }} />
+          <Button title="Clear filters" kind="outline" small onPress={() => { setQ(''); setCat('All'); setBand(''); setFilter(NO_FILTER); }} />
           <Button title="Try on any dress from a link" kind="ghost" small icon="link" onPress={() => router.push('/tryon/share')} />
         </View>
       ) : (

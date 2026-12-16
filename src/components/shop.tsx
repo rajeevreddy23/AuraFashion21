@@ -12,6 +12,9 @@ import { IMAGES } from '@/data/images';
 import { productArt } from '@/data/productArt';
 import { GarmentArt } from '@/sketch/DesignTile';
 import { Button, IconBtn, Num, Row, T, Tag } from './ui';
+import { deliveryBy } from '@/data/shopFilter';
+
+const DELIVERY = deliveryBy();
 
 /** "Home" style top app bar: logo · title · search · bell · bag · avatar */
 export function TopBar({ title, onSearch }: { title: string; onSearch?: () => void }) {
@@ -63,11 +66,16 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
   const toggle = useApp((s) => s.toggleWish);
   const price = useApp((s) => s.prices.normal.price);
   const off = p.mrp ? Math.round((1 - p.price / p.mrp) * 100) : 0;
+  const best = !compact && p.reviews >= 300 && p.rating >= 4.6;
+  const stock = p.variants?.length ? p.variants.reduce((a, v) => a + (v.stock ?? 5), 0) : 0;
+  const few = !compact && stock > 0 && stock <= 3 ? stock : 0;
   return (
     <Pressable onPress={() => router.push(`/product/${p.id}`)} style={[st.card, width ? { width } : { flex: 1 }]}>
       <Photo src={p.image} label={p.title} style={{ aspectRatio: 3 / 4, width: '100%' }} art={!IMAGES[p.image] && !/^(https?:|file:|data:)/.test(p.image) ? <ProductArt p={p} /> : undefined}>
         <IconBtn name={wish ? 'favorite' : 'favorite_border'} color={wish ? colors.maroon : colors.onSurface} bg="rgba(255,255,255,0.85)" size={18} onPress={() => toggle(p.id)} style={st.heart} />
         {off ? <Tag label={`${off}% OFF`} color="#fff" bg={colors.maroon} style={{ position: 'absolute', left: 8, top: 8 }} /> : null}
+        {best ? <Tag label="Bestseller" color="#fff" bg="#1F1F1F" style={{ position: 'absolute', left: 8, top: off ? 34 : 8 }} /> : null}
+        {few ? <View style={st.few}><T v="labelSm" color="#fff" style={{ fontFamily: fonts.bodySemi, fontSize: 11 }}>Only {few} left</T></View> : null}
       </Photo>
       <View style={{ padding: 10, gap: 2 }}>
         {!compact ? <T v="labelSm" color={colors.onSurface} numberOfLines={1} style={{ fontFamily: fonts.bodySemi }}>{p.boutique}</T> : null}
@@ -86,6 +94,13 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
             {off ? <T v="labelSm" color={colors.maroon} style={{ fontFamily: fonts.bodySemi, marginLeft: 'auto' }}>{off}% off</T> : null}
           </Row>
         ) : null}
+        {!compact ? (
+          <Row gap={4} style={{ marginTop: 2 }}>
+            <Icon name="verified" size={12} color="#2874F0" />
+            <T v="labelSm" color={colors.onSurfaceVariant} numberOfLines={1}>Verified boutique</T>
+          </Row>
+        ) : null}
+        {!compact ? <T v="labelSm" color={colors.onSurfaceVariant} numberOfLines={1}>Free delivery by <T v="labelSm" color={colors.onSurface} style={{ fontFamily: fonts.bodySemi }}>{DELIVERY}</T></T> : null}
         {!compact ? (
           <Button
             title={`Try On (${rupee(price)})`}
@@ -110,4 +125,5 @@ export const st = StyleSheet.create({
   card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.ghost, overflow: 'hidden' },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#1E7B4F', borderRadius: 3, paddingHorizontal: 5, paddingVertical: 1 },
   heart: { position: 'absolute', right: 8, top: 8, width: 34, height: 34 },
+  few: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 4, alignItems: 'center', backgroundColor: 'rgba(140,29,44,0.88)' },
 });
