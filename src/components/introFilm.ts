@@ -9,7 +9,7 @@
  *       turn slowly behind it and the camera pushes in.
  *  6.2  an anamorphic flare passes through the name and a glint runs across the letters.
  *  7.1  the tagline and a small credit line appear.
- *  9.2  the light blooms, the bars open and the picture fades up into the homepage colour.
+ *  9.2  the bars open and the picture fades to black, then the login page shows.
  *
  * Pure scene description: scene(t, theme, view, home) returns the SVG element tree for time t on a 360 x 640
  * stage that fitView grows to fill any screen.
@@ -357,9 +357,7 @@ function zoomIn(t: number, theme: IntroTheme, v: View): El[] {
     out.push({ tag: 'image', props: { href: MARK_P, x: r1(cx - size / 2), y: r1(cy - size / 2), width: r1(size), height: r1(size), opacity: r2(op) } });
   }
   out.push(full(v, 'url(#zvig)'));
-  // as it passes the camera: a flash of white light, then back to black for the film
-  const flash = Math.sin(Math.PI * seg(t, 1.8, 2.45));
-  if (flash > 0) out.push(full(v, L.light, 0.9 * flash));
+  // as it passes the camera it simply fades into black, and the film starts (no white flash)
   return out;
 }
 
@@ -398,9 +396,7 @@ function film(t: number, theme: IntroTheme, v: View, home: string): El[] {
     ...grain(t, v),
     ...bars(t, v, L),
   ];
-  // hand-off: a bloom of white light, then the homepage colour
-  const bloom = Math.sin(Math.PI * seg(t, OUT[0], OUT[0] + 0.9));
-  if (bloom > 0) out.push({ tag: 'ellipse', props: { cx: 180, cy: HZ - 20, rx: r1(v.w * 0.8 * bloom + 20), ry: r1(v.h * 0.5 * bloom + 10), fill: 'url(#flare)', opacity: r2(0.8 * bloom) } });
+  // hand-off: fade to the hand-off colour (black), with no white bloom, straight into the login page
   const b = seg(t, OUT[0] + 0.5, OUT[1]);
   if (b > 0) out.push(full(v, home, ease(b)));
   return out;

@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Ellipse, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polygon, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
-import { GENZ, colors } from '@/theme';
+import { GENZ } from '@/theme';
 import { DURATION, El, fitView, scene } from './introFilm';
 
 const THEME = GENZ ? 'genz' : 'classic';
@@ -27,7 +27,7 @@ function render(e: El | string, key: number): React.ReactNode {
 let shown = false;
 export function introAlreadyShown(): boolean {
   if (shown) return true;
-  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v11')) return true; } catch { /* private mode */ }
+  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v13')) return true; } catch { /* private mode */ }
   return false;
 }
 
@@ -41,7 +41,7 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
     if (done.current) return;
     done.current = true;
     shown = true;
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v11', '1'); } catch { /* ignore */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v13', '1'); } catch { /* ignore */ }
     onDone();
   };
   useEffect(() => {
@@ -62,7 +62,7 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
   return (
     <Pressable onPress={finish} style={st.root} accessibilityLabel="Dressmate intro, tap to skip">
       <Svg width="100%" height="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet">
-        {scene(t, THEME, view, colors.surface).map(render)}
+        {scene(t, THEME, view, '#000000').map(render)}
       </Svg>
     </Pressable>
   );

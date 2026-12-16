@@ -48,7 +48,11 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <RouteSeo path={pathname} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: 'slide_from_right' }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: 'slide_from_right' }}>
+        {/* the intro hands over to login on black, so no white screen shows between them */}
+        <Stack.Screen name="index" options={{ contentStyle: { backgroundColor: '#000000' }, animation: 'none' }} />
+        <Stack.Screen name="login" options={{ contentStyle: { backgroundColor: '#000000' }, animation: 'none' }} />
+      </Stack>
       <ToastHost />
       <ShareIntentRouter />
     </SafeAreaProvider>
