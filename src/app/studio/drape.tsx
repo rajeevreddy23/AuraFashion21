@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
-import { colors, radius, shadow } from '@/theme';
+import { radius, shadow } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { Button, IconBtn, LabeledSlider, Num, Row, Screen, Segmented, Slider, T, Tag, toast } from '@/components/ui';
 import { CAMERA_SHOTS, DEFAULT_RENDER, LIGHT_RIGS, RenderSettings } from '@/studio/render';
 import { GROUPS } from '@/studio/toolCatalog';
@@ -152,7 +153,7 @@ export default function Drape() {
             {MOTIONS.map(({ k: m, l }) => {
               const on = useSeq ? seq[stats.clip ?? -1]?.motion === m : motion === m;
               return (
-                <Pressable key={m} onPress={() => { setUseSeq(false); setMotion(m); setPlaying(true); }} style={[st.motionBtn, on && { backgroundColor: '#fff', ...shadow }]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                <Pressable key={m} onPress={() => { setUseSeq(false); setMotion(m); setPlaying(true); }} style={[st.motionBtn, on && { backgroundColor: colors.surfaceLowest, ...shadow }]} accessibilityRole="button" accessibilityState={{ selected: on }}>
                   <T v="labelMd" color={on ? colors.primary : colors.onSurfaceVariant}>{l}</T>
                 </Pressable>
               );
@@ -319,8 +320,8 @@ export default function Drape() {
             <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
               <T v="titleSm">Motion timeline</T>
               <Pressable onPress={() => { setUseSeq(!useSeq); setPlaying(true); setRestart((r) => r + 1); }} style={[st.seqBtn, useSeq && { backgroundColor: colors.primary }]} accessibilityRole="switch" accessibilityState={{ checked: useSeq }} accessibilityLabel="Play the timeline">
-                <Icon name={useSeq ? 'stop' : 'play_arrow'} size={16} color={useSeq ? '#fff' : colors.primary} />
-                <T v="labelMd" color={useSeq ? '#fff' : colors.primary}>{useSeq ? 'Stop timeline' : 'Play timeline'}</T>
+                <Icon name={useSeq ? 'stop' : 'play_arrow'} size={16} color={useSeq ? colors.white : colors.primary} />
+                <T v="labelMd" color={useSeq ? colors.white : colors.primary}>{useSeq ? 'Stop timeline' : 'Play timeline'}</T>
               </Pressable>
             </Row>
             <TimelinePanel seq={seq} onChange={setSeq} active={useSeq} current={stats.clip ?? -1} />
@@ -521,8 +522,8 @@ export default function Drape() {
           <View style={st.rail}>
             {TABS.map((t) => (
               <Pressable key={t.k} onPress={() => setTab(t.k)} style={[st.railItem, tab === t.k && st.railOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === t.k }} accessibilityLabel={t.l}>
-                <Icon name={t.i} size={20} color={tab === t.k ? '#fff' : colors.onSurfaceVariant} />
-                <T v="labelSm" color={tab === t.k ? '#fff' : colors.onSurfaceVariant} numberOfLines={1}>{t.l}</T>
+                <Icon name={t.i} size={20} color={tab === t.k ? colors.white : colors.onSurfaceVariant} />
+                <T v="labelSm" color={tab === t.k ? colors.white : colors.onSurfaceVariant} numberOfLines={1}>{t.l}</T>
               </Pressable>
             ))}
           </View>
@@ -535,8 +536,8 @@ export default function Drape() {
           { k: 'stress', l: 'Stress Mesh', i: 'thermostat' },
         ].map((x) => (
           <Pressable key={x.k} onPress={() => setMode(x.k as Mode)} style={[st.modeBtn, mode === x.k && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
-            <Icon name={x.i} size={18} color={mode === x.k ? '#fff' : colors.onSurface} />
-            <T v="labelLg" color={mode === x.k ? '#fff' : colors.onSurface}>{x.l}</T>
+            <Icon name={x.i} size={18} color={mode === x.k ? colors.white : colors.onSurface} />
+            <T v="labelLg" color={mode === x.k ? colors.white : colors.onSurface}>{x.l}</T>
           </Pressable>
         ))}
         <Pressable onPress={() => router.push('/studio/fabric')} style={st.modeBtn}>
@@ -578,8 +579,8 @@ export default function Drape() {
           { k: 'stress', l: 'Stress Mesh', i: 'thermostat' },
         ].map((x) => (
           <Pressable key={x.k} onPress={() => setMode(x.k as Mode)} style={[st.modeBtn, mode === x.k && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
-            <Icon name={x.i} size={18} color={mode === x.k ? '#fff' : colors.onSurface} />
-            <T v="labelLg" color={mode === x.k ? '#fff' : colors.onSurface}>{x.l}</T>
+            <Icon name={x.i} size={18} color={mode === x.k ? colors.white : colors.onSurface} />
+            <T v="labelLg" color={mode === x.k ? colors.white : colors.onSurface}>{x.l}</T>
           </Pressable>
         ))}
         <Pressable onPress={() => router.push('/studio/fabric')} style={st.modeBtn}>
@@ -606,8 +607,8 @@ export default function Drape() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.tabs}>
         {TABS.map((t) => (
           <Pressable key={t.k} onPress={() => setTab(t.k)} style={[st.tab, tab === t.k && st.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === t.k }}>
-            <Icon name={t.i} size={16} color={tab === t.k ? '#fff' : colors.onSurfaceVariant} />
-            <T v="labelMd" color={tab === t.k ? '#fff' : colors.onSurface}>{t.l}</T>
+            <Icon name={t.i} size={16} color={tab === t.k ? colors.white : colors.onSurfaceVariant} />
+            <T v="labelMd" color={tab === t.k ? colors.white : colors.onSurface}>{t.l}</T>
           </Pressable>
         ))}
       </ScrollView>
@@ -621,7 +622,7 @@ export default function Drape() {
 const st = StyleSheet.create({
   header: { paddingHorizontal: 8, paddingVertical: 6, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.ghost },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  modeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.base, borderWidth: 1, borderColor: colors.ghost, backgroundColor: '#fff' },
+  modeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.base, borderWidth: 1, borderColor: colors.ghost, backgroundColor: colors.surfaceLowest },
   hud: { position: 'absolute', top: 10, alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.base },
   palette: { position: 'absolute', left: 10, top: 50, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: radius.lg, padding: 4, gap: 2, ...shadow },
   views: { position: 'absolute', right: 10, top: 50, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: radius.lg, padding: 4, gap: 2, ...shadow },
@@ -629,19 +630,19 @@ const st = StyleSheet.create({
   timeline: { position: 'absolute', left: 10, right: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: radius.lg, paddingHorizontal: 10, paddingTop: 8, ...shadow },
   wind: { backgroundColor: colors.primarySoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.base },
   motion: { backgroundColor: colors.surfaceContainer, borderRadius: radius.base, padding: 2, flexDirection: 'row' },
-  panel: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost, marginTop: 16 },
+  panel: { backgroundColor: colors.surfaceLowest, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost, marginTop: 16 },
   seqBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   motionBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.base },
   num: { width: 26, height: 26, borderRadius: 6, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  layer: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: radius.lg, padding: 10, borderWidth: 1, borderColor: colors.ghost },
+  layer: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surfaceLowest, borderRadius: radius.lg, padding: 10, borderWidth: 1, borderColor: colors.ghost },
   layerIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.goldSoft, alignItems: 'center', justifyContent: 'center' },
   swatch: { width: 80, height: 80, borderRadius: radius.md, borderWidth: 1, borderColor: colors.ghost },
   swCheck: { position: 'absolute', right: 4, top: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  box: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost },
+  box: { backgroundColor: colors.surfaceLowest, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost },
   mini: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.surfaceLow, borderRadius: radius.base, padding: 10 },
   motifCard: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.goldSoft, borderRadius: radius.lg, padding: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  lookBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.base, borderWidth: 1, borderColor: colors.ghost, backgroundColor: '#fff' },
+  lookBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.base, borderWidth: 1, borderColor: colors.ghost, backgroundColor: colors.surfaceLowest },
   lookOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   lookSw: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: colors.ghost },
   tabs: { gap: 6, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 2 },

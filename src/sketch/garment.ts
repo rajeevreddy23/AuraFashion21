@@ -29,6 +29,8 @@ export interface Part {
   dash?: string;
   /** which designable piece this belongs to (for per-part colour / print / fabric) */
   part?: PartKey;
+  /** light and shadow drawn over the fabric (no contact shadow, no colour override) */
+  shade?: boolean;
 }
 
 interface TemplateInfo { label: string; top: boolean; skirt: boolean; pants: boolean; saree?: boolean; topToHem?: boolean; cropTop?: boolean; modern?: boolean }
@@ -54,7 +56,7 @@ export const TEMPLATES: Record<TemplateId, TemplateInfo> = {
 const base: Omit<GarmentSpec, 'template'> = {
   neckline: 'round', sleeve: 'short', collar: 'none', waistline: 'natural', skirt: 'a_line', length: 'knee',
   pants: 'straight', border: 'thin', embroidery: 'none', pattern: 'solid', fabric: 'cotton',
-  colour: '#0B5D3F', colour2: '#C9A24D', accent: '#C9A24D', dupatta: false,
+  colour: '#0B5D3F', colour2: '#E6DCCB', accent: '#E6DCCB', dupatta: false,
 };
 
 export function templateSpec(t: TemplateId, view: 'front' | 'back' = 'front'): GarmentSpec {
@@ -272,14 +274,40 @@ export function buildGarment(s: GarmentSpec, view: 'front' | 'back'): Part[] {
   if (t.skirt) {
     g = skirtGeo(s);
     parts.push({ id: 'skirt', d: g.d, fill: t.cropTop ? s.colour2 : s.colour, stroke: st, fabric: true, part: 'bottom' });
-    // drape / fold lines so the drawing reads as fabric
-    const folds = s.skirt === 'pleated' ? 10 : s.skirt === 'straight' ? 2 : 6;
-    const lines = Array.from({ length: folds }, (_, i) => {
-      const k = (i + 1) / (folds + 1);
-      const x0 = CX - g!.topHalf + 2 * g!.topHalf * k, x1 = CX - g!.hemHalf + 2 * g!.hemHalf * k;
-      return `M ${P(x0, g!.topY + 8)} Q ${P((x0 + x1) / 2 + (k - 0.5) * 20, (g!.topY + g!.hemY) / 2)} ${P(x1, g!.hemY + 18 * Math.sin(Math.PI * k) - 6)}`;
-    }).join(' ');
-    parts.push({ id: 'folds', part: 'bottom', d: lines, fill: 'none', stroke: s.skirt === 'pleated' ? '#00000040' : '#00000022', width: s.skirt === 'pleated' ? 1.6 : 1.2 });
+    // drape: soft shadow and light wedges that open from the waist to the hem, so the drawing reads as cloth
+    const n = s.skirt === 'pleated' ? 12 : s.skirt === 'straight' ? 4 : s.skirt === 'ball' || s.skirt === 'flared' ? 9 : 7;
+    const span = g.hemY - g.topY;
+    let dark = '', lite = '', crease = '';
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / n;
+      const wob = Math.sin(i * 2.3) * 0.18;
+      const x0 = CX - g.topHalf + 2 * g.topHalf * k;
+      const x1 = CX - g.hemHalf + 2 * g.hemHalf * Math.min(0.98, Math.max(0.02, k + wob / n));
+      const hy = g.hemY + (s.skirt === 'straight' ? 10 : 24) * Math.sin(Math.PI * k) - 4;
+      const w = (2 * g.hemHalf / n) * (s.skirt === 'pleated' ? 0.32 : 0.42);
+      const startY = g.topY + span * (s.skirt === 'pleated' ? 0.02 : 0.08 + 0.1 * Math.abs(wob));
+      const mx = (x0 + x1) / 2 + (k - 0.5) * 18, my = g.topY + span * 0.55;
+      // shadow on the side of the fold away from the key light (upper left)
+      dark += `M ${P(x0, startY)} Q ${P(mx, my)} ${P(x1 - w * 0.1, hy)} Q ${P(x1 + w * 0.45, hy + 7)} ${P(x1 + w, hy - 2)} Q ${P(mx + w * 0.55, my)} ${P(x0 + 1.5, startY)} Z `;
+      // highlight on the crest just left of it
+      lite += `M ${P(x0 - 1, startY + span * 0.04)} Q ${P(mx - w * 0.35, my)} ${P(x1 - w * 0.75, hy - 3)} Q ${P(x1 - w * 0.45, hy + 1)} ${P(x1 - w * 0.2, hy - 4)} Q ${P(mx - w * 0.05, my)} ${P(x0, startY + span * 0.04)} Z `;
+      crease += `M ${P(x0 + 0.5, startY)} Q ${P(mx + w * 0.2, my)} ${P(x1 + w * 0.15, hy - 1)} `;
+    }
+    // waist gathers: short soft folds just under the waist seam
+    let gather = '';
+    if (s.skirt !== 'straight' && s.skirt !== 'mermaid') {
+      for (let i = 0; i < 14; i++) {
+        const k = (i + 0.5) / 14, x = CX - g.topHalf + 2 * g.topHalf * k;
+        gather += `M ${P(x, g.topY + 2)} Q ${P(x + 1.5, g.topY + 12)} ${P(x + (k - 0.5) * 6, g.topY + 22 + (i % 3) * 5)} `;
+      }
+    }
+    // hem: the fabric turns under, so a darker band sits along the bottom edge
+    const hemShade = band(g, 0, 6, s.skirt === 'straight' ? 10 : 24);
+    parts.push({ id: 'drape-dark', part: 'bottom', shade: true, d: dark, fill: '#1A0F08', opacity: s.skirt === 'pleated' ? 0.2 : 0.16 });
+    parts.push({ id: 'drape-lite', part: 'bottom', shade: true, d: lite, fill: '#FFFFFF', opacity: 0.13 });
+    parts.push({ id: 'folds', part: 'bottom', shade: true, d: crease, fill: 'none', stroke: '#00000030', width: 0.9 });
+    if (gather) parts.push({ id: 'gathers', part: 'bottom', shade: true, d: gather, fill: 'none', stroke: '#00000026', width: 0.9 });
+    parts.push({ id: 'hem-shade', part: 'bottom', shade: true, d: hemShade, fill: '#000000', opacity: 0.18 });
     if (s.skirt === 'tiered') {
       parts.push({ id: 'tiers', d: [0.33, 0.66].map((k) => hemCurve(g!, (g!.hemY - g!.topY) * k).d).join(' '), fill: 'none', stroke: '#00000055', width: 1.6 });
     }

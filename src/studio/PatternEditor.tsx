@@ -7,7 +7,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GestureResponderEvent, LayoutChangeEvent, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { Icon } from '@/components/Icon';
 import { T } from '@/components/ui';
 import { FabricOverlay, FillDefs } from '@/sketch/Fills';

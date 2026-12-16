@@ -4,7 +4,8 @@
  */
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { LabeledSlider, Row, Segmented, T } from '@/components/ui';
 import { Design, Fabric, FABRIC_PRESETS } from './model';
 import { DEFAULT_SIM, SimQuality, SimResolution, SimSettings } from './physics/rig';
@@ -94,8 +95,8 @@ function Toggle({ on, label, sub, onPress }: { on: boolean; label: string; sub: 
 const st = StyleSheet.create({
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   track: { width: 42, height: 24, borderRadius: 12, backgroundColor: colors.outline, padding: 3 },
-  knob: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff' },
-  box: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost, marginTop: 16 },
+  knob: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.surfaceLowest },
+  box: { backgroundColor: colors.surfaceLowest, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost, marginTop: 16 },
   fab: { width: 92, padding: 6, borderRadius: radius.base, borderWidth: 1, borderColor: colors.ghost, backgroundColor: colors.surfaceLow, gap: 3 },
   fabOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   sw: { height: 30, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(0,0,0,0.08)' },

@@ -4,7 +4,8 @@
  */
 import React, { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { Icon } from '@/components/Icon';
 import { Row, Segmented, T, toast } from '@/components/ui';
 import { gradedRun, type Design } from './model';
@@ -102,6 +103,6 @@ export default function ExportSheet({ open, onClose, design, onTechPack }: { ope
 const st = StyleSheet.create({
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.lg, padding: 12, borderWidth: 1, borderColor: colors.ghost },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surfaceLowest, borderRadius: radius.lg, padding: 12, borderWidth: 1, borderColor: colors.ghost },
   ic: { width: 38, height: 38, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
 });

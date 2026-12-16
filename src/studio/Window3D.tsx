@@ -4,7 +4,8 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { Icon } from '@/components/Icon';
 import { T } from '@/components/ui';
 import type { GarmentSpec } from '@/sketch/types';

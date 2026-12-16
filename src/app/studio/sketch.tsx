@@ -7,7 +7,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts, radius } from '@/theme';
+import { fonts, radius } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { Icon } from '@/components/Icon';
 import { Chip, LabeledSlider, Row, Slider, T, toast } from '@/components/ui';
 import { MOTIF_LIBRARY } from '@/studio/motifs';
@@ -602,7 +603,7 @@ const st = StyleSheet.create({
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: '#00000022' },
   swatchOn: { borderWidth: 3, borderColor: colors.charcoal },
-  noFill: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  noFill: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceLowest },
   switchRow: { paddingVertical: 6 },
   linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10 },
   decorGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

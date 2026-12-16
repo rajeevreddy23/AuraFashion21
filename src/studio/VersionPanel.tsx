@@ -1,7 +1,8 @@
 /** Versions & project files: save named versions, compare, restore; save or open a .dressmate.json project. */
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { Icon } from '@/components/Icon';
 import { Button, Row, T, toast } from '@/components/ui';
 import type { Design } from './model';
@@ -62,7 +63,7 @@ export default function VersionPanel({ design }: { design: Design }) {
 }
 
 const st = StyleSheet.create({
-  input: { flex: 1, borderWidth: 1, borderColor: colors.ghost, borderRadius: radius.base, paddingHorizontal: 10, paddingVertical: 8, color: colors.onSurface, backgroundColor: '#fff' },
-  row: { borderWidth: 1, borderColor: colors.ghost, borderRadius: radius.base, padding: 10, marginTop: 8, backgroundColor: '#fff' },
+  input: { flex: 1, borderWidth: 1, borderColor: colors.ghost, borderRadius: radius.base, paddingHorizontal: 10, paddingVertical: 8, color: colors.onSurface, backgroundColor: colors.surfaceLowest },
+  row: { borderWidth: 1, borderColor: colors.ghost, borderRadius: radius.base, padding: 10, marginTop: 8, backgroundColor: colors.surfaceLowest },
   mini: { borderWidth: 1, borderColor: colors.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
 });

@@ -4,7 +4,8 @@
  */
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { Icon } from '@/components/Icon';
 import { Row, T } from '@/components/ui';
 import type { Clip, RigMotion } from './physics/rig';
@@ -73,7 +74,7 @@ export default function TimelinePanel({ seq, onChange, active, current }: { seq:
 const st = StyleSheet.create({
   strip: { flexDirection: 'row', height: 26, borderRadius: 8, overflow: 'hidden', gap: 2 },
   seg: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
-  row: { borderWidth: 1, borderColor: colors.ghost, borderRadius: radius.base, paddingHorizontal: 8, paddingVertical: 6, marginBottom: 6, backgroundColor: '#fff' },
+  row: { borderWidth: 1, borderColor: colors.ghost, borderRadius: radius.base, paddingHorizontal: 8, paddingVertical: 6, marginBottom: 6, backgroundColor: colors.surfaceLowest },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primarySoft, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, minWidth: 86 },
   add: { flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center', paddingVertical: 8, borderRadius: radius.base, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.primary },
 });

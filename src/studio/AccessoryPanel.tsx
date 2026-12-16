@@ -1,7 +1,8 @@
 /** Jewellery & accessories: add, adjust and remove. Chains and tassels are simulated in the 3D view. */
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { Icon } from '@/components/Icon';
 import { LabeledSlider, Row, T } from '@/components/ui';
 import type { Design } from './model';
@@ -60,7 +61,7 @@ export default function AccessoryPanel({ design, onChange }: { design: Design; o
 
 const st = StyleSheet.create({
   add: { width: 96, alignItems: 'center', gap: 4, padding: 8, borderRadius: radius.base, borderWidth: 1, borderColor: colors.ghost, backgroundColor: colors.surfaceLow },
-  card: { borderWidth: 1, borderColor: colors.ghost, borderRadius: radius.base, padding: 10, marginTop: 8, backgroundColor: '#fff' },
+  card: { borderWidth: 1, borderColor: colors.ghost, borderRadius: radius.base, padding: 10, marginTop: 8, backgroundColor: colors.surfaceLowest },
   metal: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.ghost, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)' },
 });

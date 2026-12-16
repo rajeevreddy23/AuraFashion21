@@ -1,6 +1,6 @@
 /** Pure renderer for one view of a sketch. Used by the editor canvas, thumbnails and export. */
 import React from 'react';
-import Svg, { Defs, Ellipse, G, Mask, Path, Rect } from 'react-native-svg';
+import Svg, { Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { motifPath, MotifShape } from '@/studio/motifs';
 import { buildGarment, sleeveBottom } from './garment';
 import { Figure, FigureArms } from './Figure';
@@ -48,6 +48,24 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
       <FillDefs id={uid} g={g} />
       {styled.map((k) => <FillDefs key={k} id={`${uid}-${k}`} g={lookOf(g, k)} />)}
       <Defs>
+        {/* round-body shading: each piece darkens toward its edges as the cloth turns away from the light */}
+        <LinearGradient id={`${uid}-round`} x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#120A05" stopOpacity={0.3} />
+          <Stop offset="0.2" stopColor="#120A05" stopOpacity={0.04} />
+          <Stop offset="0.42" stopColor="#FFFFFF" stopOpacity={0.1} />
+          <Stop offset="0.7" stopColor="#120A05" stopOpacity={0.02} />
+          <Stop offset="1" stopColor="#120A05" stopOpacity={0.34} />
+        </LinearGradient>
+        {/* studio backdrop: a soft key light behind the model and a floor that falls into shade */}
+        <RadialGradient id={`${uid}-stage`} cx="0.46" cy="0.36" r="0.75">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
+          <Stop offset="0.6" stopColor="#FFFFFF" stopOpacity={0} />
+          <Stop offset="1" stopColor="#3A332C" stopOpacity={0.14} />
+        </RadialGradient>
+        <LinearGradient id={`${uid}-floor`} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#3A332C" stopOpacity={0} />
+          <Stop offset="1" stopColor="#3A332C" stopOpacity={0.12} />
+        </LinearGradient>
         {view.layers.filter((l) => l.erase.length).map((l) => (
           <Mask key={l.id} id={`${uid}-m-${l.id}`} maskUnits="userSpaceOnUse" x={0} y={0} width={ART_W} height={ART_H}>
             <Rect x={0} y={0} width={ART_W} height={ART_H} fill="#fff" />
@@ -56,16 +74,23 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
         ))}
       </Defs>
       <Rect x={0} y={0} width={ART_W} height={ART_H} fill={background} />
+      {withFigure && (
+        <G>
+          <Rect x={0} y={0} width={ART_W} height={ART_H} fill={`url(#${uid}-stage)`} />
+          <Rect x={0} y={ART_H * 0.84} width={ART_W} height={ART_H * 0.16} fill={`url(#${uid}-floor)`} />
+        </G>
+      )}
       {withFigure && <Figure kind={fig!} skin={view.skin} back={back} uid={uid} />}
       <G transform={male ? `translate(${ART_W / 2} 0) scale(1.1 1) translate(${-ART_W / 2} 0)` : undefined}>
       {withFigure && parts.length > 0 && (
         // soft contact shadow the garment casts on the body and the backdrop (key light is upper-left)
         <G>
-          {parts.filter((p) => p.fill !== 'none').map((p) => <Path key={`sh2-${p.id}`} d={p.d} fill="#1B1510" opacity={0.05} transform="translate(9 13)" />)}
-          {parts.filter((p) => p.fill !== 'none').map((p) => <Path key={`sh1-${p.id}`} d={p.d} fill="#1B1510" opacity={0.08} transform="translate(4 6)" />)}
+          {parts.filter((p) => p.fill !== 'none' && !p.shade).map((p) => <Path key={`sh2-${p.id}`} d={p.d} fill="#1B1510" opacity={0.05} transform="translate(9 13)" />)}
+          {parts.filter((p) => p.fill !== 'none' && !p.shade).map((p) => <Path key={`sh1-${p.id}`} d={p.d} fill="#1B1510" opacity={0.08} transform="translate(4 6)" />)}
         </G>
       )}
       {parts.map((p) => {
+        if (p.shade) return <Path key={p.id} d={p.d} fill={p.fill} opacity={p.opacity ?? 1} stroke={p.stroke ?? 'none'} strokeWidth={p.width ?? 1} strokeLinecap="round" />;
         const own = !!p.part && styled.includes(p.part);
         const lg = own ? lookOf(g, p.part) : g;
         const look = own ? g.looks![p.part!]! : undefined;
@@ -77,6 +102,7 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
           <G key={p.id} opacity={(p.opacity ?? 1) * (fabric ? fabricOpacity(lg) : 1)}>
             <Path d={p.d} fill={fill} stroke={stroke ?? 'none'} strokeWidth={p.width ?? 1.4} strokeLinejoin="round" strokeLinecap="round" />
             {fabric && <FabricOverlay id={own ? `${uid}-${p.part}` : uid} g={lg} d={p.d} part={p.part} />}
+            {p.fill !== 'none' && p.id !== 'border' && p.id !== 'border2' && p.id !== 'keyhole' ? <Path d={p.d} fill={`url(#${uid}-round)`} /> : null}
             {hl ? <Path d={p.d} fill="none" stroke="#C0466F" strokeWidth={3.5} strokeDasharray="10 7" strokeLinejoin="round" /> : null}
           </G>
         );

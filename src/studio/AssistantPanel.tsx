@@ -1,7 +1,8 @@
 /** "Describe a look" → an editable design spec → applied to the design (undoable). */
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { Icon } from '@/components/Icon';
 import { Button, Row, T, toast } from '@/components/ui';
 import { useApp } from '@/store/useApp';
@@ -69,7 +70,7 @@ export default function AssistantPanel() {
               const on = spec.accessories.value.includes(a.kind);
               return (
                 <Pressable key={a.kind} onPress={() => toggleAcc(a.kind)} style={[st.chip, on && { backgroundColor: colors.primary, borderColor: colors.primary }]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
-                  <T v="labelSm" color={on ? '#fff' : colors.onSurface}>{a.name.split(' (')[0]}</T>
+                  <T v="labelSm" color={on ? colors.white : colors.onSurface}>{a.name.split(' (')[0]}</T>
                 </Pressable>
               );
             })}
@@ -82,7 +83,7 @@ export default function AssistantPanel() {
 }
 
 const st = StyleSheet.create({
-  input: { minHeight: 70, borderWidth: 1, borderColor: colors.ghost, borderRadius: radius.base, padding: 10, marginVertical: 8, color: colors.onSurface, backgroundColor: '#fff', textAlignVertical: 'top' },
+  input: { minHeight: 70, borderWidth: 1, borderColor: colors.ghost, borderRadius: radius.base, padding: 10, marginVertical: 8, color: colors.onSurface, backgroundColor: colors.surfaceLowest, textAlignVertical: 'top' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: colors.ghost },
   sw: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)' },
   chip: { borderWidth: 1, borderColor: colors.ghost, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },

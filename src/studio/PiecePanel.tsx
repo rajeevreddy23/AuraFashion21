@@ -5,7 +5,8 @@
  */
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import { colors } from '@/studio/atelier';
 import { Icon } from '@/components/Icon';
 import { Chip, LabeledSlider, Row, T } from '@/components/ui';
 import { OPTIONS, PALETTE, pretty } from '@/sketch/garment';
