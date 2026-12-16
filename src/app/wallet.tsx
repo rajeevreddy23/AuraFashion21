@@ -97,7 +97,7 @@ export default function Wallet() {
           <Row gap={8}><Icon name="workspace_premium" color={colors.secondary} /><T v="headlineSm">Advanced Studio</T></Row>
           <Num v="headlineSm">{rupee(STUDIO_UNLOCK_PRICE)}<T v="bodySm" color={colors.onSurfaceVariant}> once</T></Num>
         </Row>
-        <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>3D drape, fabric physics lab, avatar fit rig, strain inspection, tech-pack export and 500 saved designs. Yours for life.</T>
+        <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>3D drape, fabric physics lab, avatar fit rig, strain inspection, tech-pack export, HD image downloads and 500 saved designs. Yours for life.</T>
         {studioUnlocked ? <Tag label="Unlocked" color={colors.primary} bg={colors.primarySoft} style={{ marginTop: 10, alignSelf: 'flex-start' }} /> : (
           <Button title={`Unlock for ${rupee(STUDIO_UNLOCK_PRICE)}`} kind="gold" style={{ marginTop: 12 }} loading={busy === 'unlock'}
             onPress={async () => { setBusy('unlock'); try { if (await payOnce('studio_unlock', 'advanced', 'Advanced Studio')) { unlockStudio(); toast('Advanced Studio unlocked'); } } catch (e) { toast((e as Error).message); } finally { setBusy(null); } }} />
