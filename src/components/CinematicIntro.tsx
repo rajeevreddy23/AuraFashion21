@@ -62,7 +62,7 @@ export default function CinematicIntro({ onDone, overlay = false }: { onDone: ()
 
   return (
     <Pressable onPress={finish} style={[overlay ? st.over : st.root, overlay && { opacity: filmOpacity(t) }]} accessibilityLabel="Dressmate intro, tap to skip">
-      <Svg width="100%" height="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet">
+      <Svg style={overlay ? undefined : { opacity: filmOpacity(t) }} width="100%" height="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet">
         {scene(t, THEME, view, overlay ? 'none' : colors.surface).map(render)}
       </Svg>
     </Pressable>
