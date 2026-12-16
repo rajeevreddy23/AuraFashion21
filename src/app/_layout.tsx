@@ -49,9 +49,9 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <RouteSeo path={pathname} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: 'slide_from_right' }}>
-        {/* the intro hands over to login on black, so no white screen shows between them */}
+        {/* the intro plays on its own dark picture and opens straight into login, with no white screen before it */}
         <Stack.Screen name="index" options={{ contentStyle: { backgroundColor: '#000000' }, animation: 'none' }} />
-        <Stack.Screen name="login" options={{ contentStyle: { backgroundColor: '#000000' }, animation: 'none' }} />
+        <Stack.Screen name="login" options={{ animation: 'none' }} />
       </Stack>
       <ToastHost />
       <ShareIntentRouter />

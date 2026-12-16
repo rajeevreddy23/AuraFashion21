@@ -5,8 +5,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Ellipse, ClipPath, Defs, G, Image, LinearGradient, Mask, Path, Polygon, Polyline, RadialGradient, Rect, Stop, Text, TSpan } from 'react-native-svg';
-import { GENZ } from '@/theme';
-import { DURATION, El, fitView, scene } from './introFilm';
+import { GENZ, colors } from '@/theme';
+import { DURATION, El, filmOpacity, fitView, scene } from './introFilm';
 
 const THEME = GENZ ? 'genz' : 'classic';
 const START = 0;
@@ -27,11 +27,12 @@ function render(e: El | string, key: number): React.ReactNode {
 let shown = false;
 export function introAlreadyShown(): boolean {
   if (shown) return true;
-  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v13')) return true; } catch { /* private mode */ }
+  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v14')) return true; } catch { /* private mode */ }
   return false;
 }
 
-export default function CinematicIntro({ onDone }: { onDone: () => void }) {
+/** overlay: lies over the login page and fades away to show it; otherwise fades into the app colour */
+export default function CinematicIntro({ onDone, overlay = false }: { onDone: () => void; overlay?: boolean }) {
   // fill the whole screen at any size or shape; the story itself stays centred and uncut
   const win = useWindowDimensions();
   const view = fitView(win.width, win.height);
@@ -41,7 +42,7 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
     if (done.current) return;
     done.current = true;
     shown = true;
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v13', '1'); } catch { /* ignore */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v14', '1'); } catch { /* ignore */ }
     onDone();
   };
   useEffect(() => {
@@ -60,12 +61,13 @@ export default function CinematicIntro({ onDone }: { onDone: () => void }) {
   }, []);
 
   return (
-    <Pressable onPress={finish} style={st.root} accessibilityLabel="Dressmate intro, tap to skip">
+    <Pressable onPress={finish} style={[overlay ? st.over : st.root, overlay && { opacity: filmOpacity(t) }]} accessibilityLabel="Dressmate intro, tap to skip">
       <Svg width="100%" height="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet">
-        {scene(t, THEME, view, '#000000').map(render)}
+        {scene(t, THEME, view, overlay ? 'none' : colors.surface).map(render)}
       </Svg>
     </Pressable>
   );
 }
 
-const st = StyleSheet.create({ root: { flex: 1, backgroundColor: GENZ ? '#07040C' : '#000000' } });
+const BG = GENZ ? '#07040C' : '#000000';
+const st = StyleSheet.create({ root: { flex: 1, backgroundColor: BG }, over: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: BG, zIndex: 10 } });
