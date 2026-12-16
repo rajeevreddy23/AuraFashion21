@@ -10,6 +10,7 @@
  *  6.2  an anamorphic flare passes through the name and a glint runs across the letters.
  *  7.1  the tagline and a small credit line appear.
  *  9.2  the bars open and the picture fades away straight into the login page.
+ * Before all this (PRE): the DP mark sits in the middle of the screen, then moves back into the dark.
  *
  * Pure scene description: scene(t, theme, view, home) returns the SVG element tree for time t on a 360 x 640
  * stage that fitView grows to fill any screen.
@@ -62,9 +63,14 @@ const FLARE = [6.2, 7.4];
 const GLINT = [6.5, 7.2];
 const TAG = 7.1;
 const OUT = [9.2, 10.6];
-export const DURATION = OUT[1];
+/** opening: the DP mark is already in the middle of the screen from the first frame (the page shows the same
+ *  mark while the app loads), holds a moment, then moves back into the distance and the film begins */
+export const PRE = 1.9;
+/** the mark's size and centre in stage units at the very start; public/index.html shows it at the same place */
+export const BOOT_MARK = { size: 150, cx: 180, cy: 320 };
+export const DURATION = PRE + OUT[1];
 /** how much of the picture is left: 1 while the film plays, falling to 0 as it hands over to the page underneath */
-export const filmOpacity = (t: number) => 1 - ease(seg(t, OUT[0] + 0.5, OUT[1]));
+export const filmOpacity = (t: number) => 1 - ease(seg(t - PRE, OUT[0] + 0.5, OUT[1]));
 const HZ = 330; // horizon line (stage y)
 
 const full = (v: View, fill: string, opacity?: number): El => ({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill, opacity: opacity === undefined ? undefined : r2(opacity) } });
@@ -309,7 +315,32 @@ function grain(t: number, v: View): El[] {
 }
 
 export function scene(t: number, theme: IntroTheme, v: View, home = 'none'): El[] {
-  return film(t, theme, v, home);
+  if (t < PRE) return opening(t, theme, v);
+  return film(t - PRE, theme, v, home);
+}
+
+/** the mark sits in the middle, then moves back: it shrinks into the dark toward the horizon and fades out */
+function opening(t: number, theme: IntroTheme, v: View): El[] {
+  const L = LOOKS[theme];
+  const { size, cx, cy } = BOOT_MARK;
+  const back = ease(seg(t, 0.55, PRE)); // 0 = full size in front, 1 = far away
+  const s = size * Math.pow(0.06, back); // shrinks with distance (perspective)
+  const y = lerp(cy, HZ - 40, back);
+  const op = 1 - ease(seg(t, PRE - 0.45, PRE));
+  const glow = (1 - 0.7 * back) * op;
+  const stop = (offset: number, stopColor: string, stopOpacity?: number): El => ({ tag: 'stop', props: { offset, stopColor, stopOpacity } });
+  const out: El[] = [
+    { tag: 'defs', children: [
+      { tag: 'radialGradient', props: { id: 'oglow' }, children: [stop(0, L.light, 0.28), stop(0.45, L.metal, 0.08), stop(1, L.bg, 0)] },
+    ] },
+    full(v, L.bg),
+  ];
+  if (glow > 0.01) out.push({ tag: 'circle', props: { cx, cy: r1(y), r: r1(s * 1.25), fill: 'url(#oglow)', opacity: r2(glow) } });
+  if (op > 0.01) {
+    out.push({ tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(cx - s / 2), y: r1(y - s / 2), width: r2(s), height: r2(s), opacity: r2(op) } });
+    out.push({ tag: 'image', props: { href: MARK_P, x: r1(cx - s / 2), y: r1(y - s / 2), width: r2(s), height: r2(s), opacity: r2(op) } });
+  }
+  return out;
 }
 
 function film(t: number, theme: IntroTheme, v: View, home: string): El[] {

@@ -24,10 +24,15 @@ function render(e: El | string, key: number): React.ReactNode {
   return <C key={key} {...e.props}>{e.children?.map(render)}</C>;
 }
 
+/** the page's own loading mark (public/index.html), shown until the first frame of the film replaces it */
+export function removeBoot() {
+  try { if (typeof document !== 'undefined') document.getElementById('dm-boot')?.remove(); } catch { /* not web */ }
+}
+
 let shown = false;
 export function introAlreadyShown(): boolean {
   if (shown) return true;
-  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v14')) return true; } catch { /* private mode */ }
+  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v15')) return true; } catch { /* private mode */ }
   return false;
 }
 
@@ -42,7 +47,7 @@ export default function CinematicIntro({ onDone, overlay = false }: { onDone: ()
     if (done.current) return;
     done.current = true;
     shown = true;
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v14', '1'); } catch { /* ignore */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v15', '1'); } catch { /* ignore */ }
     onDone();
   };
   useEffect(() => {
@@ -52,6 +57,7 @@ export default function CinematicIntro({ onDone, overlay = false }: { onDone: ()
       if (!t0) t0 = now;
       const s = START + (now - t0) / 1000;
       setT(s);
+      removeBoot();
       if (s >= DURATION) finish();
       else raf = requestAnimationFrame(tick);
     };

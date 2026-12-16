@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Stack, usePathname } from 'expo-router';
+import { removeBoot } from '@/components/CinematicIntro';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
@@ -22,6 +23,8 @@ export default function RootLayout() {
   const [restored, setRestored] = useState(false);
   useEffect(() => { restoreStash().finally(() => setRestored(true)); }, []);
   useEffect(() => { startProjectPersistence(); }, []);
+  // any page other than the opening takes the loading mark away at once
+  useEffect(() => { if (pathname !== '/') removeBoot(); }, [pathname]);
   const [loaded] = useFonts({
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
