@@ -62,7 +62,9 @@ const FLARE = [6.2, 7.4];
 const GLINT = [6.5, 7.2];
 const TAG = 7.1;
 const OUT = [9.2, 10.6];
-export const DURATION = OUT[1];
+/** pre-roll: the DP mark flies toward the viewer before the film starts */
+export const PRE = 2.6;
+export const DURATION = PRE + OUT[1];
 const HZ = 330; // horizon line (stage y)
 
 const full = (v: View, fill: string, opacity?: number): El => ({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill, opacity: opacity === undefined ? undefined : r2(opacity) } });
@@ -307,6 +309,61 @@ function grain(t: number, v: View): El[] {
 }
 
 export function scene(t: number, theme: IntroTheme, v: View, home = '#FFFFFF'): El[] {
+  return t < PRE ? zoomIn(t, theme, v) : film(t - PRE, theme, v, home);
+}
+
+/** the logo symbol comes out of the dark and rushes toward the screen, past the camera, then the film begins */
+function zoomIn(t: number, theme: IntroTheme, v: View): El[] {
+  const L = LOOKS[theme];
+  const cx = 180, cy = 320;
+  const u = seg(t, 0.25, 2.05); // flight
+  const grow = Math.pow(u, 2.4); // slow at first, then rushing in
+  const size = 36 * Math.pow(70, grow); // 36 -> ~2500 stage units: fills and passes the screen
+  const appear = easeOut(seg(t, 0.25, 0.75));
+  const pass = 1 - ease(seg(t, 1.75, 2.1)); // fades as it goes past the camera
+  const stop = (offset: number, stopColor: string, stopOpacity?: number): El => ({ tag: 'stop', props: { offset, stopColor, stopOpacity } });
+  const out: El[] = [
+    { tag: 'defs', children: [
+      { tag: 'radialGradient', props: { id: 'zglow' }, children: [stop(0, L.light, 0.5), stop(0.4, L.metal, 0.18), stop(1, L.bg, 0)] },
+      { tag: 'radialGradient', props: { id: 'zvig', cx: r1(v.x + v.w / 2), cy, r: r1(Math.hypot(v.w, v.h) * 0.6), gradientUnits: 'userSpaceOnUse' }, children: [stop(0.4, '#000000', 0), stop(1, '#000000', 0.85)] },
+    ] },
+    full(v, L.bg),
+  ];
+  // streaks of light rushing outward, as if flying through space toward the viewer
+  const speed = ease(seg(t, 0.6, 1.9)) * pass;
+  if (speed > 0.02) {
+    for (let i = 0; i < 40; i++) {
+      const a = rand(i + 300) * Math.PI * 2;
+      const d0 = 30 + ((rand(i + 340) * 400 + t * 520 * (0.6 + rand(i + 380))) % 520);
+      const len = 8 + 70 * speed * (d0 / 520);
+      const x1 = cx + Math.cos(a) * d0, y1 = cy + Math.sin(a) * d0;
+      const x2 = cx + Math.cos(a) * (d0 + len), y2 = cy + Math.sin(a) * (d0 + len);
+      out.push({ tag: 'path', props: { d: `M${r1(x1)} ${r1(y1)}L${r1(x2)} ${r1(y2)}`, stroke: L.light, strokeWidth: r2(0.5 + d0 / 520), strokeLinecap: 'round', opacity: r2(0.55 * speed * (0.4 + 0.6 * rand(i + 420))) } });
+    }
+  }
+  const op = appear * pass;
+  if (op > 0.01) {
+    out.push({ tag: 'ellipse', props: { cx, cy, rx: r1(size * 1.3), ry: r1(size * 1.3), fill: 'url(#zglow)', opacity: r2(op) } });
+    // a short motion trail behind the mark gives the rush a sense of speed
+    const trail = [0.86, 0.74, 0.62];
+    trail.forEach((k, i) => {
+      const o = op * 0.22 * (1 - i * 0.3) * ease(seg(t, 0.8, 1.6));
+      if (o < 0.01) return;
+      const s2 = size * k;
+      out.push({ tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(cx - s2 / 2), y: r1(cy - s2 / 2), width: r1(s2), height: r1(s2), opacity: r2(o) } });
+      out.push({ tag: 'image', props: { href: MARK_P, x: r1(cx - s2 / 2), y: r1(cy - s2 / 2), width: r1(s2), height: r1(s2), opacity: r2(o) } });
+    });
+    out.push({ tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(cx - size / 2), y: r1(cy - size / 2), width: r1(size), height: r1(size), opacity: r2(op) } });
+    out.push({ tag: 'image', props: { href: MARK_P, x: r1(cx - size / 2), y: r1(cy - size / 2), width: r1(size), height: r1(size), opacity: r2(op) } });
+  }
+  out.push(full(v, 'url(#zvig)'));
+  // as it passes the camera: a flash of white light, then back to black for the film
+  const flash = Math.sin(Math.PI * seg(t, 1.8, 2.45));
+  if (flash > 0) out.push(full(v, L.light, 0.9 * flash));
+  return out;
+}
+
+function film(t: number, theme: IntroTheme, v: View, home: string): El[] {
   const L = LOOKS[theme];
   const sx = lerp(20, 340, ease(seg(t, GLINT[0], GLINT[1])));
   const stop = (offset: number, stopColor: string, stopOpacity?: number): El => ({ tag: 'stop', props: { offset, stopColor, stopOpacity } });
