@@ -1,5 +1,5 @@
 /**
- * Dressmate intro (≈13 s: the DP mark flies toward the screen, then the film title: letterbox, spotlight, a silver thread pulls taut, the DP mark animates in a halo, the name rises with its reflection, fade into home). Fills any screen size or shape. Renders the scene from introFilm.ts every frame
+ * Dressmate opening: a quick 2-second logo splash (see introFilm.ts splash), then the app. Fills any screen size or shape. Renders the scene from introFilm.ts every frame
  * with react-native-svg. Plays once per launch, then hands over to the app. Tap anywhere skips.
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -27,7 +27,7 @@ function render(e: El | string, key: number): React.ReactNode {
 let shown = false;
 export function introAlreadyShown(): boolean {
   if (shown) return true;
-  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v16')) return true; } catch { /* private mode */ }
+  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v17')) return true; } catch { /* private mode */ }
   return false;
 }
 
@@ -42,7 +42,7 @@ export default function CinematicIntro({ onDone, overlay = false }: { onDone: ()
     if (done.current) return;
     done.current = true;
     shown = true;
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v16', '1'); } catch { /* ignore */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v17', '1'); } catch { /* ignore */ }
     onDone();
   };
   useEffect(() => {

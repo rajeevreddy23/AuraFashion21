@@ -62,9 +62,13 @@ const FLARE = [6.2, 7.4];
 const GLINT = [6.5, 7.2];
 const TAG = 7.1;
 const OUT = [9.2, 10.6];
-export const DURATION = OUT[1];
-/** how much of the picture is left: 1 while the film plays, falling to 0 as it hands over to the page underneath */
-export const filmOpacity = (t: number) => 1 - ease(seg(t, OUT[0] + 0.5, OUT[1]));
+/** the app opens with a quick 2-second logo splash, the way shopping apps like Flipkart and Myntra do; the full
+ *  film below stays in the code (set SPLASH to false to bring it back) */
+export const SPLASH = true;
+const SPLASH_LEN = 1.9;
+export const DURATION = SPLASH ? SPLASH_LEN : OUT[1];
+/** how much of the picture is left: 1 while it plays, falling to 0 as it hands over to the page underneath */
+export const filmOpacity = (t: number) => (SPLASH ? 1 - ease(seg(t, SPLASH_LEN - 0.35, SPLASH_LEN)) : 1 - ease(seg(t, OUT[0] + 0.5, OUT[1])));
 const HZ = 330; // horizon line (stage y)
 
 const full = (v: View, fill: string, opacity?: number): El => ({ tag: 'rect', props: { x: r1(v.x), y: r1(v.y), width: r1(v.w), height: r1(v.h), fill, opacity: opacity === undefined ? undefined : r2(opacity) } });
@@ -309,7 +313,42 @@ function grain(t: number, v: View): El[] {
 }
 
 export function scene(t: number, theme: IntroTheme, v: View, home = 'none'): El[] {
-  return film(t, theme, v, home);
+  return SPLASH ? splash(t, theme, v) : film(t, theme, v, home);
+}
+
+/** the splash: on plain black the D fades in and grows a little, the P slides into it, a soft shine crosses the
+ *  mark, and the name with DESIGN · TRY · TAILOR shows underneath; then it fades into the page */
+function splash(t: number, theme: IntroTheme, v: View): El[] {
+  const L = LOOKS[theme];
+  const stop = (offset: number, stopColor: string, stopOpacity?: number): El => ({ tag: 'stop', props: { offset, stopColor, stopOpacity } });
+  const cx = 180, cy = 296;
+  const a = easeOut(seg(t, 0.05, 0.55));
+  const ms = 120 * lerp(0.9, 1, a), x = cx - ms / 2, y = cy - ms / 2 + lerp(7, 0, a);
+  const out: El[] = [
+    { tag: 'defs', children: [
+      { tag: 'radialGradient', props: { id: 'sglow' }, children: [stop(0, L.light, 0.16), stop(0.5, L.metal, 0.05), stop(1, L.bg, 0)] },
+      { tag: 'linearGradient', props: { id: 'sshine', x1: 0, y1: 0, x2: 1, y2: 0 }, children: [stop(0, L.light, 0), stop(0.5, L.light, 0.75), stop(1, L.light, 0)] },
+      { tag: 'clipPath', props: { id: 'smark' }, children: [{ tag: 'rect', props: { x: r1(x + ms * 0.12), y: r1(y + ms * 0.08), width: r1(ms * 0.76), height: r1(ms * 0.84) } }] },
+    ] },
+    full(v, L.bg),
+    { tag: 'circle', props: { cx, cy, r: r1(ms * 1.7), fill: 'url(#sglow)', opacity: r2(a) } },
+    { tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(x), y: r1(y), width: r1(ms), height: r1(ms), opacity: r2(a) } },
+  ];
+  const pa = easeOut(seg(t, 0.3, 0.75));
+  if (pa > 0.01) out.push({ tag: 'image', props: { href: MARK_P, x: r1(x + lerp(ms * 0.11, 0, pa)), y: r1(y), width: r1(ms), height: r1(ms), opacity: r2(pa) } });
+  const sh = seg(t, 0.85, 1.35);
+  if (sh > 0 && sh < 1) {
+    const sx = lerp(x - ms * 0.2, x + ms, ease(sh));
+    out.push({ tag: 'g', props: { clipPath: 'url(#smark)' }, children: [
+      { tag: 'rect', props: { x: r1(sx), y: r1(y - 10), width: r1(ms * 0.22), height: r1(ms + 20), fill: 'url(#sshine)', opacity: r2(0.35 * Math.sin(Math.PI * sh)), transform: `skewX(-18)` } },
+    ] });
+  }
+  const ta = easeOut(seg(t, 0.55, 1.0));
+  if (ta > 0.01) {
+    out.push({ tag: 'text', props: { x: cx, y: r1(cy + ms / 2 + 34 + lerp(4, 0, ta)), fill: L.light, fontSize: 21, letterSpacing: 6, textAnchor: 'middle', fontFamily: L.font, opacity: r2(0.92 * ta) }, children: ['DRESSMATE'] });
+    out.push({ tag: 'text', props: { x: cx, y: r1(cy + ms / 2 + 58), fill: L.tag, fontSize: 8, letterSpacing: 2.4, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(0.75 * ta) }, children: ['DESIGN · TRY · TAILOR'] });
+  }
+  return out;
 }
 
 function film(t: number, theme: IntroTheme, v: View, home: string): El[] {
