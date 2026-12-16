@@ -100,7 +100,7 @@ export interface Plan {
 export const PLANS: Plan[] = [
   {
     id: 'free', name: 'Free', price: 0, includedDesignTryOns: 0, includedHd: 0, maxDesigns: 20,
-    perks: ['Full 2D sketch studio: templates, components, layers, export', '20 saved private designs', 'Pay only for what you generate or try on', '3D preview (draft)'],
+    perks: ['Full 2D sketch studio: templates, components, layers, pattern files (image downloads are for paid members)', '20 saved private designs', 'Pay only for what you generate or try on', '3D preview (draft)'],
   },
   {
     id: 'creator', name: 'Creator', price: 199, includedDesignTryOns: 5, includedHd: 0, maxDesigns: 50,
