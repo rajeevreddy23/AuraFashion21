@@ -14,6 +14,7 @@ import { toGLB, toOBJ } from './export/mesh';
 import { toFBX } from './export/fbx';
 import { liveMeshes, liveSnapshot } from './export/live';
 import { safeName, saveFile } from './saveFile';
+import { canDownload } from '@/services/paidGate';
 import { utf8, zipFiles } from './export/bytes';
 
 type Item = { id: string; icon: string; title: string; sub: string; run?: () => Promise<void>; unavailable?: string };
@@ -51,6 +52,7 @@ export default function ExportSheet({ open, onClose, design, onTechPack }: { ope
   const go = async (it: Item) => {
     if (it.unavailable) { toast(it.unavailable); return; }
     if (!it.run || busy) return;
+    if ((it.id === 'png' || it.id === 'jpg') && !canDownload()) return;
     setBusy(it.id);
     try {
       await it.run();

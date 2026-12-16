@@ -98,7 +98,7 @@ export default function Assistant() {
                       <View style={[st.dot, { backgroundColor: idea.spec.accent.value.hex }]} />
                       <T v="bodySm" color={colors.onSurfaceVariant} numberOfLines={1} style={{ flex: 1 }}>{idea.spec.fabric.value}</T>
                     </Row>
-                    <Button small kind="outline" icon="edit" title="Open in studio" style={{ marginTop: 8 }} onPress={() => open(idea)} />
+                    <Button small kind="outline" icon="edit" title="Open" style={{ marginTop: 8 }} onPress={() => open(idea)} />
                   </View>
                 ))}
               </ScrollView>

@@ -17,6 +17,7 @@ import { designById } from '@/sketch/designLibrary';
 import { DEFAULT_SKIN, SKIN_TONES } from '@/sketch/figure';
 import { SketchCanvas } from '@/sketch/SketchCanvas';
 import { downloadPng, exportPng } from '@/sketch/exportImage';
+import { canDownload } from '@/services/paidGate';
 import { ExportHost } from '@/sketch/ExportHost';
 import { activeLayer, newLayer, newSketch, useEditor, useLibrary } from '@/sketch/store';
 import { saveSketch } from '@/services/designSync';
@@ -124,6 +125,7 @@ export default function SketchStudio() {
     }
   };
   const doExport = async () => {
+    if (!canDownload()) return;
     setBusy(true);
     try {
       const b64 = await exportPng(ed.view, 4); // 2400 x 3200 px
