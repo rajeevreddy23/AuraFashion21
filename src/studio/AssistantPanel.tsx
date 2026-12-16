@@ -59,7 +59,7 @@ export default function AssistantPanel() {
             <Pressable key={k} onPress={() => cycle(k)} style={st.row} accessibilityRole="button" accessibilityLabel={`${OPTIONS[k].label}: ${(OPTIONS[k].show as (v: unknown) => string)(spec[k].value)}. Tap to change`}>
               <T v="labelMd" color={colors.onSurfaceVariant} style={{ width: 110 }}>{OPTIONS[k].label}</T>
               {(k === 'colour' || k === 'accent') && <View style={[st.sw, { backgroundColor: (spec[k].value as { hex: string }).hex }]} />}
-              <T v="labelLg" style={{ flex: 1 }} numberOfLines={1}>{(OPTIONS[k].show as (v: unknown) => string)(spec[k].value)}</T>
+              <T color={colors.onSurface} v="labelLg" style={{ flex: 1 }} numberOfLines={1}>{(OPTIONS[k].show as (v: unknown) => string)(spec[k].value)}</T>
               <T v="labelSm" color={spec[k].from ? colors.primary : colors.outline}>{spec[k].from === 'you' ? 'edited' : spec[k].from ? `“${spec[k].from}”` : 'default'}</T>
               <Icon name="sync" size={16} color={colors.outline} />
             </Pressable>

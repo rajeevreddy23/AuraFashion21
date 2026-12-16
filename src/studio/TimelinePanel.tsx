@@ -49,13 +49,13 @@ export default function TimelinePanel({ seq, onChange, active, current }: { seq:
       <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginVertical: 6 }}>{seq.length} clips • {total.toFixed(0)} s loop</T>
       {seq.map((c, i) => (
         <Row key={i} gap={6} style={[st.row, active && i === current && { borderColor: colors.primary }]}>
-          <T v="labelMd" style={{ width: 18 }}>{i + 1}</T>
+          <T color={colors.onSurface} v="labelMd" style={{ width: 18 }}>{i + 1}</T>
           <Pressable onPress={() => { const at = MOTIONS.findIndex((m) => m.k === c.motion); set(i, { motion: MOTIONS[(at + 1) % MOTIONS.length].k }); }} style={st.pick} accessibilityRole="button" accessibilityLabel={`Clip ${i + 1}: ${c.motion}. Tap to change`}>
             <Icon name={MOTIONS.find((m) => m.k === c.motion)?.icon ?? 'motion_play'} size={16} color={colors.primary} />
-            <T v="labelMd">{MOTIONS.find((m) => m.k === c.motion)?.l}</T>
+            <T color={colors.onSurface} v="labelMd">{MOTIONS.find((m) => m.k === c.motion)?.l}</T>
           </Pressable>
           <Pressable onPress={() => set(i, { secs: Math.max(1, c.secs - 1) })} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Shorten clip ${i + 1}`}><Icon name="remove" size={18} /></Pressable>
-          <T v="labelMd" style={{ minWidth: 26, textAlign: 'center' }}>{c.secs}s</T>
+          <T color={colors.onSurface} v="labelMd" style={{ minWidth: 26, textAlign: 'center' }}>{c.secs}s</T>
           <Pressable onPress={() => set(i, { secs: Math.min(20, c.secs + 1) })} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Lengthen clip ${i + 1}`}><Icon name="add" size={18} /></Pressable>
           <View style={{ flex: 1 }} />
           <Pressable onPress={() => move(i, -1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Move clip ${i + 1} earlier`}><Icon name="arrow_upward" size={18} color={i ? colors.onSurface : colors.outline} /></Pressable>

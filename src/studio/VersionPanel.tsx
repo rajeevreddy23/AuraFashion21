@@ -36,7 +36,7 @@ export default function VersionPanel({ design }: { design: Design }) {
             <Row gap={8}>
               <Icon name="history" size={18} color={colors.primary} />
               <Pressable style={{ flex: 1 }} onPress={() => setOpen(open === v.id ? null : v.id)} accessibilityRole="button" accessibilityLabel={`Compare ${v.label} with now`}>
-                <T v="titleSm" numberOfLines={1}>{v.label}</T>
+                <T color={colors.onSurface} v="titleSm" numberOfLines={1}>{v.label}</T>
                 <T v="bodySm" color={colors.onSurfaceVariant}>{when(v.at)} • tap to compare</T>
               </Pressable>
               <Pressable onPress={() => { restoreVersion(v); toast(`Restored ${v.label} (undo to go back)`); }} hitSlop={6} style={st.mini} accessibilityRole="button" accessibilityLabel={`Restore ${v.label}`}>
@@ -48,7 +48,7 @@ export default function VersionPanel({ design }: { design: Design }) {
             </Row>
             {open === v.id && (
               <View style={{ marginTop: 6, paddingLeft: 26 }}>
-                {changes.length ? changes.map((c) => <T key={c} v="bodySm">• {c}</T>) : <T v="bodySm" color={colors.onSurfaceVariant}>Same as now.</T>}
+                {changes.length ? changes.map((c) => <T color={colors.onSurface} key={c} v="bodySm">• {c}</T>) : <T v="bodySm" color={colors.onSurfaceVariant}>Same as now.</T>}
               </View>
             )}
           </View>

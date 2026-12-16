@@ -65,7 +65,7 @@ export default function PiecePanel({ spec, sex, skin, body, selected, onSelect }
           Every piece of the garment, as a tailor cuts it. Tap a piece here or on the sheet to design it separately.
         </T>
         <View style={st.stat}>
-          <T v="labelLg">{pieces.length} pieces · {(length / 100).toFixed(2)} m of fabric</T>
+          <T color={colors.onSurface} v="labelLg">{pieces.length} pieces · {(length / 100).toFixed(2)} m of fabric</T>
           <T v="bodySm" color={colors.onSurfaceVariant}>at {width} cm fabric width</T>
         </View>
         <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Fabric width</T>
@@ -78,7 +78,7 @@ export default function PiecePanel({ spec, sex, skin, body, selected, onSelect }
             {pieces.filter((p) => p.group === gname).map((p) => (
               <Pressable key={p.id} onPress={() => onSelect(p.id)} style={st.row}>
                 <View style={[st.dot, { backgroundColor: pieceLook(spec, design, p).colour }]} />
-                <T v="bodyMd" style={{ flex: 1 }}>{p.label}</T>
+                <T color={colors.onSurface} v="bodyMd" style={{ flex: 1 }}>{p.label}</T>
                 <T v="labelSm" color={colors.onSurfaceVariant}>{p.cut}</T>
                 <Icon name="chevron_right" size={18} color={colors.onSurfaceVariant} />
               </Pressable>
@@ -123,7 +123,7 @@ export default function PiecePanel({ spec, sex, skin, body, selected, onSelect }
       <View style={st.head}>
         <View style={[st.dot, { backgroundColor: lk.colour, width: 18, height: 18, borderRadius: 9 }]} />
         <View style={{ flex: 1 }}>
-          <T v="titleSm">{piece.label}</T>
+          <T color={colors.onSurface} v="titleSm">{piece.label}</T>
           <T v="bodySm" color={colors.onSurfaceVariant}>{piece.cut} · {Math.round(piece.w)} × {Math.round(piece.h)} cm</T>
         </View>
       </View>
@@ -149,7 +149,7 @@ export default function PiecePanel({ spec, sex, skin, body, selected, onSelect }
       {chips('Fabric', OPTIONS.fabric, lk.fabric, (o) => setLook(piece, { fabric: o as PartLook['fabric'] }))}
 
       <View style={st.divider} />
-      <T v="labelLg" style={{ marginBottom: 10 }}>Shape & style</T>
+      <T color={colors.onSurface} v="labelLg" style={{ marginBottom: 10 }}>Shape & style</T>
       {(piece.kind === 'bodice' || piece.kind === 'back' || piece.kind === 'yoke') && (
         <>
           <LabeledSlider label="Bodice length" value={p.blouseLength} display={`${Math.round(p.blouseLength)} cm`} min={14} max={110} step={1} onChange={(n) => setAdj({ bodiceLen: n })} />
@@ -189,7 +189,7 @@ export default function PiecePanel({ spec, sex, skin, body, selected, onSelect }
       {chips('Border', OPTIONS.border, spec.border, (o) => setSpec({ border: o as GarmentSpec['border'] }))}
 
       <View style={st.divider} />
-      <T v="labelLg" style={{ marginBottom: 6 }}>Piece</T>
+      <T color={colors.onSurface} v="labelLg" style={{ marginBottom: 6 }}>Piece</T>
       <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginBottom: 8 }}>
         Use the pen, topstitch and fold tools on the sheet to draw design lines, stitching and pleats on this piece.
       </T>

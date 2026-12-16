@@ -95,9 +95,9 @@ export default function Drape() {
       {/* HUD */}
       <Row gap={6} style={[st.hud, { pointerEvents: "none" }]}>
         <View style={[st.dot, { backgroundColor: stats.fps > 40 ? '#2EBD6B' : '#E0A800' }]} />
-        <T v="labelMd">XPBD cloth • {stats.fps} fps</T>
+        <T color={colors.onSurface} v="labelMd">XPBD cloth • {stats.fps} fps</T>
         <T v="labelMd" color={colors.outline}>|</T>
-        <T v="labelMd">{stats.particles ?? 0} particles • {stats.simMs ?? 0} ms</T>
+        <T color={colors.onSurface} v="labelMd">{stats.particles ?? 0} particles • {stats.simMs ?? 0} ms</T>
       </Row>
       {/* left tool palette: every button does what it says */}
       <View style={st.palette}>
@@ -187,7 +187,7 @@ export default function Drape() {
       {tab === 'avatar' && (
         <>
         <View style={st.panel}>
-          <T v="titleSm">Avatar</T>
+          <T color={colors.onSurface} v="titleSm">Avatar</T>
           <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginBottom: 10 }}>A sculpted, life-size person built from your measurements. Every change shows on the model at once.</T>
           <Row gap={8}>
             {([['human', 'Real person'], ['mannequin', 'Dress form']] as const).map(([k2, l]) => {
@@ -202,7 +202,7 @@ export default function Drape() {
           </Row>
         </View>
         <View style={st.panel}>
-          <T v="titleSm" style={{ marginBottom: 10 }}>Skin tone</T>
+          <T color={colors.onSurface} v="titleSm" style={{ marginBottom: 10 }}>Skin tone</T>
           <View style={st.grid}>
             {SKIN_TONES.map((t) => {
               const on = (d.skin ?? '#E5B58E').toLowerCase() === t.color.toLowerCase();
@@ -216,7 +216,7 @@ export default function Drape() {
           </View>
         </View>
         <View style={st.panel}>
-          <T v="titleSm" style={{ marginBottom: 10 }}>Hair</T>
+          <T color={colors.onSurface} v="titleSm" style={{ marginBottom: 10 }}>Hair</T>
           <View style={st.grid}>
             {HAIR_STYLES.map((h) => {
               const on = (d.hairStyle ?? (d.sex === 'm' ? 'short' : 'bun')) === h.id;
@@ -238,7 +238,7 @@ export default function Drape() {
               );
             })}
           </View>
-          <T v="titleSm" style={{ marginTop: 14, marginBottom: 10 }}>Eyes</T>
+          <T color={colors.onSurface} v="titleSm" style={{ marginTop: 14, marginBottom: 10 }}>Eyes</T>
           <View style={st.grid}>
             {EYE_COLORS.map((h) => {
               const on = (d.eyeColor ?? '#4a2b18') === h.color;
@@ -252,11 +252,11 @@ export default function Drape() {
           </View>
         </View>
         <View style={st.panel}>
-          <T v="titleSm" style={{ marginBottom: 10 }}>Body shape</T>
+          <T color={colors.onSurface} v="titleSm" style={{ marginBottom: 10 }}>Body shape</T>
           <View style={st.grid}>
             {(d.sex === 'm' ? MALE_ARCHETYPES : BODY_ARCHETYPES).map((a) => (
               <Pressable key={a.id} onPress={() => update((x) => { x.body = { ...x.body, ...a.body }; })} style={st.lookBtn} accessibilityRole="button">
-                <T v="labelMd">{a.label}</T>
+                <T color={colors.onSurface} v="labelMd">{a.label}</T>
               </Pressable>
             ))}
           </View>
@@ -274,7 +274,7 @@ export default function Drape() {
       {tab === 'look' && (
         <>
         <View style={st.panel}>
-          <T v="titleSm">Lighting</T>
+          <T color={colors.onSurface} v="titleSm">Lighting</T>
           <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginBottom: 10 }}>{LIGHT_RIGS.find((r) => r.id === look.rig)?.note}</T>
           <View style={st.grid}>
             {LIGHT_RIGS.map((r) => (
@@ -286,7 +286,7 @@ export default function Drape() {
           </View>
         </View>
         <View style={st.panel}>
-          <T v="titleSm" style={{ marginBottom: 10 }}>Camera shot</T>
+          <T color={colors.onSurface} v="titleSm" style={{ marginBottom: 10 }}>Camera shot</T>
           <View style={st.grid}>
             {CAMERA_SHOTS.map((c) => {
               const on = look.zoom === c.zoom && look.height === c.height;
@@ -318,7 +318,7 @@ export default function Drape() {
       {tab === 'motion' && (
           <View style={st.panel}>
             <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-              <T v="titleSm">Motion timeline</T>
+              <T color={colors.onSurface} v="titleSm">Motion timeline</T>
               <Pressable onPress={() => { setUseSeq(!useSeq); setPlaying(true); setRestart((r) => r + 1); }} style={[st.seqBtn, useSeq && { backgroundColor: colors.primary }]} accessibilityRole="switch" accessibilityState={{ checked: useSeq }} accessibilityLabel="Play the timeline">
                 <Icon name={useSeq ? 'stop' : 'play_arrow'} size={16} color={useSeq ? colors.white : colors.primary} />
                 <T v="labelMd" color={useSeq ? colors.white : colors.primary}>{useSeq ? 'Stop timeline' : 'Play timeline'}</T>
@@ -341,7 +341,7 @@ export default function Drape() {
           ]}
         />
         <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
-          <Row gap={8}><View style={st.num}><T v="labelMd" color="#fff">2</T></View><T v="headlineSm">Garment Components</T></Row>
+          <Row gap={8}><View style={st.num}><T v="labelMd" color="#fff">2</T></View><T color={colors.onSurface} v="headlineSm">Garment Components</T></Row>
           <Button title="Show all" icon="visibility" small kind="tonal" onPress={() => update((x) => { x.hidden = []; })} />
         </Row>
         <View style={{ gap: 10, marginTop: 12 }}>
@@ -352,7 +352,7 @@ export default function Drape() {
               <View key={l.id} style={st.layer}>
                 <View style={st.layerIcon}><Icon name={l.icon} size={20} color={colors.secondary} /></View>
                 <View style={{ flex: 1 }}>
-                  <Row gap={6}><T v="titleSm" numberOfLines={1} style={{ flexShrink: 1 }}>{l.name}</T><Tag label={tagFor(l.tagKey)} /></Row>
+                  <Row gap={6}><T color={colors.onSurface} v="titleSm" numberOfLines={1} style={{ flexShrink: 1 }}>{l.name}</T><Tag label={tagFor(l.tagKey)} /></Row>
                   <T v="bodySm" color={colors.onSurfaceVariant} numberOfLines={1}>{subFor(l.id)}</T>
                 </View>
                 <IconBtn name={hidden ? 'visibility_off' : 'visibility'} size={20} color={hidden ? colors.outline : colors.primary} onPress={() => update((x) => { x.hidden = hidden ? x.hidden.filter((h) => h !== l.id) : [...x.hidden, l.id]; })} />
@@ -369,14 +369,14 @@ export default function Drape() {
         <Pressable onPress={() => router.push('/studio/motifs')} style={st.motifCard}>
           <Icon name="brush" size={22} color={colors.secondary} />
           <View style={{ flex: 1 }}>
-            <T v="titleSm">Small Designs (Motifs) • {d.motifs.length} layers</T>
+            <T color={colors.onSurface} v="titleSm">Small Designs (Motifs) • {d.motifs.length} layers</T>
             <T v="bodySm" color={colors.onSurfaceVariant}>Add buttis, paisley, lotus, peacock on skirt, blouse or dupatta</T>
           </View>
           <Icon name="chevron_right" color={colors.secondary} />
         </Pressable>
 
         <Row style={{ justifyContent: 'space-between', marginTop: 24 }}>
-          <Row gap={8}><View style={[st.num, { backgroundColor: colors.gold }]}><T v="labelMd" color="#fff">3</T></View><T v="headlineSm">Trims & Surface</T></Row>
+          <Row gap={8}><View style={[st.num, { backgroundColor: colors.gold }]}><T v="labelMd" color="#fff">3</T></View><T color={colors.onSurface} v="headlineSm">Trims & Surface</T></Row>
           <T v="labelLg" color={colors.primary}>Library ({TRIMS.length})</T>
         </Row>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 12 }}>
@@ -387,7 +387,7 @@ export default function Drape() {
                 <View style={[st.swatch, { backgroundColor: tr.color }, on && { borderColor: colors.primary, borderWidth: 2.5 }]}>
                   {on ? <View style={st.swCheck}><Icon name="check" size={12} color="#fff" /></View> : null}
                 </View>
-                <T v="labelMd" style={{ marginTop: 4 }}>{tr.name}</T>
+                <T color={colors.onSurface} v="labelMd" style={{ marginTop: 4 }}>{tr.name}</T>
               </Pressable>
             );
           })}
@@ -404,7 +404,7 @@ export default function Drape() {
       )}
       {tab === 'acc' && (
           <View style={st.panel}>
-            <T v="titleSm" style={{ marginBottom: 8 }}>Jewellery & accessories</T>
+            <T color={colors.onSurface} v="titleSm" style={{ marginBottom: 8 }}>Jewellery & accessories</T>
             <AccessoryPanel design={d} onChange={(list) => {
               if (d.locked.includes('accessories')) { toast('Accessories are locked — unlock the layer below to edit them'); return; }
               update((x) => { x.accessories = list; });
@@ -417,7 +417,7 @@ export default function Drape() {
           <Row gap={10} style={{ alignItems: 'flex-start' }}>
             <View style={st.aiIcon}><Icon name="auto_awesome" size={20} color="#fff" /></View>
             <View style={{ flex: 1 }}>
-              <Row gap={6}><T v="titleSm">AI Drape Optimization</T><Tag label={worst.fixEase ? 'Suggested' : 'All good'} color={worst.fixEase ? colors.secondary : colors.primary} bg={worst.fixEase ? colors.secondaryContainer : colors.primarySoft} /></Row>
+              <Row gap={6}><T color={colors.onSurface} v="titleSm">AI Drape Optimization</T><Tag label={worst.fixEase ? 'Suggested' : 'All good'} color={worst.fixEase ? colors.secondary : colors.primary} bg={worst.fixEase ? colors.secondaryContainer : colors.primarySoft} /></Row>
               <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>
                 {worst.fixEase
                   ? `${worst.label} is at ${worst.kpa} kPa. Add +${worst.fixEase} cm ease to smooth the fabric and remove pulling.`
@@ -442,7 +442,7 @@ export default function Drape() {
       {tab === 'ai' && (
         <View>
         <View style={[st.panel, { marginTop: 16 }]}>
-          <T v="titleSm" style={{ marginBottom: 6 }}>Describe a look</T>
+          <T color={colors.onSurface} v="titleSm" style={{ marginBottom: 6 }}>Describe a look</T>
           <AssistantPanel />
         </View>
         </View>
@@ -450,7 +450,7 @@ export default function Drape() {
       {tab === 'versions' && (
         <View>
         <View style={[st.panel, { marginTop: 16 }]}>
-          <T v="titleSm" style={{ marginBottom: 6 }}>Versions & project file</T>
+          <T color={colors.onSurface} v="titleSm" style={{ marginBottom: 6 }}>Versions & project file</T>
           <VersionPanel design={d} />
         </View>
         </View>
@@ -459,13 +459,13 @@ export default function Drape() {
         <>
         {GROUPS.map((g) => (
           <View key={g.title} style={st.panel}>
-            <T v="titleSm">{g.title}</T>
+            <T color={colors.onSurface} v="titleSm">{g.title}</T>
             <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginBottom: 8 }}>{g.sub}</T>
             {g.tools.map((t) => (
               <Pressable key={t.href} onPress={() => router.push(t.href as never)} style={st.toolRow} accessibilityRole="link">
                 <View style={st.toolIcon}><Icon name={t.icon} size={18} color={colors.primary} /></View>
                 <View style={{ flex: 1 }}>
-                  <T v="labelLg" numberOfLines={1}>{t.title}</T>
+                  <T color={colors.onSurface} v="labelLg" numberOfLines={1}>{t.title}</T>
                   <T v="bodySm" color={colors.onSurfaceVariant} numberOfLines={1}>{t.sub}</T>
                 </View>
                 <Icon name="chevron_right" size={18} color={colors.outline} />
@@ -488,7 +488,7 @@ export default function Drape() {
             <IconBtn name="arrow_back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/design'))} />
             <View style={{ flex: 1 }}>
               <Row gap={6}>
-                <T v="titleLg" numberOfLines={1} style={{ flexShrink: 1 }}>{d.name}</T>
+                <T color={colors.onSurface} v="titleLg" numberOfLines={1} style={{ flexShrink: 1 }}>{d.name}</T>
               </Row>
               <T v="labelSm" color={colors.onSurfaceVariant}>{lastSaved ? `Saved ${new Date(lastSaved).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}` : 'Autosave on'}</T>
             </View>
@@ -499,7 +499,7 @@ export default function Drape() {
           <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
             <Row gap={6}>
               <View style={[st.dot, { backgroundColor: colors.primary }]} />
-              <T v="titleSm">{d.type === 'gown' ? 'Gown' : 'Bridal Lehenga'}</T>
+              <T color={colors.onSurface} v="titleSm">{d.type === 'gown' ? 'Gown' : 'Bridal Lehenga'}</T>
               <Tag label={`${d.pattern.kaliCount}-Panel`} />
             </Row>
             <Row gap={4}><T v="labelMd" color={colors.primary}>CAD Sync</T><Icon name="sync" size={16} color={colors.primary} /></Row>
@@ -541,7 +541,7 @@ export default function Drape() {
           </Pressable>
         ))}
         <Pressable onPress={() => router.push('/studio/fabric')} style={st.modeBtn}>
-          <Icon name="texture" size={18} /><T v="labelLg">UV / Fabric</T>
+          <Icon name="texture" size={18} /><T color={colors.onSurface} v="labelLg">UV / Fabric</T>
         </Pressable>
       </ScrollView>
 
@@ -584,7 +584,7 @@ export default function Drape() {
           </Pressable>
         ))}
         <Pressable onPress={() => router.push('/studio/fabric')} style={st.modeBtn}>
-          <Icon name="texture" size={18} /><T v="labelLg">UV / Fabric</T>
+          <Icon name="texture" size={18} /><T color={colors.onSurface} v="labelLg">UV / Fabric</T>
         </Pressable>
       </ScrollView>
 

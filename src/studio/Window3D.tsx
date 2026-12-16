@@ -66,8 +66,8 @@ export default function Window3D({ spec, sex, skin, body, name, avatarStyle = 'h
   }, [design, motion]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#E6E8EC' }}>
-      <Viewport3D style={{ flex: 1 }} background="#E6E8EC" design={design} motion={motion} playing={playing} view={view} wireframe={wire} restartKey={restartKey} wind={1.2} drawing={inkProp} />
+    <View style={{ flex: 1, backgroundColor: STAGE }}>
+      <Viewport3D style={{ flex: 1 }} background={STAGE} design={design} motion={motion} playing={playing} view={view} wireframe={wire} restartKey={restartKey} wind={1.2} drawing={inkProp} />
       <View style={st.views} pointerEvents="box-none">
         {VIEWS.map((x) => (
           <Pressable key={x.k} onPress={() => setView(x.k)} style={[st.pill, view === x.k && st.pillOn]} accessibilityLabel={`${x.l} view`}>
@@ -82,7 +82,7 @@ export default function Window3D({ spec, sex, skin, body, name, avatarStyle = 'h
           </Pressable>
         ))}
         <Pressable onPress={() => setPlaying((p) => !p)} style={st.pill} accessibilityLabel={playing ? 'Pause' : 'Play'}>
-          <Icon name={playing ? 'pause' : 'play_arrow'} size={16} />
+          <Icon name={playing ? 'pause' : 'play_arrow'} size={16} color={colors.onSurface} />
         </Pressable>
         {hasInk && (
           <Pressable onPress={() => setInk((v) => !v)} style={[st.pill, ink && st.pillOn, { flexDirection: 'row', gap: 4 }]} accessibilityLabel={ink ? 'Hide drawing on the model' : 'Show drawing on the model'}>
@@ -101,10 +101,13 @@ export default function Window3D({ spec, sex, skin, body, name, avatarStyle = 'h
   );
 }
 
+/** the 3D stage matches the dark studio workspace */
+const STAGE = '#1B1B1E';
+
 const st = StyleSheet.create({
   views: { position: 'absolute', top: 8, left: 8, flexDirection: 'row', gap: 4 },
   motion: { position: 'absolute', bottom: 8, left: 8, right: 8, flexDirection: 'row', gap: 4, justifyContent: 'center', flexWrap: 'wrap' },
-  pill: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: radius.full, backgroundColor: 'rgba(251,249,246,0.92)', alignItems: 'center', justifyContent: 'center', minWidth: 34 },
+  pill: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: radius.full, backgroundColor: 'rgba(28,28,31,0.9)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', minWidth: 34 },
   pillOn: { backgroundColor: colors.charcoal },
   tag: { position: 'absolute', top: 12, right: 10 },
 });

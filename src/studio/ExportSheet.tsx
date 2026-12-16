@@ -69,7 +69,7 @@ export default function ExportSheet({ open, onClose, design, onTechPack }: { ope
     <Pressable key={it.id} onPress={() => go(it)} style={[st.row, it.unavailable && { opacity: 0.55 }]} accessibilityRole="button" accessibilityLabel={`Export ${it.title}`} accessibilityState={{ disabled: !!it.unavailable, busy: busy === it.id }}>
       <View style={st.ic}><Icon name={it.icon} size={20} color={colors.primary} /></View>
       <View style={{ flex: 1 }}>
-        <T v="titleSm">{it.title}</T>
+        <T color={colors.onSurface} v="titleSm">{it.title}</T>
         <T v="bodySm" color={colors.onSurfaceVariant}>{it.unavailable ?? it.sub}</T>
       </View>
       {busy === it.id ? <ActivityIndicator color={colors.primary} /> : <Icon name={it.unavailable ? 'info' : 'download'} size={20} color={colors.outline} />}
@@ -81,7 +81,7 @@ export default function ExportSheet({ open, onClose, design, onTechPack }: { ope
       <Pressable style={st.back} onPress={onClose} accessibilityLabel="Close export" />
       <View style={st.sheet}>
         <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>
-          <T v="titleLg">Export</T>
+          <T color={colors.onSurface} v="titleLg">Export</T>
           <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close"><Icon name="close" size={22} /></Pressable>
         </Row>
         <ScrollView style={{ maxHeight: 560 }} contentContainerStyle={{ gap: 8, paddingBottom: 16 }}>
@@ -89,7 +89,7 @@ export default function ExportSheet({ open, onClose, design, onTechPack }: { ope
           {three.map(row)}
           <T v="labelLg" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>2D PATTERN</T>
           <Row gap={8}>
-            <T v="bodySm">Seam allowance</T>
+            <T color={colors.onSurface} v="bodySm">Seam allowance</T>
             <Segmented small style={{ flex: 1 }} value={seam} onChange={setSeam} items={[{ key: '1', label: '1 cm' }, { key: '1.5', label: '1.5 cm' }, { key: '2', label: '2 cm' }]} />
           </Row>
           {flat.map(row)}

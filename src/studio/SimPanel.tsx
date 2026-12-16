@@ -30,13 +30,13 @@ export default function SimPanel({ design, settings, onChange, onPickFabric }: {
   return (
     <View style={st.box}>
       <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-        <T v="titleSm">Cloth simulation</T>
+        <T color={colors.onSurface} v="titleSm">Cloth simulation</T>
         <Pressable onPress={() => onChange(DEFAULT_SIM)} accessibilityRole="button" accessibilityLabel="Reset simulation settings">
           <T v="labelLg" color={colors.primary}>Defaults</T>
         </Pressable>
       </Row>
 
-      <T v="labelLg" style={{ marginBottom: 6 }}>Fabric</T>
+      <T color={colors.onSurface} v="labelLg" style={{ marginBottom: 6 }}>Fabric</T>
       <Segmented small value={part} onChange={setPart} items={[{ key: 'skirt', label: design.type === 'saree' ? 'Saree' : 'Skirt' }, { key: 'dupatta', label: design.type === 'saree' ? 'Pallu' : 'Dupatta' }]} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 8 }}>
         {FABRIC_PRESETS.map((f) => {
@@ -62,9 +62,9 @@ export default function SimPanel({ design, settings, onChange, onPickFabric }: {
       <LabeledSlider label="Bend softness" value={settings.bend} display={`${settings.bend.toFixed(2)}×`} min={0.1} max={10} step={0.1} onChange={(v) => onChange({ bend: v })} hint="Higher folds more easily, lower is stiffer" />
       <LabeledSlider label="Damping" value={settings.damping} display={`${settings.damping.toFixed(2)}×`} min={0} max={3} step={0.05} onChange={(v) => onChange({ damping: v })} />
 
-      <T v="labelLg" style={{ marginBottom: 6 }}>Solver quality</T>
+      <T color={colors.onSurface} v="labelLg" style={{ marginBottom: 6 }}>Solver quality</T>
       <Segmented<SimQuality> small value={settings.quality} onChange={(q) => onChange({ quality: q })} items={[{ key: 'draft', label: 'Draft' }, { key: 'standard', label: 'Standard' }, { key: 'high', label: 'High' }]} />
-      <T v="labelLg" style={{ marginTop: 12, marginBottom: 6 }}>Mesh resolution</T>
+      <T color={colors.onSurface} v="labelLg" style={{ marginTop: 12, marginBottom: 6 }}>Mesh resolution</T>
       <Segmented<SimResolution> small value={settings.resolution} onChange={(r) => onChange({ resolution: r })} items={[{ key: 'low', label: 'Low' }, { key: 'medium', label: 'Medium' }, { key: 'high', label: 'High' }]} />
       <View style={{ marginTop: 12, gap: 8 }}>
         <Toggle on={settings.selfCollision} label="Self-collision" sub="Folds stack instead of passing through each other (about 2× the work)" onPress={() => onChange({ selfCollision: !settings.selfCollision })} />
@@ -82,7 +82,7 @@ function Toggle({ on, label, sub, onPress }: { on: boolean; label: string; sub: 
   return (
     <Pressable onPress={onPress} style={st.toggle} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label}>
       <View style={{ flex: 1 }}>
-        <T v="labelLg">{label}</T>
+        <T color={colors.onSurface} v="labelLg">{label}</T>
         <T v="bodySm" color={colors.onSurfaceVariant}>{sub}</T>
       </View>
       <View style={[st.track, on && { backgroundColor: colors.primary }]}>

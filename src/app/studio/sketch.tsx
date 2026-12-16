@@ -276,7 +276,7 @@ export default function SketchStudio() {
     ),
     dupatta: tmpl.saree ? null : (
       <Row style={st.switchRow}>
-        <T v="bodyMd" style={{ flex: 1 }}>Show dupatta</T>
+        <T color={colors.onSurface} v="bodyMd" style={{ flex: 1 }}>Show dupatta</T>
         <Switch value={g.dupatta} onValueChange={(x) => ed.setGarment({ dupatta: x })} trackColor={{ true: colors.primary }} />
       </Row>
     ),
@@ -314,7 +314,7 @@ export default function SketchStudio() {
         </View>
         {group === 'free' ? (
           <View style={st.freeBox}>
-            <T v="titleSm">Draw it your way</T>
+            <T color={colors.onSurface} v="titleSm">Draw it your way</T>
             <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>Sketch any modern silhouette freehand on the croquis. Pen for outlines, Brush for fills, Curve for clean seams, Eraser to fix. Add buttons, mirrors and motifs from Decor.</T>
             <Row gap={8} style={{ marginTop: 10, flexWrap: 'wrap' }}>
               {(['pen', 'brush', 'curve', 'eraser'] as Tool[]).map((x) => <Chip key={x} label={pretty(x)} active={ed.tool === x} onPress={() => ed.setTool(x)} />)}
@@ -348,11 +348,11 @@ export default function SketchStudio() {
             {sel ? (
               <View style={st.partCard}>
                 <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-                  <T v="titleSm">{parts.find((x) => x.k === sel)?.label} · shape</T>
+                  <T color={colors.onSurface} v="titleSm">{parts.find((x) => x.k === sel)?.label} · shape</T>
                   <T v="labelSm" color={colors.onSurfaceVariant}>{ed.view} view</T>
                 </Row>
                 {partShapes[sel]}
-                <T v="titleSm" style={{ marginTop: 4, marginBottom: 8 }}>{parts.find((x) => x.k === sel)?.label} · colour & fabric</T>
+                <T color={colors.onSurface} v="titleSm" style={{ marginTop: 4, marginBottom: 8 }}>{parts.find((x) => x.k === sel)?.label} · colour & fabric</T>
                 <T v="labelMd" color={colors.onSurfaceVariant} style={st.label}>Colour</T>
                 {swatches(look.colour ?? '', (c) => ed.setLook(sel, { colour: c }))}
                 {lookChips('Print', OPTIONS.pattern, look.pattern, (o) => ed.setLook(sel, { pattern: o as PartLook['pattern'] }))}
@@ -375,7 +375,7 @@ export default function SketchStudio() {
         )}
 
         <Row style={st.switchRow}>
-          <T v="bodyMd" style={{ flex: 1 }}>Show garment base</T>
+          <T color={colors.onSurface} v="bodyMd" style={{ flex: 1 }}>Show garment base</T>
           <Switch value={v.showGarment} onValueChange={(x) => ed.edit((_d, vv) => { vv.showGarment = x; })} trackColor={{ true: colors.primary }} />
         </Row>
         <Pressable style={st.linkBtn} onPress={() => ed.edit((d) => {
@@ -412,7 +412,7 @@ export default function SketchStudio() {
               ed.set({ selected: id2 }); ed.setTool('select');
             }}>
               <MotifIcon shape={m.shape} size={30} color={g.accent} />
-              <T v="labelSm">{m.name}</T>
+              <T color={colors.onSurface} v="labelSm">{m.name}</T>
             </Pressable>
           ))}
           {[{ k: 'button', label: 'Button', w: 14 }, { k: 'mirror', label: 'Mirror', w: 18 }, { k: 'tassel', label: 'Tassel', w: 10 }].map((x) => (
@@ -424,7 +424,7 @@ export default function SketchStudio() {
               ed.set({ selected: id2 }); ed.setTool('select');
             }}>
               <View style={{ width: 24, height: x.k === 'tassel' ? 28 : 24, borderRadius: 12, backgroundColor: x.k === 'mirror' ? '#E8EEF0' : g.accent, borderWidth: 1, borderColor: '#00000033' }} />
-              <T v="labelSm">{x.label}</T>
+              <T color={colors.onSurface} v="labelSm">{x.label}</T>
             </Pressable>
           ))}
         </View>

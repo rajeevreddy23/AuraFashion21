@@ -35,7 +35,7 @@ export function PlanBanner({ need, feature }: { need: Need; feature: string }) {
     <View style={st.banner}>
       <Icon name="workspace_premium" size={20} color={colors.secondary} />
       <View style={{ flex: 1 }}>
-        <T v="labelLg">Preview mode — {feature}</T>
+        <T color={colors.onSurface} v="labelLg">Preview mode — {feature}</T>
         <T v="bodySm" color={colors.onSurfaceVariant}>Unlock once for {rupee(STUDIO_UNLOCK_PRICE)} — no subscription (or optional {p.name} pack)</T>
       </View>
       <Button title="Unlock" small kind="gold" onPress={() => router.push('/wallet')} />
@@ -49,7 +49,7 @@ export function StudioTopBar() {
     <Row style={st.top}>
       <View style={st.logo}><Icon name="view_in_ar" size={20} color="#fff" /></View>
       <View style={{ flex: 1 }}>
-        <T v="titleLg">Dressmate Studio</T>
+        <T color={colors.onSurface} v="titleLg">Dressmate Studio</T>
         <T v="labelSm" color={colors.secondary}>BRIDAL 3D ENGINE</T>
       </View>
       <IconBtn name="notifications_none" onPress={() => router.push('/notifications')} />

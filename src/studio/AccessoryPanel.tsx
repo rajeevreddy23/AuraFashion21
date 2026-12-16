@@ -25,7 +25,7 @@ export default function AccessoryPanel({ design, onChange }: { design: Design; o
           return (
             <Pressable key={k.kind} onPress={() => !blocked && add(k.kind)} style={[st.add, blocked && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel={`Add ${k.name}`} accessibilityState={{ disabled: blocked }}>
               <Icon name={k.icon} size={18} color={colors.primary} />
-              <T v="labelSm" numberOfLines={2} style={{ textAlign: 'center' }}>{k.name}</T>
+              <T color={colors.onSurface} v="labelSm" numberOfLines={2} style={{ textAlign: 'center' }}>{k.name}</T>
             </Pressable>
           );
         })}
@@ -36,7 +36,7 @@ export default function AccessoryPanel({ design, onChange }: { design: Design; o
         return (
           <View key={a.uid} style={st.card}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Row gap={6}><Icon name={k.icon} size={18} color={colors.primary} /><T v="titleSm">{k.name}</T></Row>
+              <Row gap={6}><Icon name={k.icon} size={18} color={colors.primary} /><T color={colors.onSurface} v="titleSm">{k.name}</T></Row>
               <Pressable onPress={() => onChange(list.filter((x) => x.uid !== a.uid))} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${k.name}`}>
                 <Icon name="delete" size={20} color={colors.error} />
               </Pressable>
@@ -46,7 +46,7 @@ export default function AccessoryPanel({ design, onChange }: { design: Design; o
               {METALS.map((m) => (
                 <Pressable key={m.metal} onPress={() => set(a.uid, { metal: m.metal })} style={[st.metal, a.metal === m.metal && { borderColor: colors.primary, borderWidth: 2 }]} accessibilityRole="button" accessibilityLabel={m.name} accessibilityState={{ selected: a.metal === m.metal }}>
                   <View style={[st.dot, { backgroundColor: m.color }]} />
-                  <T v="labelSm">{m.name}</T>
+                  <T color={colors.onSurface} v="labelSm">{m.name}</T>
                 </Pressable>
               ))}
             </Row>
