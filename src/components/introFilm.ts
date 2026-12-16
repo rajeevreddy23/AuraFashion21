@@ -246,7 +246,7 @@ function logo(t: number, v: View, L: Look, theme: IntroTheme): El[] {
   // where the mark ends up: centred above the name, as on the login page
   const endMs = 74 * push, endCy = HZ - 10 - size - 22 - endMs / 2;
   const startMs = 132, startCy = HZ - 108;
-  const settle = ease(seg(t, LOGO[1] - 0.45, LOGO[1] + 0.25));
+  const settle = ease(seg(t, LOGO[1] - 0.9, LOGO[1] + 0.6)); // a steady move back, not quick, not slow (about 1.5 s)
   const ms = lerp(startMs, endMs, settle), cy = lerp(startCy, endCy, settle);
   // the halo: swells up first, then calms to a soft glow behind the settled mark
   const halo = (held ? 1 : easeOut(seg(t, LOGO[0], LOGO[0] + 0.7))) * lerp(1, 0.4, settle) * fade;
