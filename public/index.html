@@ -27,7 +27,7 @@
     <meta name="twitter:description" content="Design your own outfit in 3D, see it on you with virtual try-on, and have a verified boutique stitch it." />
     <meta name="twitter:image" content="https://aura-fashion-hazel.vercel.app/og-image.png" />
     <!-- install / home screen -->
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/manifest.json?v=2" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Dressmate" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -50,6 +50,23 @@
       body { overflow: hidden; }
       #root { display: flex; height: 100%; flex: 1; }
     </style>
+    <!-- opening screen: the new DP logo shows at once, before the app's code loads, on the same black as the intro -->
+    <style id="dm-boot-style">
+      html, body { background: #000000; }
+      #dm-boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 46%, #2a2a2e 0%, #0b0b0c 38%, #000000 70%); z-index: 9999; pointer-events: none; }
+      #root:not(:empty) ~ #dm-boot { display: none; }
+      #dm-boot .mark { position: relative; width: 128px; height: 128px; }
+      #dm-boot .mark img { position: absolute; inset: 0; width: 128px; height: 128px; }
+      #dm-boot .ring { position: absolute; inset: -26px; border: 1px solid rgba(255,255,255,0.28); border-radius: 50%; animation: dmRing 1.6s ease-out both; }
+      #dm-boot .d { animation: dmD 0.8s cubic-bezier(.2,.8,.2,1) both; }
+      #dm-boot .p { animation: dmP 0.7s cubic-bezier(.2,.8,.2,1) 0.5s both; }
+      #dm-boot .name { margin-top: 26px; font: 500 12px/1 Georgia, 'Times New Roman', serif; letter-spacing: 7px; color: #C9CDD3; animation: dmName 0.8s ease-out 0.9s both; }
+      @keyframes dmD { from { opacity: 0; transform: translateY(12px) scale(.88); } to { opacity: 1; transform: none; } }
+      @keyframes dmP { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+      @keyframes dmRing { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+      @keyframes dmName { from { opacity: 0; letter-spacing: 12px; } to { opacity: 1; letter-spacing: 7px; } }
+      @media (prefers-reduced-motion: reduce) { #dm-boot * { animation: none !important; } }
+    </style>
   </head>
   <body>
     <noscript>
@@ -58,5 +75,6 @@
       <p>Please enable JavaScript to use Dressmate.</p>
     </noscript>
     <div id="root"></div>
+    <div id="dm-boot" aria-hidden="true"><div class="mark"><div class="ring"></div><img class="d" src="/brand/dp-d-light.png" alt="" /><img class="p" src="/brand/dp-p.png" alt="" /></div><div class="name">DRESSMATE</div></div>
   </body>
 </html>

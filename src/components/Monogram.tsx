@@ -29,7 +29,7 @@ export function Monogram({ size = 64, light = false }: { size?: number; light?: 
  * The opening animation: the D rises and settles, the P slides into it, a soft light passes over,
  * then the name appears letter by letter. Loops gently while the app is getting ready.
  */
-export function AnimatedMonogram({ size = 112, showName = true, style }: { size?: number; showName?: boolean; style?: StyleProp<ViewStyle> }) {
+export function AnimatedMonogram({ size = 112, showName = true, light = false, style }: { size?: number; showName?: boolean; light?: boolean; style?: StyleProp<ViewStyle> }) {
   const d = useRef(new Animated.Value(0)).current;
   const p = useRef(new Animated.Value(0)).current;
   const name = useRef(new Animated.Value(0)).current;
@@ -62,7 +62,7 @@ export function AnimatedMonogram({ size = 112, showName = true, style }: { size?
   return (
     <View style={[{ alignItems: 'center' }, style]} accessibilityRole="image" accessibilityLabel="Dressmate">
       <Animated.View style={[{ width: size, height: size }, dStyle]}>
-        <Image source={D_IMG} style={{ position: 'absolute', width: size, height: size }} />
+        <Image source={light ? D_LIGHT : D_IMG} style={{ position: 'absolute', width: size, height: size }} />
         <Animated.View style={[{ position: 'absolute', width: size, height: size }, pStyle]}>
           <Image source={P_IMG} style={{ width: size, height: size }} />
         </Animated.View>
@@ -72,7 +72,7 @@ export function AnimatedMonogram({ size = 112, showName = true, style }: { size?
           {letters.map((ch, i) => {
             const a = name.interpolate({ inputRange: [i / letters.length * 0.7, Math.min(1, i / letters.length * 0.7 + 0.3)], outputRange: [0, 1], extrapolate: 'clamp' });
             return (
-              <Animated.Text key={i} style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }], fontFamily: fonts.bodySemi, fontSize: 13, letterSpacing: 5, color: LOGO_MAROON }}>
+              <Animated.Text key={i} style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }], fontFamily: fonts.bodySemi, fontSize: 13, letterSpacing: 5, color: light ? '#C9CDD3' : LOGO_MAROON }}>
                 {ch}
               </Animated.Text>
             );
