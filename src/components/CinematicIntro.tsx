@@ -27,7 +27,7 @@ function render(e: El | string, key: number): React.ReactNode {
 let shown = false;
 export function introAlreadyShown(): boolean {
   if (shown) return true;
-  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v14')) return true; } catch { /* private mode */ }
+  try { if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dm.intro.v16')) return true; } catch { /* private mode */ }
   return false;
 }
 
@@ -42,7 +42,7 @@ export default function CinematicIntro({ onDone, overlay = false }: { onDone: ()
     if (done.current) return;
     done.current = true;
     shown = true;
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v14', '1'); } catch { /* ignore */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('dm.intro.v16', '1'); } catch { /* ignore */ }
     onDone();
   };
   useEffect(() => {
