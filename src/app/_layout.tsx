@@ -16,7 +16,6 @@ import { startProjectPersistence } from '@/studio/projectStore';
 import { ShareIntentProvider } from 'expo-share-intent';
 import { ShareIntentRouter } from '@/components/ShareIntentRouter';
 import { RouteSeo } from '@/components/Seo';
-import { AnimatedMonogram } from '@/components/Monogram';
 
 export default function RootLayout() {
   const pathname = usePathname();
@@ -42,9 +41,7 @@ export default function RootLayout() {
   useEffect(() => { if (!fontWait) return; const t = setTimeout(() => setFontWait(false), 700); return () => clearTimeout(t); }, [fontWait]);
   if ((!loaded && (Platform.OS !== 'web' || fontWait)) || !restored)
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000' }}>
-        <AnimatedMonogram size={104} light />
-      </View>
+      <View style={{ flex: 1, backgroundColor: '#000000' }} />
     );
   return (
     <ShareIntentProvider options={{ resetOnBackground: true }}>
