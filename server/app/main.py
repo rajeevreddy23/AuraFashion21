@@ -251,7 +251,7 @@ def create_design(body: DesignIn, user: User = Depends(current_user), db: Sessio
                   idem: str | None = Header(default=None, alias="Idempotency-Key")):
     def go():
         count = len(list(db.scalars(select(Design.id).where(Design.owner_id == user.id, Design.deleted.is_(False)))))
-        if count >= (500 if user.studio_unlocked else 20):
+        if count >= (500 if (settings.premium_free or user.studio_unlocked) else 20):
             raise HTTPException(403, "Design limit reached")
         d = Design(owner_id=user.id, name=body.name, garment_type=body.garment_type, data=body.data)
         db.add(d)
@@ -344,7 +344,7 @@ MODEL_LIMIT = {"boutique": 30, "member": 5}
 async def add_model(file: UploadFile = File(...), label: str = Form(..., min_length=1, max_length=60), consent: bool = Form(...),
                     user: User = Depends(current_user), db: Session = Depends(get_db)):
     is_boutique = user.has("boutique")
-    if not is_boutique and not S.has_paid(db, user):
+    if not settings.premium_free and not is_boutique and not S.has_paid(db, user):
         raise HTTPException(402, "Saving models is for members — make any purchase first")
     if not consent:
         raise HTTPException(400, "Confirm the person in the photo agreed (and is 18+)")
@@ -366,7 +366,7 @@ async def add_model(file: UploadFile = File(...), label: str = Form(..., min_len
 @app.get("/models", dependencies=[Depends(rate_limit("read"))])
 def list_models(user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(Asset).where(Asset.owner_id == user.id, Asset.kind == "model", Asset.deleted.is_(False)).order_by(Asset.created_at.desc()))
-    return {"can_add": user.has("boutique") or S.has_paid(db, user),
+    return {"can_add": settings.premium_free or user.has("boutique") or S.has_paid(db, user),
             "limit": MODEL_LIMIT["boutique" if user.has("boutique") else "member"],
             "models": [{"id": a.id, "label": a.label, "url": sign_media(a.id, user.id)} for a in rows]}
 

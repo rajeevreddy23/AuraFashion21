@@ -457,7 +457,9 @@ def model_upload(c, h, label="Me", consent="true", size=(600, 900)):
     return c.post("/models", headers=h, data={"label": label, "consent": consent}, files={"file": ("m.jpg", img(size), "image/jpeg")})
 
 
-def test_models_only_for_paying_members_and_boutiques(c):
+def test_models_only_for_paying_members_and_boutiques(c, monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "premium_free", False)
     u = login(c, "9810000001")
     assert model_upload(c, u).status_code == 402
     assert c.get("/models", headers=u).json()["can_add"] is False
@@ -659,3 +661,8 @@ def test_photoreal_render_flow_and_refund(c):
     topup(c, b, "pack50")
     r = c.post("/jobs", headers=b, json={"kind": "render_photoreal", "design_id": d["id"], "sketch_asset_id": snap})
     assert r.status_code == 404
+
+
+def test_premium_free_lets_everyone_save_models(c):
+    u = login(c, "9810000009")
+    assert c.get("/models", headers=u).json()["can_add"] is True

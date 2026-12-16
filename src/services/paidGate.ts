@@ -5,11 +5,11 @@
 import { router } from 'expo-router';
 import { toast } from '@/components/ui';
 import { useApp } from '@/store/useApp';
-import { rupee, STUDIO_UNLOCK_PRICE } from '@/config/pricing';
+import { PREMIUM_FREE, rupee, STUDIO_UNLOCK_PRICE } from '@/config/pricing';
 
 export function isPaidMember() {
   const s = useApp.getState();
-  return s.studioUnlocked || s.plan !== 'free' || s.roles.includes('boutique') || s.roles.includes('admin');
+  return PREMIUM_FREE || s.studioUnlocked || s.plan !== 'free' || s.roles.includes('boutique') || s.roles.includes('admin');
 }
 
 /** Call before saving an image. Returns true if allowed; otherwise explains and opens the unlock page. */

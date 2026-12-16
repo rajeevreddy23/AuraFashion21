@@ -6,7 +6,7 @@ import { colors, radius } from '@/theme';
 import { Button, IconBtn, Row, T, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
-import { PLANS, rupee, STUDIO_UNLOCK_PRICE } from '@/config/pricing';
+import { PLANS, PREMIUM_FREE, rupee, STUDIO_UNLOCK_PRICE } from '@/config/pricing';
 
 export type Need = 'free' | 'creator' | 'pro';
 const RANK = { free: 0, creator: 1, pro: 2 };
@@ -14,13 +14,13 @@ const RANK = { free: 0, creator: 1, pro: 2 };
 export function useEntitled(need: Need) {
   const plan = useApp((s) => s.plan);
   const unlocked = useApp((s) => s.studioUnlocked);
-  return unlocked || RANK[plan] >= RANK[need];
+  return PREMIUM_FREE || unlocked || RANK[plan] >= RANK[need];
 }
 
 /** Call before a premium action. Returns true if allowed, otherwise nudges to upgrade. */
 export function guard(need: Need) {
   const { plan, studioUnlocked } = useApp.getState();
-  if (studioUnlocked || RANK[plan] >= RANK[need]) return true;
+  if (PREMIUM_FREE || studioUnlocked || RANK[plan] >= RANK[need]) return true;
   toast(`Advanced tool — unlock once for ${rupee(STUDIO_UNLOCK_PRICE)} (no subscription)`);
   router.push('/wallet');
   return false;

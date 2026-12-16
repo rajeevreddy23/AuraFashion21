@@ -63,6 +63,8 @@ class Settings:
         self.fal_render_model = _env("FAL_RENDER_MODEL", "fal-ai/flux-pro/kontext")
         self.fal_cutout_model = _env("FAL_CUTOUT_MODEL", "fal-ai/birefnet")
         # live AI calls spend the owner's API credit: only signed-in users with the studio unlocked, capped per hour
+        # owner's choice (Dec 2026): every premium feature is free for every user; AI spend stays gated below
+        self.premium_free = _env("PREMIUM_FREE", "1") == "1"
         self.ai_requires_unlock = _env("AI_REQUIRES_UNLOCK", "1") == "1"
         self.ai_per_hour = int(_env("AI_PER_HOUR", "20"))
         # behind Render/Vercel the client IP is in X-Forwarded-For; only trust it when we know a proxy sets it

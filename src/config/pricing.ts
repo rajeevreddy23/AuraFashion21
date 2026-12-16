@@ -86,6 +86,8 @@ export const WELCOME_FREE_TRYONS = 0; // marketing lever — each free try-on co
 
 /** Advanced 2D/3D studio tools — ONE-TIME purchase, lifetime. Runs on the device, so no per-use API cost. */
 export const STUDIO_UNLOCK_PRICE = 299;
+/** Every premium feature is free for every user while this is true (owner's choice, Dec 2026). */
+export const PREMIUM_FREE = true;
 
 /** Optional monthly packs. No core journey (design, generation, try-on, real dress) requires one. */
 export interface Plan {
@@ -100,7 +102,7 @@ export interface Plan {
 export const PLANS: Plan[] = [
   {
     id: 'free', name: 'Free', price: 0, includedDesignTryOns: 0, includedHd: 0, maxDesigns: 20,
-    perks: ['Full 2D sketch studio: templates, components, layers, pattern files (image downloads are for paid members)', '20 saved private designs', 'Pay only for what you generate or try on', '3D preview (draft)'],
+    perks: ['Full 2D sketch studio: templates, components, layers, pattern files and image downloads', '20 saved private designs', 'Pay only for what you generate or try on', '3D preview (draft)'],
   },
   {
     id: 'creator', name: 'Creator', price: 199, includedDesignTryOns: 5, includedHd: 0, maxDesigns: 50,

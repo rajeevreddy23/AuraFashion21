@@ -5,7 +5,7 @@ import { colors, radius, shadow } from '@/theme';
 import { BackHeader, Button, Card, Divider, Field, Num, Row, Screen, SectionHeader, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
-import { MIN_TOPUP, PLANS, rupee, STUDIO_UNLOCK_PRICE, WALLET_PACKS } from '@/config/pricing';
+import { MIN_TOPUP, PLANS, PREMIUM_FREE, rupee, STUDIO_UNLOCK_PRICE, WALLET_PACKS } from '@/config/pricing';
 import { payOnce, walletApi } from '@/services/backend';
 import { DEMO, payments } from '@/services/api';
 import { ensureVerified } from '@/services/verify';
@@ -98,12 +98,13 @@ export default function Wallet() {
           <Num v="headlineSm">{rupee(STUDIO_UNLOCK_PRICE)}<T v="bodySm" color={colors.onSurfaceVariant}> once</T></Num>
         </Row>
         <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>3D drape, fabric physics lab, avatar fit rig, strain inspection, tech-pack export, HD image downloads and 500 saved designs. Yours for life.</T>
-        {studioUnlocked ? <Tag label="Unlocked" color={colors.primary} bg={colors.primarySoft} style={{ marginTop: 10, alignSelf: 'flex-start' }} /> : (
+        {PREMIUM_FREE ? <Tag label="Free for everyone right now" color={colors.primary} bg={colors.primarySoft} style={{ marginTop: 10, alignSelf: 'flex-start' }} /> : studioUnlocked ? <Tag label="Unlocked" color={colors.primary} bg={colors.primarySoft} style={{ marginTop: 10, alignSelf: 'flex-start' }} /> : (
           <Button title={`Unlock for ${rupee(STUDIO_UNLOCK_PRICE)}`} kind="gold" style={{ marginTop: 12 }} loading={busy === 'unlock'}
             onPress={async () => { setBusy('unlock'); try { if (await payOnce('studio_unlock', 'advanced', 'Advanced Studio')) { unlockStudio(); toast('Advanced Studio unlocked'); } } catch (e) { toast((e as Error).message); } finally { setBusy(null); } }} />
         )}
       </Card>
 
+      {PREMIUM_FREE ? null : <>
       <SectionHeader title="Optional monthly packs" sub="Not required for any feature — cancel anytime" />
       <View style={{ gap: 12 }}>
         {PLANS.map((p) => {
@@ -136,6 +137,7 @@ export default function Wallet() {
           );
         })}
       </View>
+      </>}
 
       <SectionHeader title="Transactions" />
       <Card style={{ paddingVertical: 4 }}>

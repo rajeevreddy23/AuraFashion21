@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { DEMO } from './api';
 import { modelsApi, SavedModel } from './backend';
 import { useApp } from '@/store/useApp';
+import { PREMIUM_FREE } from '@/config/pricing';
 
 interface Lib {
   models: SavedModel[];
@@ -41,8 +42,8 @@ export function useModelAccess() {
     if (DEMO) return;
     modelsApi.list().then((r) => { setServer({ can_add: r.can_add, limit: r.limit }); useModelLibrary.getState().set(r.models); }).catch(() => {});
   }, []);
-  if (server) return { canAdd: server.can_add, limit: server.limit, boutique };
-  return { canAdd: boutique || unlocked || paid, limit: boutique ? MODEL_LIMIT.boutique : MODEL_LIMIT.member, boutique };
+  if (server) return { canAdd: PREMIUM_FREE || server.can_add, limit: server.limit, boutique };
+  return { canAdd: PREMIUM_FREE || boutique || unlocked || paid, limit: boutique ? MODEL_LIMIT.boutique : MODEL_LIMIT.member, boutique };
 }
 
 /** Demo keeps both logins in one browser, so tag each model with the account view that saved it. */

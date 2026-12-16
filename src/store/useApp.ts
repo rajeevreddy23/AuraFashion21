@@ -1,6 +1,6 @@
 import type { Member, OccasionId } from '@/data/groupThemes';
 import { create } from 'zustand';
-import { TRYON_PRICES, TryOnMode, TryOnPrice, Plan, PLANS, MAX_WALLET_BALANCE } from '@/config/pricing';
+import { TRYON_PRICES, TryOnMode, TryOnPrice, Plan, PLANS, MAX_WALLET_BALANCE, PREMIUM_FREE } from '@/config/pricing';
 import { Design, newDesign, Body } from '@/studio/model';
 import { PRODUCTS, Product } from '@/data/mock';
 import type { MotifPlacement } from '@/studio/motifs';
@@ -288,7 +288,7 @@ export const useApp = create<AppState>((set, get) => ({
     }),
   createDesign: (type, name, init) => {
     const s0 = get();
-    const max = PLANS.find((p) => p.id === s0.plan)!.maxDesigns + 4; // +4 demo seeds
+    const max = (PREMIUM_FREE ? 500 : PLANS.find((p) => p.id === s0.plan)!.maxDesigns) + 4; // +4 demo seeds
     if (s0.designs.length >= max) return '';
     const d = newDesign(type, name);
     init?.(d);
@@ -299,7 +299,7 @@ export const useApp = create<AppState>((set, get) => ({
   addMotif: (m) => {
     const s = get();
     const d = s.activeDesign();
-    if (s.plan === 'free' && d.motifs.length >= 3) return false;
+    if (!PREMIUM_FREE && s.plan === 'free' && d.motifs.length >= 3) return false;
     s.updateDesign((x) => { x.motifs = [...x.motifs, { ...m, uid: uid() }]; });
     return true;
   },

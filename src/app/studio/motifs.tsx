@@ -11,7 +11,7 @@ import { MOTIF_LIBRARY, MotifShape, TECHNIQUES, Technique, ZONES, Zone, motifCos
 import { StudioNav } from '@/studio/StudioChrome';
 import { MotifIcon } from '@/studio/MotifIcon';
 import { PartKey } from '@/studio/model';
-import { rupee } from '@/config/pricing';
+import { PREMIUM_FREE, rupee } from '@/config/pricing';
 
 const COLORS = ['#E2C178', '#F3D68A', '#D9D9D9', '#FFFFFF', '#C2185B', '#0B5D3F', '#9E1B32', '#1F2F5C'];
 const PART_OF: Record<Zone, PartKey> = {
@@ -138,7 +138,7 @@ export default function MotifStudio() {
 
         <Row style={{ justifyContent: 'space-between', marginTop: 18 }}>
           <T v="headlineSm">On this design</T>
-          {plan === 'free' ? <Tag label={`${d.motifs.length}/3 free`} /> : null}
+          {plan === 'free' && !PREMIUM_FREE ? <Tag label={`${d.motifs.length}/3 free`} /> : null}
         </Row>
         {d.motifs.length === 0 ? <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>No small designs yet — add one above.</T> : null}
         <View style={{ gap: 8, marginTop: 10 }}>
