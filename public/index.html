@@ -53,11 +53,11 @@
     </style>
     <style id="dm-boot-style">
       html, body { background: #000000; }
-      /* the DP mark shows in the middle at once while the app loads; the intro film starts from this same picture */
+      /* a soft glow sits in the middle while the app loads; the intro's DP mark then animates in right on it */
       #dm-boot { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; }
       #dm-boot .m { position: relative; width: min(41.667vw, 23.4375vh); height: min(41.667vw, 23.4375vh); }
       #dm-boot .g { position: absolute; left: -75%; top: -75%; width: 250%; height: 250%; border-radius: 50%;
-        background: radial-gradient(closest-side, rgba(255,255,255,0.28), rgba(185,190,198,0.08) 45%, rgba(0,0,0,0) 100%); }
+        background: radial-gradient(closest-side, rgba(255,255,255,0.126), rgba(185,190,198,0.036) 45%, rgba(0,0,0,0) 100%); }
       #dm-boot img { position: absolute; inset: 0; width: 100%; height: 100%; }
     </style>
   </head>
@@ -67,7 +67,7 @@
       <p>Design sarees, lehengas, kurtis, sherwanis and more in a 3D studio, try them on virtually, and get them stitched by verified boutiques with secure escrow payments.</p>
       <p>Please enable JavaScript to use Dressmate.</p>
     </noscript>
-    <div id="dm-boot" aria-hidden="true"><div class="m"><div class="g"></div><img src="/brand/dp-d-light.png" alt="" /><img src="/brand/dp-p.png" alt="" /></div></div>
+    <div id="dm-boot" aria-hidden="true"><div class="m"><div class="g"></div></div></div>
     <div id="root"></div>
   </body>
 </html>
