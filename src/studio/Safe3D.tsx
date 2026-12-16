@@ -2,7 +2,6 @@ import React from 'react';
 import { Platform, View } from 'react-native';
 import { T } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { colors } from '@/theme';
 
 /** true when this browser can draw WebGL (always true on native, where expo-gl provides it) */
 export function canDraw3D(): boolean {
@@ -15,12 +14,15 @@ export function canDraw3D(): boolean {
   }
 }
 
+/** a mid grey that reads on both the dark studio stage and the light pages */
+const MUTED = '#8E8E93';
+
 function Fallback({ reason }: { reason: string }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8, backgroundColor: '#EDEBE6' }}>
-      <Icon name="view_in_ar" size={32} color={colors.outline} />
-      <T v="titleSm" style={{ textAlign: 'center' }}>3D view can't start here</T>
-      <T v="bodySm" color={colors.onSurfaceVariant} style={{ textAlign: 'center', maxWidth: 320 }}>{reason}</T>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8, backgroundColor: 'transparent' }}>
+      <Icon name="view_in_ar" size={32} color={MUTED} />
+      <T v="titleSm" color={MUTED} style={{ textAlign: 'center' }}>3D view can't start here</T>
+      <T v="bodySm" color={MUTED} style={{ textAlign: 'center', maxWidth: 320 }}>{reason}</T>
     </View>
   );
 }
