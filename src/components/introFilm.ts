@@ -63,7 +63,7 @@ const GLINT = [6.5, 7.2];
 const TAG = 7.1;
 const OUT = [9.2, 10.6];
 /** pre-roll: the DP mark flies toward the viewer before the film starts */
-export const PRE = 2.6;
+export const PRE = 3.2;
 export const DURATION = PRE + OUT[1];
 const HZ = 330; // horizon line (stage y)
 
@@ -316,11 +316,11 @@ export function scene(t: number, theme: IntroTheme, v: View, home = '#FFFFFF'): 
 function zoomIn(t: number, theme: IntroTheme, v: View): El[] {
   const L = LOOKS[theme];
   const cx = 180, cy = 320;
-  const u = seg(t, 0.25, 2.05); // flight
-  const grow = Math.pow(u, 2.4); // slow at first, then rushing in
-  const size = 36 * Math.pow(70, grow); // 36 -> ~2500 stage units: fills and passes the screen
-  const appear = easeOut(seg(t, 0.25, 0.75));
-  const pass = 1 - ease(seg(t, 1.75, 2.1)); // fades as it goes past the camera
+  const u = seg(t, 0.2, 3.0); // flight: a steady 2.8 s approach
+  const grow = Math.pow(u, 1.7); // gentle at first, building toward the screen
+  const size = 36 * Math.pow(55, grow); // 36 -> ~2500 stage units: fills and passes the screen
+  const appear = easeOut(seg(t, 0.2, 0.9));
+  const pass = 1 - ease(seg(t, 2.75, 3.05)); // fades as it goes past the camera
   const stop = (offset: number, stopColor: string, stopOpacity?: number): El => ({ tag: 'stop', props: { offset, stopColor, stopOpacity } });
   const out: El[] = [
     { tag: 'defs', children: [
@@ -330,11 +330,11 @@ function zoomIn(t: number, theme: IntroTheme, v: View): El[] {
     full(v, L.bg),
   ];
   // streaks of light rushing outward, as if flying through space toward the viewer
-  const speed = ease(seg(t, 0.6, 1.9)) * pass;
+  const speed = ease(seg(t, 0.6, 2.8)) * pass;
   if (speed > 0.02) {
     for (let i = 0; i < 40; i++) {
       const a = rand(i + 300) * Math.PI * 2;
-      const d0 = 30 + ((rand(i + 340) * 400 + t * 520 * (0.6 + rand(i + 380))) % 520);
+      const d0 = 30 + ((rand(i + 340) * 400 + t * 300 * (0.6 + rand(i + 380))) % 520);
       const len = 8 + 70 * speed * (d0 / 520);
       const x1 = cx + Math.cos(a) * d0, y1 = cy + Math.sin(a) * d0;
       const x2 = cx + Math.cos(a) * (d0 + len), y2 = cy + Math.sin(a) * (d0 + len);
@@ -347,7 +347,7 @@ function zoomIn(t: number, theme: IntroTheme, v: View): El[] {
     // a short motion trail behind the mark gives the rush a sense of speed
     const trail = [0.86, 0.74, 0.62];
     trail.forEach((k, i) => {
-      const o = op * 0.22 * (1 - i * 0.3) * ease(seg(t, 0.8, 1.6));
+      const o = op * 0.22 * (1 - i * 0.3) * ease(seg(t, 1.4, 2.5));
       if (o < 0.01) return;
       const s2 = size * k;
       out.push({ tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(cx - s2 / 2), y: r1(cy - s2 / 2), width: r1(s2), height: r1(s2), opacity: r2(o) } });
@@ -358,7 +358,7 @@ function zoomIn(t: number, theme: IntroTheme, v: View): El[] {
   }
   out.push(full(v, 'url(#zvig)'));
   // as it passes the camera: a flash of white light, then back to black for the film
-  const flash = Math.sin(Math.PI * seg(t, 1.8, 2.45));
+  const flash = Math.sin(Math.PI * seg(t, 2.8, 3.2));
   if (flash > 0) out.push(full(v, L.light, 0.9 * flash));
   return out;
 }
