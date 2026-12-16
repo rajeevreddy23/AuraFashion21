@@ -77,7 +77,7 @@ export default function Assistant() {
     const id = createDesign(idea.spec.type.value, idea.preview.name, (d) => applySpec(d, idea.spec, uid));
     if (!id) { toast('Your plan’s design limit is reached. Delete a design or upgrade to add more.'); return; }
     toast('Opened in the studio');
-    router.push('/studio/sketch');
+    router.push(idea.spec.type.value === 'saree' || idea.spec.type.value === 'blouse' ? '/studio/pattern' : '/studio/drape');
   };
 
   return (
