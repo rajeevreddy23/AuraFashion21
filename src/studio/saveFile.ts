@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { toBase64 } from './export/bytes';
+import { canDownload, isImageMime } from '@/services/paidGate';
 export { toBase64, utf8, zipFiles } from './export/bytes';
 
 export function safeName(name: string) {
@@ -13,6 +14,7 @@ export function safeName(name: string) {
 
 /** data is text, raw bytes, or { base64 } (already encoded, e.g. a PNG from a canvas) */
 export async function saveFile(fileName: string, data: string | Uint8Array | { base64: string }, mime: string) {
+  if (isImageMime(mime) && !canDownload()) return;
   if (Platform.OS === 'web') {
     let blob: Blob;
     if (typeof data === 'string') blob = new Blob([data], { type: mime });

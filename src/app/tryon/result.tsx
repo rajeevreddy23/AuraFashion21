@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { canDownload } from '@/services/paidGate';
 import { PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors, fonts, radius, shadow } from '@/theme';
@@ -45,6 +46,7 @@ export default function Result() {
   const resultSrc = showOriginal ? t.photo?.uri : t.resultUri ?? 'tryon-result';
 
   const download = async () => {
+    if (!canDownload()) return;
     if (Platform.OS === 'web' && t.resultUri && /^(https?:|blob:|data:)/.test(t.resultUri)) {
       const a = document.createElement('a');
       a.href = t.resultUri;

@@ -34,6 +34,7 @@ const GROUPS: { k: string; t: string; z: string; items: Tile[] }[] = [
       { i: 'view_in_ar', t: '3D view', z: '3d view', s: 'Turn your design in 3D', zs: 'spin it', href: '/studio/view' },
       { i: 'brush', t: 'Heritage motifs', z: 'motifs', s: 'Zari, buttas and borders', zs: 'cute motifs', href: '/studio/motifs' },
       { i: 'dashboard', t: 'Moodboard', z: 'moodboard', s: 'Collect ideas in one place', zs: 'pin the vibe', href: '/studio/moodboard' },
+      { i: 'auto_awesome', t: 'Ask Dressmate', z: 'ask the AI', s: 'Design ideas from your words', zs: 'spill the vibe', href: '/studio/assistant' },
       { i: 'style', t: 'Personal stylist', z: 'stylist', s: 'Looks matched to you', zs: 'outfit ideas', href: '/studio/stylist' },
     ],
   },

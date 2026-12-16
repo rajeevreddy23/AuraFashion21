@@ -63,6 +63,7 @@ export default function Login() {
     const r = await auth.firebase(u, view);
     setAuthToken(r.token);
     login(r.user.name || u.displayName || 'Dressmate user', r.user.phone || r.user.email || ident, r.user.roles, view);
+    if ((r.user as { studio_unlocked?: boolean }).studio_unlocked) useApp.getState().unlockStudio();
     await loginGuard.success();
     setMfaStep(false);
     if (r.user.mfa_required && !r.user.mfa) {
@@ -171,6 +172,7 @@ export default function Login() {
       const r = await auth.login(ident, pw, view);
       setAuthToken(r.token);
       login(r.user.name, ident, r.user.roles, view);
+      if ((r.user as { studio_unlocked?: boolean }).studio_unlocked) useApp.getState().unlockStudio();
       await loginGuard.success();
       const granted = useApp.getState().role;
       router.replace(granted === 'boutique' ? '/boutique' : granted === 'admin' ? '/admin' : '/(tabs)/home');

@@ -174,7 +174,7 @@ export const useApp = create<AppState>((set, get) => ({
     set({ role: r });
     return true;
   },
-  logout: () => { auth.logout().catch(() => {}); firebaseSignOut(); setAuthToken(null); set({ user: null, roles: ['shopper'], role: 'shopper', cart: [], tryOn: { mode: 'normal', consent: { self: false, terms: false } } }); },
+  logout: () => { auth.logout().catch(() => {}); firebaseSignOut(); setAuthToken(null); set({ user: null, roles: ['shopper'], role: 'shopper', studioUnlocked: false, plan: 'free', cart: [], tryOn: { mode: 'normal', consent: { self: false, terms: false } } }); },
 
   usage: { day: today(), counts: {}, month: month(), designUsed: 0, hdUsed: 0 },
   canStartTryOn: (mode) => {

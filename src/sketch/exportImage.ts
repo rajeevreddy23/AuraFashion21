@@ -3,6 +3,7 @@
  * Web: serialise the on-screen SVG and rasterise it on a canvas. Native: react-native-svg toDataURL.
  * The same PNG is what we upload as the "sketch" for realistic garment generation.
  */
+import { canDownload } from '@/services/paidGate';
 import { Platform } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -41,6 +42,7 @@ export async function exportPng(key: 'front' | 'back', scale = 3): Promise<strin
 
 /** Save / share the PNG with the user (download on web, share sheet on phones). */
 export async function downloadPng(base64: string, name: string) {
+  if (!canDownload()) return;
   const safe = name.replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\s+/g, '-') || 'dressmate-design';
   if (Platform.OS === 'web') {
     const a = document.createElement('a');
@@ -58,6 +60,7 @@ export async function downloadPng(base64: string, name: string) {
 
 /** Download a generated image (signed link or data URI) to the user's device. */
 export async function downloadUri(uri: string, name: string) {
+  if (!canDownload()) return;
   if (uri.startsWith('data:image/png;base64,')) return downloadPng(uri.split(',')[1], name);
   const safe = name.replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\s+/g, '-') || 'dressmate-design';
   if (Platform.OS === 'web') {
