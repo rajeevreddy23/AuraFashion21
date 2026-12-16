@@ -10,7 +10,7 @@
  *  6.2  an anamorphic flare passes through the name and a glint runs across the letters.
  *  7.1  the tagline and a small credit line appear.
  *  9.2  the bars open and the picture fades away straight into the login page.
- * Before all this (PRE): the DP mark animates in, in the middle of the screen, then moves back into the dark.
+ * Before all this (PRE): the DP mark animates in and stays on the screen while the film builds round it.
  *
  * Pure scene description: scene(t, theme, view, home) returns the SVG element tree for time t on a 360 x 640
  * stage that fitView grows to fill any screen.
@@ -63,11 +63,11 @@ const FLARE = [6.2, 7.4];
 const GLINT = [6.5, 7.2];
 const TAG = 7.1;
 const OUT = [9.2, 10.6];
-/** opening: the DP mark animates in, in the middle of the screen (the page shows its soft glow while the app
- *  loads), holds a moment, then moves back into the distance and the film begins */
-export const PRE = 3.5;
+/** opening: the DP mark animates in on the screen (the page shows its soft glow there while the app loads) and
+ *  stays put; the film's stage then builds around it and it settles above the name */
+export const PRE = 2.3;
 /** the mark's size and centre in stage units at the very start; public/index.html shows it at the same place */
-export const BOOT_MARK = { size: 150, cx: 180, cy: 320 };
+export const BOOT_MARK = { size: 132, cx: 180, cy: 222 };
 export const DURATION = PRE + OUT[1];
 /** how much of the picture is left: 1 while the film plays, falling to 0 as it hands over to the page underneath */
 export const filmOpacity = (t: number) => 1 - ease(seg(t - PRE, OUT[0] + 0.5, OUT[1]));
@@ -237,7 +237,8 @@ function brand(t: number, v: View, L: Look, theme: IntroTheme): El[] {
 /** the DP mark's own two seconds: a soft halo swells in the dark, two fine rings draw round it, the D rises in,
  *  the P curve slides into it, a sweep of light crosses the mark, then it shrinks up to sit above the name */
 function logo(t: number, v: View, L: Look, theme: IntroTheme): El[] {
-  if (t < LOGO[0]) return [];
+  const held = PRE > 0; // the opening already animated the mark in; here it simply stays, then settles
+  if (t < LOGO[0] && !held) return [];
   const out: El[] = [];
   const fade = 1 - ease(seg(t, OUT[0], OUT[1] - 0.3));
   const push = lerp(1, 1.06, ease(seg(t, RISE[0], OUT[1])));
@@ -248,14 +249,14 @@ function logo(t: number, v: View, L: Look, theme: IntroTheme): El[] {
   const settle = ease(seg(t, LOGO[1] - 0.45, LOGO[1] + 0.25));
   const ms = lerp(startMs, endMs, settle), cy = lerp(startCy, endCy, settle);
   // the halo: swells up first, then calms to a soft glow behind the settled mark
-  const halo = easeOut(seg(t, LOGO[0], LOGO[0] + 0.7)) * lerp(1, 0.4, settle) * fade;
+  const halo = (held ? 1 : easeOut(seg(t, LOGO[0], LOGO[0] + 0.7))) * lerp(1, 0.4, settle) * fade;
   const breathe = 1 + 0.04 * Math.sin(t * 2.2);
   if (halo > 0) {
     out.push({ tag: 'circle', props: { cx: 180, cy: r1(cy), r: r1(ms * 1.9 * breathe), fill: 'url(#halo)', opacity: r2(halo) } });
     out.push({ tag: 'circle', props: { cx: 180, cy: r1(cy), r: r1(ms * 0.95), fill: 'url(#flare)', opacity: r2(0.22 * halo) } });
   }
   // two fine rings draw round the mark in opposite directions, then fade as it settles
-  const ringOn = (1 - settle) * fade;
+  const ringOn = held ? 0 : (1 - settle) * fade;
   [[0.74, 0.0, 1], [0.9, 0.18, -1]].forEach(([rk, delay, dir]) => {
     const k = ease(seg(t, LOGO[0] + 0.15 + delay, LOGO[0] + 1.05 + delay));
     if (k <= 0 || ringOn <= 0) return;
@@ -271,16 +272,16 @@ function logo(t: number, v: View, L: Look, theme: IntroTheme): El[] {
     out.push({ tag: 'circle', props: { cx: r1(180 + Math.cos(a) * R), cy: r1(cy + Math.sin(a) * R), r: r2(0.6 + rand(i + 300) * 0.9), fill: L.light, opacity: r2(0.8 * sp * tw) } });
   }
   // the D rises in and grows to size, then the P slides into it
-  const md = easeOut(seg(t, LOGO[0] + 0.35, LOGO[0] + 1.0)) * fade;
+  const md = (held ? 1 : easeOut(seg(t, LOGO[0] + 0.35, LOGO[0] + 1.0))) * fade;
   if (md > 0) {
     const s = ms * lerp(0.86, 1, md), x = 180 - s / 2, y = cy - s / 2 + lerp(10, 0, md);
     out.push({ tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(x), y: r1(y), width: r1(s), height: r1(s), opacity: r2(md) } });
-    const mp = easeOut(seg(t, LOGO[0] + 0.85, LOGO[0] + 1.45)) * fade;
+    const mp = (held ? 1 : easeOut(seg(t, LOGO[0] + 0.85, LOGO[0] + 1.45))) * fade;
     if (mp > 0) out.push({ tag: 'image', props: { href: MARK_P, x: r1(x + lerp(s * 0.18, 0, mp)), y: r1(y), width: r1(s), height: r1(s), opacity: r2(mp) } });
   }
   // a sweep of light crosses the finished mark
   const g = seg(t, LOGO[0] + 1.4, LOGO[0] + 1.9);
-  if (g > 0 && g < 1) {
+  if (!held && g > 0 && g < 1) {
     const gx = lerp(180 - ms * 0.6, 180 + ms * 0.6, ease(g));
     out.push({ tag: 'ellipse', props: { cx: r1(gx), cy: r1(cy), rx: r1(ms * 0.1), ry: r1(ms * 0.55), fill: 'url(#flare)', opacity: r2(0.6 * Math.sin(Math.PI * g) * fade), transform: `rotate(18 ${r1(gx)} ${r1(cy)})` } });
   }
@@ -319,57 +320,50 @@ export function scene(t: number, theme: IntroTheme, v: View, home = 'none'): El[
   return film(t - PRE, theme, v, home);
 }
 
-/** the mark animates in, in the middle of the screen: a soft glow swells, two fine rings draw round it, the D rises
- *  in, the P curve slides into it and a sweep of light crosses it. It holds, then moves back into the dark. */
+/** the mark animates in where it will stay: a soft glow swells, two fine rings draw round it, the D rises in,
+ *  the P curve slides into it and a sweep of light crosses it. It does not move away: the film carries on round it. */
 function opening(t: number, theme: IntroTheme, v: View): El[] {
   const L = LOOKS[theme];
-  const { size, cx, cy } = BOOT_MARK;
-  const back = ease(seg(t, 2.3, PRE)); // 0 = in front, 1 = far away
-  const k = Math.pow(0.06, back); // perspective shrink
-  const ms = size * k;
-  const y = lerp(cy, HZ - 40, back);
-  const gone = 1 - ease(seg(t, PRE - 0.45, PRE));
+  const { size: ms, cx, cy: y } = BOOT_MARK;
   const stop = (offset: number, stopColor: string, stopOpacity?: number): El => ({ tag: 'stop', props: { offset, stopColor, stopOpacity } });
   const out: El[] = [
     { tag: 'defs', children: [
-      { tag: 'radialGradient', props: { id: 'oglow' }, children: [stop(0, L.light, 0.28), stop(0.45, L.metal, 0.08), stop(1, L.bg, 0)] },
+      { tag: 'radialGradient', props: { id: 'halo' }, children: [stop(0, L.light, 0.42), stop(0.35, L.metal, 0.16), stop(1, L.bg, 0)] },
       { tag: 'radialGradient', props: { id: 'osweep' }, children: [stop(0, L.light, 0.9), stop(1, L.light, 0)] },
     ] },
     full(v, L.bg),
   ];
-  // glow: already faintly there from the loading page, swells up, then softens
-  const breathe = 1 + 0.04 * Math.sin(t * 2.4);
-  const glow = (0.45 + 0.55 * easeOut(seg(t, 0, 0.7))) * lerp(1, 0.75, ease(seg(t, 1.6, 2.3))) * (1 - 0.7 * back) * gone;
-  if (glow > 0.01) out.push({ tag: 'circle', props: { cx, cy: r1(y), r: r1(ms * 1.25 * breathe), fill: 'url(#oglow)', opacity: r2(glow) } });
-  // two rings draw round the mark in opposite directions, then fade before it moves back
-  const ringOn = (1 - ease(seg(t, 1.9, 2.4))) * gone;
-  [[0.7, 0, 1], [0.86, 0.18, -1]].forEach(([rk, delay, dir]) => {
+  // the glow (already faintly there from the loading page) swells to the strength the film keeps it at
+  const breathe = 1 + 0.04 * Math.sin((t - PRE) * 2.2);
+  const glow = 0.45 + 0.55 * easeOut(seg(t, 0, 0.7));
+  out.push({ tag: 'circle', props: { cx, cy: y, r: r1(ms * 1.9 * breathe), fill: 'url(#halo)', opacity: r2(glow) } });
+  // two rings draw round the mark in opposite directions, then fade
+  const ringOn = 1 - ease(seg(t, 1.7, PRE));
+  [[0.74, 0, 1], [0.9, 0.18, -1]].forEach(([rk, delay, dir]) => {
     const p = ease(seg(t, 0.1 + delay, 1.0 + delay));
     if (p <= 0 || ringOn <= 0.01) return;
     const R = ms * rk, C = 2 * Math.PI * R;
-    out.push({ tag: 'circle', props: { cx, cy: r1(y), r: r1(R), fill: 'none', stroke: L.light, strokeWidth: 0.7, strokeDasharray: `${r1(C)} ${r1(C)}`, strokeDashoffset: r1(C * (1 - p) * dir), opacity: r2(0.55 * ringOn), transform: `rotate(${r1(-90 + t * 20 * dir)} ${cx} ${r1(y)})` } });
+    out.push({ tag: 'circle', props: { cx, cy: y, r: r1(R), fill: 'none', stroke: L.light, strokeWidth: 0.7, strokeDasharray: `${r1(C)} ${r1(C)}`, strokeDashoffset: r1(C * (1 - p) * dir), opacity: r2(0.55 * ringOn), transform: `rotate(${r1(-90 + t * 20 * dir)} ${cx} ${y})` } });
   });
-  // sparks turning on the outer ring
   const sp = easeOut(seg(t, 0.7, 1.2)) * ringOn;
   for (let i = 0; sp > 0.01 && i < 12; i++) {
     const a = (i / 12) * Math.PI * 2 + t * 0.8;
-    const R = ms * (0.88 + 0.05 * Math.sin(t * 1.7 + i));
+    const R = ms * (0.9 + 0.05 * Math.sin(t * 1.7 + i));
     const tw = 0.4 + 0.6 * Math.sin(t * 3 + i * 1.3) ** 2;
     out.push({ tag: 'circle', props: { cx: r1(cx + Math.cos(a) * R), cy: r1(y + Math.sin(a) * R), r: r2(0.7 + rand(i + 500) * 1.0), fill: L.light, opacity: r2(0.8 * sp * tw) } });
   }
   // the D rises in and grows to size, then the P slides into it
-  const md = easeOut(seg(t, 0.3, 1.0)) * gone;
+  const md = easeOut(seg(t, 0.3, 1.0));
   if (md > 0.01) {
-    const s = ms * lerp(0.84, 1, md), x = cx - s / 2, yy = y - s / 2 + lerp(14 * k, 0, md);
+    const s = ms * lerp(0.84, 1, md), x = cx - s / 2, yy = y - s / 2 + lerp(14, 0, md);
     out.push({ tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(x), y: r1(yy), width: r2(s), height: r2(s), opacity: r2(md) } });
-    const mp = easeOut(seg(t, 0.9, 1.5)) * gone;
+    const mp = easeOut(seg(t, 0.9, 1.5));
     if (mp > 0.01) out.push({ tag: 'image', props: { href: MARK_P, x: r1(x + lerp(s * 0.2, 0, mp)), y: r1(yy), width: r2(s), height: r2(s), opacity: r2(mp) } });
   }
-  // a sweep of light crosses the finished mark
   const g = seg(t, 1.5, 2.05);
   if (g > 0 && g < 1) {
     const gx = lerp(cx - ms * 0.6, cx + ms * 0.6, ease(g));
-    out.push({ tag: 'ellipse', props: { cx: r1(gx), cy: r1(y), rx: r1(ms * 0.1), ry: r1(ms * 0.55), fill: 'url(#osweep)', opacity: r2(0.55 * Math.sin(Math.PI * g)), transform: `rotate(18 ${r1(gx)} ${r1(y)})` } });
+    out.push({ tag: 'ellipse', props: { cx: r1(gx), cy: y, rx: r1(ms * 0.1), ry: r1(ms * 0.55), fill: 'url(#osweep)', opacity: r2(0.55 * Math.sin(Math.PI * g)), transform: `rotate(18 ${r1(gx)} ${y})` } });
   }
   return out;
 }

@@ -55,9 +55,9 @@
       html, body { background: #000000; }
       /* a soft glow sits in the middle while the app loads; the intro's DP mark then animates in right on it */
       #dm-boot { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; }
-      #dm-boot .m { position: relative; width: min(41.667vw, 23.4375vh); height: min(41.667vw, 23.4375vh); }
-      #dm-boot .g { position: absolute; left: -75%; top: -75%; width: 250%; height: 250%; border-radius: 50%;
-        background: radial-gradient(closest-side, rgba(255,255,255,0.126), rgba(185,190,198,0.036) 45%, rgba(0,0,0,0) 100%); }
+      #dm-boot .m { position: relative; width: min(36.667vw, 20.625vh); height: min(36.667vw, 20.625vh); transform: translateY(calc(-1 * min(27.222vw, 15.3125vh))); }
+      #dm-boot .g { position: absolute; left: -140%; top: -140%; width: 380%; height: 380%; border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(255,255,255,0.19), rgba(185,190,198,0.072) 35%, rgba(0,0,0,0) 100%); }
       #dm-boot img { position: absolute; inset: 0; width: 100%; height: 100%; }
     </style>
   </head>
