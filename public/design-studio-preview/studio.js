@@ -402,7 +402,7 @@ function loadProject(id) {
   return Promise.all(waits).then(() => p);
 }
 function libList() { return store.get(LIB) || []; }
-function thumbOf(p) { const c = mkCanvas(225, 300), x = c.getContext('2d'); x.scale(.25, .25); drawFigure(x, p, 'front', {}); return c.toDataURL('image/jpeg', .8); }
+function thumbOf(p) { const c = mkCanvas(225, 300), x = c.getContext('2d'); x.fillStyle = '#EDE8E0'; x.fillRect(0, 0, 225, 300); x.scale(.25, .25); drawFigure(x, p, 'front', {}); return c.toDataURL('image/jpeg', .8); }
 function saveProject(p, quiet) {
   p.updated = Date.now();
   const ok = store.set('dm2d.p.' + p.id, serialize(p));
@@ -900,10 +900,10 @@ function drawTry(result) {
   else { tx.fillStyle = '#9a958c'; tx.font = '600 34px DMSans, sans-serif'; tx.textAlign = 'center'; tx.fillText('Add a full-body photo', 450, 600); }
   if (result) {
     const g = mkCanvas(900, 1200), gx = g.getContext('2d'); drawFigure(gx, S.p, 'front', { model: false });
-    const m = mkCanvas(900, 1200), mx = m.getContext('2d'); mx.drawImage(g, 0, 0); mx.globalCompositeOperation = 'multiply'; mx.globalAlpha = .35; mx.drawImage(tcv, 0, 0); mx.globalAlpha = 1; mx.globalCompositeOperation = 'destination-in'; mx.drawImage(g, 0, 0);
-    tx.drawImage(m, 0, 0);
+    tx.drawImage(g, 0, 0);
   } else {
     tx.save(); tx.setLineDash([10, 9]); tx.lineWidth = 3; tx.strokeStyle = 'rgba(217,180,90,.95)'; tx.fillStyle = 'rgba(217,180,90,.95)'; tx.font = '600 22px DMSans, sans-serif';
+    tx.textAlign = 'left';
     for (const [y, n, x0, x1] of [[250, 'Shoulders', 320, 580], [470, 'Waist', 365, 535], [1150, 'Feet', 360, 540]]) { tx.beginPath(); tx.moveTo(x0, y); tx.lineTo(x1, y); tx.stroke(); tx.fillText(n, x1 + 14, y + 7); }
     tx.beginPath(); tx.ellipse(450, 120, 62, 82, 0, 0, 7); tx.stroke(); tx.restore();
   }
@@ -976,6 +976,7 @@ async function boot() {
     const ids = lib.filter(e => e.sample); for (const e of ids) { const p = await loadProject(e.id); if (p) SAMPLES[p.gid === 'saree' ? 'saree' : 'tee'] = p; }
     if (!SAMPLES.saree) SAMPLES.saree = sampleSaree(); if (!SAMPLES.tee) SAMPLES.tee = sampleTee();
   }
+  if (store.get('dm2d.v') !== 2) { lib = libList(); for (const e of lib) { const p = await loadProject(e.id); if (p) e.thumb = thumbOf(p); } store.set(LIB, lib); store.set('dm2d.v', 2); }
   const h = location.hash.slice(1);
   if (q.get('open')) { S.p = SAMPLES[q.get('open')] || SAMPLES.saree; S.pid = q.get('part') || G[S.p.gid].parts[0].id; if (q.get('tab')) S.tab = q.get('tab'); if (q.get('tool')) S.tool = q.get('tool'); }
   go(SCREENS[h] ? h : 'home', false);
