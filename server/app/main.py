@@ -24,6 +24,8 @@ from .security import (check_media_sig, client_ip, global_limit, hit_or_429, cur
                        rate_limit, require_role, sanitize_image, sign_media, verified_user, verify_app_check, verify_firebase_token)
 from . import services as S
 from . import integrations as AI
+from .ops import api as OPS, capture as OPS_CAPTURE, core as OPS_CORE, policy as OPS_POLICY
+from .ops.config import ops_settings
 
 log = logging.getLogger("dressmate")
 sec = logging.getLogger("dressmate.security")  # security events: failed sign-ins, blocks, role changes
@@ -34,22 +36,57 @@ pricing.assert_all_profitable()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
-    stop = asyncio.Event()
-    task = asyncio.create_task(S.worker_loop(stop)) if settings.env != "test" else None
+    worker = {"stop": asyncio.Event(), "task": None}
+    if settings.env != "test":
+        worker["task"] = asyncio.create_task(S.worker_loop(worker["stop"]))
+    loop = asyncio.get_running_loop()
+
+    async def _restart_worker() -> bool:
+        t = worker["task"]
+        if t and not t.done():
+            worker["stop"].set()
+            try:
+                await asyncio.wait_for(t, 10)
+            except (asyncio.TimeoutError, Exception):  # noqa: BLE001  a stuck worker is cancelled instead
+                t.cancel()
+        worker["stop"] = asyncio.Event()
+        worker["task"] = asyncio.create_task(S.worker_loop(worker["stop"]))
+        await asyncio.sleep(0.2)
+        return not worker["task"].done()
+
+    # the operations agents run in threads; these let them restart / check the job worker on this event loop
+    OPS_POLICY.worker_restart_hook = lambda: asyncio.run_coroutine_threadsafe(_restart_worker(), loop).result(20)
+    OPS_POLICY.worker_alive_hook = lambda: bool(worker["task"] and not worker["task"].done())
+    ops_stop = asyncio.Event()
+    ops_task = asyncio.create_task(OPS_CORE.scheduler_loop(ops_stop)) if ops_settings.enabled else None
     yield
-    stop.set()
-    if task:
-        await task
+    ops_stop.set()
+    worker["stop"].set()
+    for t in (ops_task, worker["task"]):
+        if t:
+            try:
+                await asyncio.wait_for(t, 30)
+            except asyncio.TimeoutError:
+                t.cancel()
 
 
 app = FastAPI(title="Dressmate API", lifespan=lifespan,
               docs_url=None if settings.env == "prod" else "/docs", redoc_url=None, openapi_url=None if settings.env == "prod" else "/openapi.json")
 app.include_router(AI.router)
+app.include_router(OPS.router)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST", "PUT", "DELETE"],
                    allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Firebase-AppCheck"], allow_credentials=False)
 
 
-APPCHECK_EXEMPT = ("/webhooks/",)  # server-to-server calls (Razorpay) carry their own signature
+# server-to-server calls (Razorpay, the outside ops wake-up) carry their own secret; the error reporter must work even
+# when App Check itself is what broke
+APPCHECK_EXEMPT = ("/webhooks/", "/ops/tick", "/ops/client-errors")
+
+
+def _ops_probe(request: Request) -> bool:
+    """The uptime agent's own end-to-end calls (design save, upload) carry the ops secret instead of an App Check token."""
+    v = request.headers.get("x-ops-probe", "")
+    return bool(ops_settings.cron_secret and v and hmac.compare_digest(v.encode(), ops_settings.cron_secret.encode()))
 
 
 @app.middleware("http")
@@ -60,6 +97,8 @@ async def hardening(request: Request, call_next):
             return JSONResponse({"detail": "Content-Length required"}, 411)  # no unbounded streaming bodies
         if cl and (not cl.isdigit() or int(cl) > settings.max_upload_bytes + 64_000):
             return JSONResponse({"detail": "Request too large"}, 413)
+    if request.method != "OPTIONS" and OPS_POLICY.is_blocked(client_ip(request)):
+        return JSONResponse({"detail": "Too many requests"}, 429)  # blocked for a while by the security agent (Group B)
     if request.method != "OPTIONS":
         try:
             global_limit(request)
@@ -67,7 +106,7 @@ async def hardening(request: Request, call_next):
             sec.warning("rate_limited ip=%s path=%s", client_ip(request), request.url.path[:80])
             return JSONResponse({"detail": e.detail}, e.status_code, headers=e.headers)
     if settings.appcheck_mode != "off" and request.method in ("POST", "PUT", "PATCH", "DELETE") \
-            and not request.url.path.startswith(APPCHECK_EXEMPT):
+            and not request.url.path.startswith(APPCHECK_EXEMPT) and not _ops_probe(request):
         try:
             await run_in_threadpool(verify_app_check, request.headers.get("x-firebase-appcheck", ""))
         except ValueError:
@@ -79,6 +118,10 @@ async def hardening(request: Request, call_next):
     except Exception:
         log.exception("Unhandled error on %s %s", request.method, request.url.path)  # logged server-side only
         return JSONResponse({"detail": "Server error"}, 500)  # never leak stack traces
+    if resp.status_code in (401, 403) and request.method != "OPTIONS":
+        OPS_CAPTURE.record("denied", str(resp.status_code), f"{request.method} {request.url.path[:80]}",
+                           {"path": request.url.path[:120], "method": request.method}, ip=client_ip(request),
+                           fp=OPS_CAPTURE.fingerprint("denied", request.url.path[:80]))
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
@@ -447,6 +490,8 @@ def create_job(body: JobIn, user: User = Depends(current_user), db: Session = De
     product = pricing.JOBS[body.kind]
 
     def go():
+        if OPS_POLICY.ai_paused():
+            raise HTTPException(503, "AI features are paused for a short while. Please try again later.")
         if not slot_available(product.slot, product.max_provider_usd):
             raise HTTPException(503, "This option is temporarily unavailable")
         if S.started_today(db, user.id, body.kind) >= product.daily_cap:
@@ -607,6 +652,7 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
         elif evt.get("event") == "payment.failed" and p.status == "created":
             p.status = "failed"
     db.commit()
+    await run_in_threadpool(OPS_CORE.request_run, "payments", "razorpay webhook")  # payments agent re-checks soon after
     return {"ok": True}
 
 

@@ -41,6 +41,16 @@ export default function Admin() {
         }
         footer={<Button title={losses.length ? 'Fix loss-making prices to save' : 'Save Pricing Table'} icon="save" loading={busy} disabled={losses.length > 0} onPress={save} />}
       >
+        <Card onPress={() => router.push('/admin/ops' as never)} style={{ marginTop: 12, padding: 14 }}>
+          <Row>
+            <Icon name="monitor_heart" color={colors.primary} />
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <T v="titleSm">AURA Autonomous Command Center</T>
+              <T v="bodySm" color={colors.onSurfaceVariant}>8 operations agents: uptime, bugs, payments, security, AI, data, support, releases</T>
+            </View>
+            <Icon name="chevron_right" color={colors.onSurfaceVariant} />
+          </Row>
+        </Card>
         <Row gap={10} style={{ marginTop: 12 }}>
           {[['Try-ons today', '4,812'], ['Success rate', '97.6%'], ['Open disputes', '3']].map(([l, v]) => (
             <Card key={l} style={{ flex: 1, padding: 12 }}><T v="labelSm" color={colors.onSurfaceVariant}>{l}</T><Num v="titleLg">{v}</Num></Card>

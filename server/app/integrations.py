@@ -62,6 +62,9 @@ def gate(user: User) -> None:
 @asynccontextmanager
 async def charged(db: Session, user: User, tool: str):
     """Live AI calls are paid per use from the wallet (price list: pricing.AI_TOOLS), refunded if the engine fails."""
+    from .ops import policy as ops_policy
+    if ops_policy.ai_paused():
+        raise HTTPException(503, "AI features are paused for a short while. Please try again later.")
     price = pricing.AI_TOOLS[tool][1] * 100
     ref = f"ai:{tool}:{uuid.uuid4().hex}"
     with S.user_lock(user.id):

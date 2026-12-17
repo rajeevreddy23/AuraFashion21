@@ -1,0 +1,34 @@
+# Wakes the Dressmate server once an hour so the operations agents keep their schedule even when the free
+# Render plan has put the server to sleep. It only calls POST /ops/tick with a shared secret; the server decides
+# what is due. Needs two repository secrets: OPS_API_URL (the Render address) and OPS_CRON_SECRET (same value as
+# on Render). Without them the job does nothing. Public repositories get these minutes free.
+name: ops-tick
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: ops-tick
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Wake the server and run what is due
+        env:
+          OPS_API_URL: ${{ secrets.OPS_API_URL }}
+          OPS_CRON_SECRET: ${{ secrets.OPS_CRON_SECRET }}
+        run: |
+          if [ -z "$OPS_API_URL" ] || [ -z "$OPS_CRON_SECRET" ]; then
+            echo "OPS_API_URL / OPS_CRON_SECRET not set: nothing to do"; exit 0
+          fi
+          # first call may wait for a sleeping server to start
+          for i in 1 2 3; do
+            code=$(curl -s -o /tmp/out.json -w '%{http_code}' --max-time 600 -X POST \
+              -H "X-Ops-Cron-Secret: $OPS_CRON_SECRET" "$OPS_API_URL/ops/tick") || code=000
+            echo "attempt $i: HTTP $code"; [ "$code" = "200" ] && { cat /tmp/out.json; exit 0; }
+            sleep 30
+          done
+          exit 1

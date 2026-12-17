@@ -321,3 +321,87 @@ export const admin = {
     return http<{ ok: boolean }>('/admin/pricing', { method: 'PUT', body: JSON.stringify(table) });
   },
 };
+
+/* ------------------------------------------------------------------ operations (AURA Autonomous Command Center) */
+/**
+ * The Command Center only shows what the backend's agents really measured.
+ * With no backend configured (DEMO), every call fails with OPS_NOT_CONNECTED and the screens say so.
+ * There is deliberately no demo data here: a monitoring screen must never show made-up results.
+ */
+export const OPS_NOT_CONNECTED = 'NOT CONNECTED: no backend is configured for this build (EXPO_PUBLIC_API_URL is empty)';
+export type OpsCheckStatus = 'ok' | 'warn' | 'fail' | 'error' | 'not_connected' | 'not_applicable' | 'skipped';
+export type OpsSeverity = 'critical' | 'high' | 'medium' | 'low';
+export interface OpsPermission { key: string; group: 'A' | 'B' | 'C'; label: string; on: boolean }
+export interface OpsSchedule { type: 'interval' | 'daily' | 'weekly'; minutes?: number; at?: string; day?: number }
+export interface OpsAgent {
+  id: string; number: number; name: string; description: string; watches: string[];
+  enabled: boolean; paused: boolean; schedule: OpsSchedule; schedule_text: string; default_schedule: OpsSchedule; timezone: string;
+  permissions: OpsPermission[]; next_run_at: string | null; retry_at: string | null; last_run_at: string | null;
+  last_success_at: string | null; last_status: string; consecutive_failures: number; missed_runs: number; verified: boolean;
+  open_issues?: number;
+}
+export interface OpsCheck { name: string; status: OpsCheckStatus; detail: string; metrics?: Record<string, unknown>; service?: string }
+export interface OpsRun {
+  id: string; agent_id: string; trigger: string; status: string; attempt: number; created_at: string | null;
+  started_at: string | null; finished_at: string | null; duration_ms: number | null; summary: string | null; error: string | null;
+  counts: Partial<Record<OpsCheckStatus, number>>; checks?: OpsCheck[]; log?: string[];
+}
+export interface OpsIssue {
+  id: string; agent_id: string; service: string; severity: OpsSeverity; title: string; evidence: Record<string, unknown> | null;
+  root_cause: string | null; recommendation: string | null; action_taken: string | null; verification: string | null;
+  status: 'open' | 'acknowledged' | 'resolved'; correlation_id: string | null; occurrences: number; first_seen: string | null;
+  last_seen: string | null; resolved_at: string | null; auto_resolved: boolean;
+}
+export interface OpsAction {
+  id: string; agent_id: string; issue_id: string | null; group: 'A' | 'B' | 'C'; kind: string; description: string; status: string;
+  result: string | null; verification: string | null; decided_by: string | null; decided_at: string | null; executed_at: string | null;
+  created_at: string | null; can_execute: boolean;
+}
+export interface OpsOverview {
+  now: string; timezone: string; release: string; env: string;
+  scheduler: { enabled: boolean; heartbeat_at: string | null; heartbeat_source: string | null; external_tick_at: string | null; tick_seconds: number; always_on: boolean | null; note: string };
+  agents: OpsAgent[]; issues: { open: number; by_severity: Record<OpsSeverity, number> };
+  pending_approvals: number; ai_paused: boolean;
+  alerts: Record<'telegram' | 'webhook' | 'email', boolean>;
+  integrations: { name: string; connected: boolean; needs: string }[];
+  not_connected_checks: { agent: string; name: string; detail: string }[];
+}
+export interface OpsAgentDetail { agent: OpsAgent; latest: OpsRun | null; runs: OpsRun[]; issues: OpsIssue[]; actions: OpsAction[] }
+export interface OpsReport { id: string; kind: string; period: string; text: string; created_at: string | null }
+
+const opsHttp = <T,>(path: string, init?: RequestInit) => {
+  if (DEMO) return Promise.reject(new Error(OPS_NOT_CONNECTED));
+  return http<T>('/ops' + path, init);
+};
+const opsPost = <T,>(path: string, body?: unknown) =>
+  opsHttp<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const ops = {
+  overview: () => opsHttp<OpsOverview>('/overview'),
+  agent: (id: string) => opsHttp<OpsAgentDetail>(`/agents/${encodeURIComponent(id)}`),
+  run: (id: string) => opsHttp<OpsRun>(`/runs/${encodeURIComponent(id)}`),
+  issues: (status: 'open' | 'resolved' | 'all' = 'open') => opsHttp<OpsIssue[]>(`/issues?status=${status}`),
+  actions: (status = 'pending_approval') => opsHttp<OpsAction[]>(`/actions?status=${encodeURIComponent(status)}`),
+  reports: () => opsHttp<OpsReport[]>('/reports'),
+  previewReport: () => opsPost<{ text: string }>('/reports/preview'),
+  feedback: () => opsHttp<{ id: string; category: string; screen: string; rating: number | null; message: string; urgent: boolean; triaged: boolean; draft_reply: string | null; created_at: string | null }[]>('/feedback'),
+  backups: () => opsHttp<{ id: string; size_bytes: number; encrypted: boolean; row_counts: Record<string, number> | null; status: string; verified_at: string | null; restore_tested_at: string | null; restore_result: string | null; created_at: string | null }[]>('/backups'),
+  notifications: () => opsHttp<{ id: string; severity: string; subject: string; channels: Record<string, string> | null; created_at: string | null }[]>('/notifications'),
+  runNow: (id: string) => opsPost<{ run_id: string; status: string }>(`/agents/${encodeURIComponent(id)}/run`),
+  pause: (id: string) => opsPost<{ paused: boolean }>(`/agents/${encodeURIComponent(id)}/pause`),
+  resume: (id: string) => opsPost<{ paused: boolean; next_run_at: string | null }>(`/agents/${encodeURIComponent(id)}/resume`),
+  setSchedule: (id: string, s: OpsSchedule) =>
+    opsHttp<{ schedule: OpsSchedule; schedule_text: string; next_run_at: string | null }>(`/agents/${encodeURIComponent(id)}/schedule`, { method: 'PUT', body: JSON.stringify(s) }),
+  setPermission: (id: string, key: string, on: boolean) =>
+    opsHttp<{ permissions: Record<string, boolean> }>(`/agents/${encodeURIComponent(id)}/permissions`, { method: 'PUT', body: JSON.stringify({ key, on }) }),
+  ack: (issueId: string) => opsPost<{ status: string }>(`/issues/${encodeURIComponent(issueId)}/ack`),
+  approve: (actionId: string) => opsPost<OpsAction>(`/actions/${encodeURIComponent(actionId)}/approve`),
+  reject: (actionId: string) => opsPost<OpsAction>(`/actions/${encodeURIComponent(actionId)}/reject`),
+  resumeAi: () => opsPost<{ ai_paused: boolean }>('/ai/resume'),
+  testAlert: () => opsPost<{ channels: Record<string, string> | null }>('/test-alert'),
+  /** Signed-in users: in-app feedback or a problem report. Goes to the support agent. */
+  sendFeedback: (message: string, category: string, screen = '', rating?: number) => {
+    if (DEMO) return Promise.reject(new Error('Feedback needs the live service, which is not connected in this build'));
+    return http<{ id: string; received: boolean }>('/ops/feedback', { method: 'POST', body: JSON.stringify({ message, category, screen, rating }) });
+  },
+};

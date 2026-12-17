@@ -23,6 +23,7 @@ def get_db():
 
 def init_db() -> None:
     from . import models  # noqa: F401  (register tables)
+    from .ops import models as _ops  # noqa: F401  (operations tables)
     Base.metadata.create_all(engine)
     _upgrade_users()
 

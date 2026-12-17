@@ -16,12 +16,15 @@ import { startProjectPersistence } from '@/studio/projectStore';
 import { ShareIntentProvider } from 'expo-share-intent';
 import { ShareIntentRouter } from '@/components/ShareIntentRouter';
 import { RouteSeo } from '@/components/Seo';
+import { installErrorReporter, setErrorScreen } from '@/services/errorReporter';
 
 export default function RootLayout() {
   const pathname = usePathname();
   const [restored, setRestored] = useState(false);
   useEffect(() => { restoreStash().finally(() => setRestored(true)); }, []);
   useEffect(() => { startProjectPersistence(); }, []);
+  useEffect(() => { installErrorReporter(); }, []);
+  useEffect(() => { setErrorScreen(pathname); }, [pathname]);
   const [loaded] = useFonts({
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
