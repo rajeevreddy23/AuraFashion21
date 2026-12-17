@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Dressmate 2D design studio preview</title>
+<meta name="claude:search" content="A clickable preview of a 2D fashion design studio for the Dressmate app. You pick Traditional or Gen-Z, a garment and one of its parts, then draw on that part with brushes, shapes, patterns, layers and fabric, see the whole outfit assembled, run a stand-in for AI image generation and photo try-on, and keep designs in a library. Dark atelier workspace with an ivory drawing area, like a digital fashion designer's studio.">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<div id="devbar">
+  <span class="devlabel">Preview as</span>
+  <div class="seg" id="devseg">
+    <button data-dev="phone">Phone</button>
+    <button data-dev="tablet">Tablet</button>
+    <button data-dev="desktop" class="on">Desktop</button>
+  </div>
+  <span class="devnote">Preview only. Nothing here changes the live app.</span>
+</div>
+
+<div id="stage">
+<div id="app" class="desktop">
+
+  <!-- top bar, shared by all screens -->
+  <header id="top">
+    <button class="ib" id="backBtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ttl">
+      <div class="eyebrow" id="topEyebrow">Aura Studios</div>
+      <h1 id="topTitle">Design your own outfit</h1>
+    </div>
+    <div class="topR" id="topStudio">
+      <button class="ib hide-m" id="undoBtn" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+      <button class="ib hide-m" id="redoBtn" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+      <div class="seg sm" id="viewSeg"><button data-v="front" class="on">Front</button><button data-v="back">Back</button></div>
+      <span class="pill" id="savedPill">Saved</span>
+      <button class="btn pri" id="toOutfit">Preview outfit</button>
+    </div>
+    <div class="topR" id="topLib"><button class="btn ghost" id="libBtn"><svg viewBox="0 0 24 24"><path d="M4 5h6v14H4zM14 5h6v6h-6zM14 15h6v4h-6z"/></svg><span>My designs</span></button></div>
+  </header>
+
+  <!-- 1. choose category -->
+  <section class="screen" id="s-home">
+    <div class="scroll pad">
+      <div class="hero">
+        <p class="kicker">New in the studio</p>
+        <h2 class="serif">Design your own outfit</h2>
+        <p class="lead">Draw on every part of a garment, from a saree's pallu to a hoodie's hood, then let AI turn it into a photo and try it on you.</p>
+      </div>
+      <div class="cats">
+        <button class="cat" data-cat="trad">
+          <canvas class="catart" data-art="trad" width="520" height="360"></canvas>
+          <div class="catT"><strong>Traditional</strong><span>Sarees, blouses, lehengas, kurtis, anarkalis and more</span></div>
+        </button>
+        <button class="cat" data-cat="genz">
+          <canvas class="catart" data-art="genz" width="520" height="360"></canvas>
+          <div class="catT"><strong>Gen-Z and modern</strong><span>Tees, hoodies, jeans, cargos, co-ords and streetwear</span></div>
+        </button>
+      </div>
+      <div class="rowh"><h3>Continue designing</h3><button class="lnk" data-go="library">See all</button></div>
+      <div class="hstrip" id="recentStrip"></div>
+      <div class="steps">
+        <h3>How it works</h3>
+        <ol id="flowSteps"></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. choose garment -->
+  <section class="screen" id="s-garments">
+    <div class="scroll pad">
+      <div class="seg wide" id="catSeg"><button data-cat="trad">Traditional</button><button data-cat="genz">Gen-Z and modern</button></div>
+      <p class="sub" id="garSub">Pick a garment. Every one opens split into parts you can design one by one.</p>
+      <div class="ggrid" id="garGrid"></div>
+    </div>
+  </section>
+
+  <!-- 3. choose part -->
+  <section class="screen" id="s-parts">
+    <div class="scroll pad">
+      <p class="sub" id="partsSub"></p>
+      <div class="pgrid" id="partGrid"></div>
+      <div class="sticky-cta"><button class="btn pri big" data-go="outfit">Preview the complete outfit</button></div>
+    </div>
+  </section>
+
+  <!-- 4. studio -->
+  <section class="screen" id="s-studio">
+    <div class="studio">
+      <nav class="rail" id="rail"></nav>
+      <div class="cwrap" id="cwrap">
+        <div class="partbar" id="partBar"></div>
+        <canvas id="cv"></canvas>
+        <div class="floatL">
+          <button class="ib sm" id="zoomOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button class="zv" id="zoomVal">100%</button>
+          <button class="ib sm" id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <div class="floatR">
+          <label class="ref"><span>Garment guide</span><input type="range" id="refOp" min="0" max="100" value="70"><b id="refVal">70%</b></label>
+        </div>
+        <div class="hud" id="hud">Pen · 8 px · Layer 1</div>
+        <div class="aibar" id="aiBar" hidden>
+          <span id="aiMsg">AI changed the border.</span>
+          <button class="btn sm ghost" id="aiReject">Undo it</button>
+          <button class="btn sm pri" id="aiAccept">Keep it</button>
+        </div>
+      </div>
+      <aside class="panel" id="panel">
+        <div class="ptabs" id="ptabs"></div>
+        <div class="pbody" id="pbody"></div>
+      </aside>
+    </div>
+    <div class="mtools" id="mtools"></div>
+  </section>
+
+  <!-- 5. assembled outfit -->
+  <section class="screen" id="s-outfit">
+    <div class="outfit">
+      <div class="ofig"><canvas id="ocv" width="900" height="1200"></canvas>
+        <div class="seg sm ofv" id="ofView"><button data-v="front" class="on">Front</button><button data-v="back">Back</button></div>
+      </div>
+      <div class="oside scroll">
+        <p class="kicker">Complete outfit</p>
+        <h2 class="serif" id="ofTitle">Saree</h2>
+        <p class="sub">Every part you designed, put together on the figure. Tap a part to go back and change it.</p>
+        <div class="ochips" id="ofParts"></div>
+        <div class="ofab" id="ofFab"></div>
+        <button class="btn pri big gen" id="genBtn"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Generate final outfit</button>
+        <p class="fine">In the app this sends your design to the image AI (₹15 per photo in today's price list). This preview shows a stand-in.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. generate + result -->
+  <section class="screen" id="s-result">
+    <div class="outfit">
+      <div class="ofig photo"><canvas id="rcv" width="900" height="1200"></canvas>
+        <div class="gen-ov" id="genOv">
+          <div class="gbox">
+            <p class="kicker">Generating your outfit</p>
+            <ol id="genSteps"></ol>
+            <div class="bar"><i id="genBar"></i></div>
+          </div>
+        </div>
+        <span class="stamp">Stand-in image</span>
+      </div>
+      <div class="oside scroll">
+        <p class="kicker">Final outfit</p>
+        <h2 class="serif" id="resTitle">Your saree</h2>
+        <div class="choice">
+          <button class="opt on" id="optView"><strong>View final outfit</strong><span>Full photo, zoom into any detail</span></button>
+          <button class="opt" id="optTry"><strong>Try on my photo</strong><span>See it on you, same design</span></button>
+        </div>
+        <details class="spec"><summary>What the AI receives</summary><pre id="specJson"></pre></details>
+        <p class="fine">The AI is told to keep every colour, border, motif, sleeve, neckline and proportion exactly as drawn. The real photo comes from the image model; this preview draws your design on the figure instead.</p>
+        <div class="row2">
+          <button class="btn ghost" id="saveImg">Save image</button>
+          <button class="btn ghost" id="regen">Generate again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. try on -->
+  <section class="screen" id="s-tryon">
+    <div class="outfit">
+      <div class="ofig photo"><canvas id="tcv" width="900" height="1200"></canvas>
+        <div class="gen-ov" id="tryOv" hidden>
+          <div class="gbox"><p class="kicker">Dressing you</p><ol id="trySteps"></ol><div class="bar"><i id="tryBar"></i></div></div>
+        </div>
+        <span class="stamp" id="tryStamp">Position your photo</span>
+      </div>
+      <div class="oside scroll">
+        <p class="kicker">Try on my photo</p>
+        <h2 class="serif">See it on you</h2>
+        <div id="tryStep1">
+          <p class="sub">Use a full-body photo, standing straight, arms a little away from the body.</p>
+          <div class="row2">
+            <label class="btn ghost file"><input type="file" accept="image/*" capture="environment" id="camIn">Take a photo</label>
+            <label class="btn ghost file"><input type="file" accept="image/*" id="galIn">Upload from gallery</label>
+          </div>
+          <button class="lnk" id="sampleBtn">Use the sample photo</button>
+          <div class="adj">
+            <label>Size<input type="range" id="tScale" min="60" max="160" value="100"></label>
+            <p class="fine">Drag the photo so the dotted guide sits on the body: shoulders, waist and feet.</p>
+          </div>
+          <button class="btn pri big" id="tryGo" disabled>Try it on</button>
+          <p class="fine">Your photo stays private to your account. In the app the try-on AI keeps your face, body and pose (₹19 per try-on in today's price list).</p>
+        </div>
+        <div id="tryStep2" hidden>
+          <p class="sub">Stand-in result: your design laid over the photo. The real try-on AI adds true folds, shadows and lighting.</p>
+          <div class="row2"><button class="btn ghost" id="tryAgain">Change photo</button><button class="btn pri" id="trySave">Save to my designs</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. library -->
+  <section class="screen" id="s-library">
+    <div class="scroll pad">
+      <div class="lhead">
+        <div class="seg" id="libSeg"><button data-f="all" class="on">All</button><button data-f="trad">Traditional</button><button data-f="genz">Gen-Z</button></div>
+        <button class="btn pri" data-go="home">New design</button>
+      </div>
+      <div class="lgrid" id="libGrid"></div>
+    </div>
+  </section>
+
+  <!-- sheets and dialogs -->
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true">
+    <h3 id="dlgT">Title</h3>
+    <div id="dlgB"></div>
+    <div class="dlgA" id="dlgA"></div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+</div>
+<input type="file" id="patIn" accept="image/*" hidden>
+<script src="studio.js"></script>
+</body>
+</html>
