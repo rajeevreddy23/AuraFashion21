@@ -334,7 +334,7 @@ function splash(t: number, theme: IntroTheme, v: View): El[] {
     { tag: 'circle', props: { cx, cy, r: r1(ms * 1.7), fill: 'url(#sglow)', opacity: r2(a) } },
     { tag: 'image', props: { href: theme === 'genz' ? MARK_D_GOLDEN : MARK_D_LIGHT, x: r1(x), y: r1(y), width: r1(ms), height: r1(ms), opacity: r2(a) } },
   ];
-  const pa = easeOut(seg(t, 0.45, 1.05));
+  const pa = easeOut(seg(t, 0.1, 0.8));
   if (pa > 0.01) out.push({ tag: 'image', props: { href: MARK_P, x: r1(x + lerp(ms * 0.11, 0, pa)), y: r1(y), width: r1(ms), height: r1(ms), opacity: r2(pa) } });
   const sh = seg(t, 1.2, 1.85);
   if (sh > 0 && sh < 1) {
@@ -343,7 +343,7 @@ function splash(t: number, theme: IntroTheme, v: View): El[] {
       { tag: 'rect', props: { x: r1(sx), y: r1(y - 10), width: r1(ms * 0.22), height: r1(ms + 20), fill: 'url(#sshine)', opacity: r2(0.35 * Math.sin(Math.PI * sh)), transform: `skewX(-18)` } },
     ] });
   }
-  const ta = easeOut(seg(t, 0.8, 1.4));
+  const ta = easeOut(seg(t, 0.1, 0.8));
   if (ta > 0.01) {
     out.push({ tag: 'text', props: { x: cx, y: r1(cy + ms / 2 + 34 + lerp(4, 0, ta)), fill: L.light, fontSize: 21, letterSpacing: 6, textAnchor: 'middle', fontFamily: L.font, opacity: r2(0.92 * ta) }, children: ['DRESSMATE'] });
     out.push({ tag: 'text', props: { x: cx, y: r1(cy + ms / 2 + 58), fill: L.tag, fontSize: 8, letterSpacing: 2.4, textAnchor: 'middle', fontFamily: L.sans, opacity: r2(0.75 * ta) }, children: ['DESIGN · TRY · TAILOR'] });
