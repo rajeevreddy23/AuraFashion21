@@ -176,3 +176,82 @@ def test_spoofed_forwarded_for_cannot_dodge_rate_limits(monkeypatch):
     assert security.client_ip(req) == "203.0.113.9"
     monkeypatch.setattr(security.settings, "trust_proxy", False)
     assert security.client_ip(req) == "10.0.0.1"
+
+
+# ------------------------------------------------------------------ lasting data (Dec 17, part 2)
+def test_postgres_links_from_neon_or_render_use_the_installed_driver():
+    from app.config import _normalize_db_url
+    assert _normalize_db_url("postgres://u:p@h/db?sslmode=require") == "postgresql+psycopg://u:p@h/db?sslmode=require"
+    assert _normalize_db_url("postgresql://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
+    assert _normalize_db_url("postgresql+psycopg://u@h/db") == "postgresql+psycopg://u@h/db"
+    assert _normalize_db_url("sqlite:///./aura.db") == "sqlite:///./aura.db"
+
+
+class _FakeBucket:
+    """Stands in for an S3/R2 client: keeps objects in memory."""
+    def __init__(self):
+        self.objects = {}
+
+    def put_object(self, Bucket, Key, Body, ContentType):
+        self.objects[(Bucket, Key)] = Body
+
+    def get_object(self, Bucket, Key):
+        return {"Body": io.BytesIO(self.objects[(Bucket, Key)])}
+
+    def delete_object(self, Bucket, Key):
+        self.objects.pop((Bucket, Key), None)
+
+
+def test_photos_go_to_the_bucket_when_one_is_set(c, monkeypatch):
+    from app import storage
+    bucket = _FakeBucket()
+    monkeypatch.setattr(storage.settings, "s3_bucket", "dressmate-media")
+    monkeypatch.setattr(storage.settings, "s3_endpoint", "https://acct.r2.cloudflarestorage.com")
+    monkeypatch.setattr(storage.settings, "s3_access_key_id", "id")
+    monkeypatch.setattr(storage.settings, "s3_secret_access_key", "secret")
+    monkeypatch.setattr(storage, "_client", lambda: bucket)
+    a = login(c, "9717000004")
+    asset_id = upload(c, a, "photo")
+    with SessionLocal() as db:
+        from app.models import Asset
+        row = db.get(Asset, asset_id)
+        assert row.path.startswith("s3:") and not os.path.exists(row.path)  # nothing on the local disk
+        assert len(bucket.objects) == 1
+    url = c.get(f"/assets/{asset_id}/url", headers=a).json()["url"]
+    r = c.get(url[url.index("/media/"):])  # the signed media link serves the photo from the bucket
+    assert r.status_code == 200 and r.content[:2] == b"\xff\xd8"
+    with SessionLocal() as db:
+        S.delete_asset(db.get(Asset, asset_id))
+        db.commit()
+    assert bucket.objects == {}  # deleting the photo removes it from the bucket too
+    assert c.get(url[url.index("/media/"):]).status_code == 404
+
+
+def test_photos_stay_on_disk_without_a_bucket(c):
+    a = login(c, "9717000005")
+    asset_id = upload(c, a, "photo")
+    with SessionLocal() as db:
+        from app.models import Asset
+        row = db.get(Asset, asset_id)
+        assert not row.path.startswith("s3:") and os.path.exists(row.path)
+
+
+def test_wallet_row_lock_does_not_block_job_inserts():
+    """On Postgres, FOR UPDATE on the user row waits for every open job/ledger insert (they hold KEY SHARE),
+    while those requests wait for the app lock: parallel wallet try-ons froze. FOR NO KEY UPDATE avoids that."""
+    from sqlalchemy.dialects import postgresql
+    seen = []
+
+    class Db:
+        def execute(self, stmt):
+            seen.append(str(stmt.compile(dialect=postgresql.dialect())))
+
+        def scalar(self, *_a, **_k):
+            return 10_000
+
+    S.hold_funds.__globals__["ledger_add"], orig = (lambda *a, **k: True), S.ledger_add
+    try:
+        S.hold_funds(Db(), type("U", (), {"id": "u1"})(), 500, "j1")
+    finally:
+        S.hold_funds.__globals__["ledger_add"] = orig
+    assert seen and seen[0].endswith("FOR NO KEY UPDATE")

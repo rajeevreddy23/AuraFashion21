@@ -9,7 +9,7 @@ from typing import Literal
 from starlette.concurrency import run_in_threadpool
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -402,7 +402,14 @@ def media(asset_id: str, u: str, e: int, s: str, db: Session = Depends(get_db)):
     a = db.get(Asset, asset_id)
     if not a or a.deleted:
         raise not_found()
-    return FileResponse(a.path, media_type=a.mime, headers={"Cache-Control": "private, max-age=300"})
+    try:
+        data = S.read_asset(a)
+    except (FileNotFoundError, OSError):
+        raise not_found()
+    except Exception:  # noqa: BLE001  bucket errors: answer 404, details only in the server log
+        log.exception("media read failed for %s", asset_id)
+        raise not_found()
+    return Response(content=data, media_type=a.mime, headers={"Cache-Control": "private, max-age=300"})
 
 
 # ================================================================== jobs: generation + try-on (Phases 2, 3, 6)

@@ -1,6 +1,9 @@
 # Render Blueprint for the Dressmate API (FastAPI). In Render: New > Blueprint > pick this repo.
-# This starts in TEST mode (mock AI, dev OTP 123456, SQLite). Before real users:
-# set APP_ENV=prod, AUTH_MODE=firebase, a Postgres DATABASE_URL, Razorpay keys and PROVIDER_MODE=live.
+# PRODUCTION settings. The free plan's disk is wiped on every restart and deploy, so nothing is kept on it:
+#   - data lives in Postgres (Neon free tier works): paste its connection link as DATABASE_URL
+#   - photos live in an S3-compatible bucket (Cloudflare R2 free tier works): S3_BUCKET, S3_ENDPOINT, keys
+# The server refuses to start in prod if any of these, or the secrets below, are missing (see server/app/config.py),
+# so fill every "sync: false" value in the Render dashboard BEFORE this file reaches the branch Render deploys.
 services:
   - type: web
     name: aura-fashion-api
@@ -14,15 +17,23 @@ services:
       - key: PYTHON_VERSION
         value: "3.12.8"
       - key: APP_ENV
-        value: dev
-      - key: AUTH_MODE
-        value: dev
-      # Demo sign-in code: Render generates a random one (see Environment in the Render dashboard).
-      # Without it the server turns demo sign-in off. Staff accounts never open with it.
-      - key: DEV_OTP
-        generateValue: true
-      - key: PROVIDER_MODE
-        value: mock
+        value: prod
+      - key: AUTH_MODE   # Firebase sign-in only; the demo sign-in code is switched off in prod
+        value: firebase
+      - key: PROVIDER_MODE   # live: an AI engine without its key shows as unavailable instead of selling mock results
+        value: live
+      - key: DATABASE_URL   # Neon (or any Postgres) connection link; postgres:// links are accepted as they are
+        sync: false
+      - key: S3_BUCKET   # photo bucket name, e.g. dressmate-media
+        sync: false
+      - key: S3_ENDPOINT   # Cloudflare R2: https://<account id>.r2.cloudflarestorage.com
+        sync: false
+      - key: S3_ACCESS_KEY_ID   # R2 API token with Object Read & Write on that bucket only
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_REGION
+        value: auto
       - key: FIREBASE_PROJECT_ID   # Firebase login: /auth/firebase accepts ID tokens from this project
         value: aura-70a87
       - key: FIREBASE_PROJECT_NUMBER   # App Check token audience
@@ -31,11 +42,12 @@ services:
         value: "off"
       - key: STAFF_MFA_REQUIRED   # set to "1" once 2-step login is switched on in Firebase
         value: "0"
-      - key: TRUST_PROXY   # Render's proxy puts the real client IP in X-Forwarded-For (used for rate limits)
+      - key: TRUST_PROXY   # client IP from Cloudflare's header, else the 2nd X-Forwarded-For hop from the right
         value: "1"
-      # In prod (APP_ENV=prod) drop http://localhost:8081: prod only accepts https:// origins.
-      - key: CORS_ORIGINS
-        value: https://aura-fashion-hazel.vercel.app,https://aura-fashion-rajeev-s-projects3.vercel.app,http://localhost:8081
+      - key: TRUST_PROXY_HOPS
+        value: "2"
+      - key: CORS_ORIGINS   # prod accepts https:// sites only
+        value: https://aura-fashion-hazel.vercel.app,https://aura-fashion-rajeev-s-projects3.vercel.app
       - key: JWT_SECRET
         generateValue: true
       - key: URL_SIGNING_SECRET

@@ -3,7 +3,6 @@ import asyncio
 import hashlib
 import hmac
 import logging
-import os
 import re
 import threading
 from datetime import datetime, timedelta
@@ -14,7 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import pricing
+from . import pricing, storage
 from .config import settings
 from .db import SessionLocal
 from .models import Asset, CustomRequest, Design, Job, LedgerEntry, Payment, User, now, uid
@@ -25,13 +24,9 @@ log = logging.getLogger("dressmate")
 # ------------------------------------------------------------------ storage
 def save_asset(db: Session, owner_id: str, kind: str, data: bytes, design_id: str | None = None,
                ttl_hours: int | None = None) -> Asset:
-    folder = os.path.join(settings.media_dir, owner_id)
-    os.makedirs(folder, exist_ok=True)
     a = Asset(id=uid(), owner_id=owner_id, kind=kind, design_id=design_id, mime="image/jpeg",
               expires_at=(now() + timedelta(hours=ttl_hours)) if ttl_hours else None, path="")
-    a.path = os.path.join(folder, f"{a.id}.jpg")
-    with open(a.path, "wb") as f:
-        f.write(data)
+    a.path = storage.put(owner_id, f"{a.id}.jpg", data, a.mime)
     db.add(a)
     db.flush()
     return a
@@ -45,16 +40,15 @@ def owned_asset(db: Session, user: User, asset_id: str | None, kinds: tuple[str,
 
 
 def read_asset(a: Asset) -> bytes:
-    with open(a.path, "rb") as f:
-        return f.read()
+    return storage.get(a.path)
 
 
 def delete_asset(a: Asset) -> None:
     a.deleted = True
     try:
-        os.remove(a.path)
-    except FileNotFoundError:
-        pass
+        storage.remove(a.path)
+    except Exception:  # noqa: BLE001  a storage hiccup must not undo the delete; the row is already marked deleted
+        log.warning("could not remove stored file for asset %s", a.id)
 
 
 def owned_design(db: Session, user: User, design_id: str | None) -> Design:
@@ -89,8 +83,10 @@ def ledger_add(db: Session, user_id: str, amount: int, kind: str, ref: str, note
 
 
 def hold_funds(db: Session, user: User, amount: int, job_id: str) -> None:
-    # The lock + SELECT ... FOR UPDATE (Postgres) stop two parallel requests spending the same rupee twice.
-    db.execute(select(User).where(User.id == user.id).with_for_update())
+    # The lock + a row lock (Postgres) stop two parallel requests spending the same rupee twice.
+    # FOR NO KEY UPDATE, not FOR UPDATE: inserting a job or ledger row takes a KEY SHARE lock on the user row,
+    # which FOR UPDATE waits for. Parallel requests then waited on each other forever (threads frozen).
+    db.execute(select(User).where(User.id == user.id).with_for_update(key_share=True))
     if balance(db, user.id) < amount:
         raise HTTPException(402, "Not enough wallet balance")
     ledger_add(db, user.id, -amount, "hold", job_id, "Charged for job")

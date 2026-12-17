@@ -521,11 +521,13 @@ def test_prod_config_rejects_weak_settings(monkeypatch):
     from app.config import Settings
     base = dict(APP_ENV="prod", AUTH_MODE="firebase", DATABASE_URL="postgresql://x", DATA_ENCRYPTION_KEY="k",
                 RAZORPAY_KEY_ID="a", RAZORPAY_KEY_SECRET="b", RAZORPAY_WEBHOOK_SECRET="c",
-                JWT_SECRET="j" * 40, URL_SIGNING_SECRET="u" * 40, CORS_ORIGINS="https://aura-fashion-hazel.vercel.app")
+                JWT_SECRET="j" * 40, URL_SIGNING_SECRET="u" * 40, CORS_ORIGINS="https://aura-fashion-hazel.vercel.app",
+                S3_BUCKET="m", S3_ENDPOINT="https://x.r2.cloudflarestorage.com", S3_ACCESS_KEY_ID="i", S3_SECRET_ACCESS_KEY="s")
     for k, v in base.items():
         monkeypatch.setenv(k, v)
     Settings().validate()  # good config passes
-    for bad in ({"JWT_SECRET": "short"}, {"URL_SIGNING_SECRET": "j" * 40}, {"CORS_ORIGINS": "http://localhost:8081"}, {"CORS_ORIGINS": "*"}):
+    for bad in ({"JWT_SECRET": "short"}, {"URL_SIGNING_SECRET": "j" * 40}, {"CORS_ORIGINS": "http://localhost:8081"}, {"CORS_ORIGINS": "*"},
+                {"S3_BUCKET": ""}, {"DATABASE_URL": "sqlite:///x.db"}, {"AUTH_MODE": "dev"}):
         for k, v in bad.items():
             monkeypatch.setenv(k, v)
         with pytest.raises(RuntimeError):
