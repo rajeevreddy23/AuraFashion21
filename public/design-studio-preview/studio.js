@@ -105,26 +105,26 @@ const mir = d => d.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, (m, x, y) =
 const R = (part, d, o = {}) => ({ part, d, ...o });
 const both = (part, d, o) => [R(part, d, o), R(part, mir(d), { ...o, flip: true })];
 const F = {}; // shared shapes
-F.blouseF = 'M352 300 Q392 282 410 262 Q450 318 490 262 Q508 282 548 300 L553 332 L546 388 Q450 398 354 388 L347 332 Z';
-F.blouseB = 'M347 262 L553 262 L553 332 L546 388 Q450 398 354 388 L347 332 Z M402 262 Q450 350 498 262 Z';
-F.capSleeve = 'M332 248 Q352 240 364 262 L352 300 L348 336 L316 350 L304 302 Q310 262 332 248 Z';
-F.neckF = 'M404 264 Q450 326 496 264 L508 268 Q450 346 392 268 Z';
-F.neckB = 'M398 262 Q450 356 502 262 L512 262 Q450 372 388 262 Z';
+F.blouseF = 'M330 250 L404 222 Q450 304 496 222 L570 250 L553 332 L546 388 Q450 398 354 388 L347 332 Z';
+F.blouseB = 'M330 250 L404 222 L496 222 L570 250 L553 332 L546 388 Q450 398 354 388 L347 332 Z M408 232 Q450 340 492 232 Z';
+F.capSleeve = 'M330 250 L352 300 L348 336 L316 350 L304 302 Q308 262 330 250 Z';
+F.neckF = 'M404 222 Q450 304 496 222 L508 226 Q450 322 392 226 Z';
+F.neckB = 'M408 232 Q450 340 492 232 L502 230 Q450 356 398 230 Z';
 F.waist = 'M354 380 Q450 390 546 380 L546 392 Q450 404 354 392 Z';
 F.sash = 'M370 478 Q418 432 466 360 Q514 296 546 258 L590 276 Q578 360 562 440 Q548 500 524 522 Q446 500 370 478 Z';
 F.sashEdge = 'M370 478 Q418 432 466 360 Q514 296 546 258 L558 262 Q526 304 478 368 Q430 438 382 486 Z';
 F.fall = 'M566 262 L606 278 L632 700 Q612 714 590 706 Z';
 F.fallBack = 'M322 250 L430 256 Q420 560 408 930 L330 944 Q300 600 322 250 Z';
 F.fallBackEdge = 'M430 256 L442 258 Q432 560 420 928 L408 930 Q420 560 430 256 Z';
-F.teeBody = (hem = 640) => `M336 246 Q400 260 418 262 Q450 292 482 262 Q500 260 564 246 L576 330 L580 ${hem} Q450 ${hem + 16} 320 ${hem} L324 330 Z`;
-F.teeBack = (hem = 640) => `M336 246 Q400 256 418 258 Q450 270 482 258 Q500 256 564 246 L576 330 L580 ${hem} Q450 ${hem + 16} 320 ${hem} L324 330 Z`;
-F.teeSleeve = 'M336 246 L324 330 L284 404 L258 376 Q288 284 336 246 Z';
+F.teeBody = (hem = 640) => `M330 250 L410 222 Q450 262 490 222 L570 250 L576 330 L580 ${hem} Q450 ${hem + 16} 320 ${hem} L324 330 Z`;
+F.teeBack = (hem = 640) => `M330 250 L410 222 Q450 236 490 222 L570 250 L576 330 L580 ${hem} Q450 ${hem + 16} 320 ${hem} L324 330 Z`;
+F.teeSleeve = 'M330 250 L324 330 L284 404 L258 376 Q284 284 330 250 Z';
 F.teeCuff = 'M284 404 L258 376 L250 386 L276 414 Z';
-F.longSleeve = 'M338 246 L326 332 L298 430 L286 566 L256 572 L262 404 Q290 290 338 246 Z';
+F.longSleeve = 'M330 250 L326 332 L298 430 L286 566 L256 572 L262 404 Q290 290 338 246 Z';
 F.longCuff = 'M286 546 L256 551 L255 580 L286 574 Z';
-F.collarTee = 'M416 260 Q450 290 484 260 L494 262 Q450 306 406 262 Z';
-F.collarBack = 'M418 254 Q450 268 482 254 L486 264 Q450 282 414 264 Z';
-F.neckTee = 'M398 270 Q450 322 502 270 L512 276 Q450 340 388 276 Z';
+F.collarTee = 'M410 222 Q450 262 490 222 L500 226 Q450 278 400 226 Z';
+F.collarBack = 'M410 222 Q450 236 490 222 L494 232 Q450 250 406 232 Z';
+F.neckTee = 'M400 228 Q450 280 500 228 L508 236 Q450 296 392 236 Z';
 F.hem = (y = 640) => `M320 ${y - 22} Q450 ${y - 6} 580 ${y - 22} L580 ${y} Q450 ${y + 16} 320 ${y} Z`;
 F.chest = 'M490 318 L540 318 L540 364 L515 374 L490 364 Z';
 F.legs = 'M372 468 Q450 460 528 468 L548 560 L562 1102 L478 1106 L455 640 L445 640 L422 1106 L338 1102 L352 560 Z';
@@ -134,22 +134,22 @@ F.ppockB = 'M382 502 L430 502 L428 552 L405 562 L382 552 Z';
 F.knee = 'M352 800 L428 800 L426 900 L348 900 Z';
 F.pcuff = 'M339 1074 L424 1078 L422 1106 L338 1102 Z';
 F.stitch = 'M347 560 L353 560 L344 1100 L338 1100 Z';
-F.tank = 'M352 300 Q400 268 418 262 Q450 300 482 262 Q500 268 548 300 L554 484 Q450 494 346 484 Z';
+F.tank = 'M352 300 L392 296 L394 220 L410 220 L414 284 Q450 300 486 284 L490 220 L506 220 L508 296 L548 300 L554 484 Q450 494 346 484 Z';
 F.skirtFiller = 'M366 470 Q450 462 534 470 L575 870 Q450 892 325 870 Z';
-F.kurta = (bot, flare) => `M336 248 Q400 262 416 262 Q450 300 484 262 Q500 262 564 248 L574 330 L560 470 L${560 + flare} ${bot} Q450 ${bot + 18} ${340 - flare} ${bot} L340 470 L326 330 Z`;
-F.kurtaB = (bot, flare) => `M336 248 Q400 256 416 256 Q450 272 484 256 Q500 256 564 248 L574 330 L560 470 L${560 + flare} ${bot} Q450 ${bot + 18} ${340 - flare} ${bot} L340 470 L326 330 Z`;
+F.kurta = (bot, flare) => `M330 250 L408 222 Q450 296 492 222 L570 250 L574 330 L560 470 L${560 + flare} ${bot} Q450 ${bot + 18} ${340 - flare} ${bot} L340 470 L326 330 Z`;
+F.kurtaB = (bot, flare) => `M330 250 L408 222 Q450 240 492 222 L570 250 L574 330 L560 470 L${560 + flare} ${bot} Q450 ${bot + 18} ${340 - flare} ${bot} L340 470 L326 330 Z`;
 F.kurtaHem = (bot, flare) => `M${340 - flare + 2} ${bot - 30} Q450 ${bot - 12} ${560 + flare - 2} ${bot - 30} L${560 + flare} ${bot} Q450 ${bot + 18} ${340 - flare} ${bot} Z`;
-F.threeQ = 'M336 248 L326 332 L294 448 L278 520 L252 512 L262 404 Q290 290 336 248 Z';
+F.threeQ = 'M330 250 L326 332 L294 448 L278 520 L252 512 L262 404 Q290 290 336 248 Z';
 F.salwar = 'M352 860 L548 860 L568 1100 L470 1108 L450 900 L430 1108 L332 1100 Z';
 F.lehenga = 'M368 470 Q450 462 532 470 L640 1122 Q450 1150 260 1122 Z';
 F.lehengaB = 'M266 1084 Q450 1112 634 1084 L640 1122 Q450 1150 260 1122 Z';
 F.skirt = 'M372 470 Q450 462 528 470 L590 870 Q450 892 310 870 Z';
 F.skirtHem = 'M314 840 Q450 862 586 840 L590 870 Q450 892 310 870 Z';
-F.hoodF = 'M372 252 Q394 224 450 218 Q506 224 528 252 L512 266 Q450 250 388 266 Z';
+F.hoodF = 'M366 236 Q392 200 450 194 Q508 200 534 236 L508 230 Q450 214 392 230 Z';
 F.hoodB = 'M382 250 Q450 228 518 250 L504 384 Q450 412 396 384 Z';
 F.kangaroo = 'M386 520 L514 520 L548 604 L352 604 Z';
-F.zip = 'M445 264 L455 264 L455 652 L445 652 Z';
-F.shirtCollar = 'M404 258 Q450 248 496 258 L512 290 Q480 276 450 300 Q420 276 388 290 Z';
+F.zip = 'M445 244 L455 244 L455 652 L445 652 Z';
+F.shirtCollar = 'M404 216 Q450 206 496 216 L514 252 Q480 238 450 262 Q420 238 386 252 Z';
 
 const blouseFront = [R('waist', F.waist), R('bfront', F.blouseF), ...both('sleeves', F.capSleeve), R('neck', F.neckF)];
 const blouseBack = [R('waist', F.waist), R('bback', F.blouseB, { evenodd: true }), ...both('sleeves', F.capSleeve), R('neck', F.neckB)];
@@ -159,12 +159,12 @@ const kurtaFig = (bot, flare, extra = []) => ({
 });
 const FIG = {
   saree: {
-    front: [R('body', 'M366 470 Q450 462 534 470 L560 560 L586 1122 Q450 1142 314 1122 L340 560 Z'), R('pleats', 'M416 478 L470 476 L506 1128 Q452 1136 388 1128 Z'), R('blow', 'M314 1092 Q450 1112 586 1092 L588 1124 Q450 1146 312 1124 Z'), ...blouseFront, R('pallu', F.sash), R('bup', F.sashEdge), R('pallu', F.fall, { crop: [0, .55, 1, 1] })],
+    front: [R('body', 'M366 470 Q450 462 534 470 L560 560 L586 1122 Q450 1142 314 1122 L340 560 Z'), R('pleats', 'M416 478 L470 476 L506 1128 Q452 1136 388 1128 Z'), R('blow', 'M314 1092 Q450 1112 586 1092 L588 1124 Q450 1146 312 1124 Z'), ...blouseFront, R('pallu', F.sash), R('bup', F.sashEdge), R('pallu', F.fall, { crop: [.4, .3, .6, 1] })],
     back: [R('body', 'M366 470 Q450 462 534 470 L560 560 L586 1122 Q450 1142 314 1122 L340 560 Z'), R('blow', 'M314 1092 Q450 1112 586 1092 L588 1124 Q450 1146 312 1124 Z'), ...blouseBack, R('pallu', F.fallBack), R('bup', F.fallBackEdge)],
   },
   blouse: { fill: [['#3a2c33', F.skirtFiller.replace('L575 870 Q450 892 325 870', 'L586 1122 Q450 1142 314 1122')]], front: blouseFront, back: blouseBack },
   lehenga: {
-    front: [R('skirt', F.lehenga), R('sborder', F.lehengaB), ...blouseFront, R('dupatta', F.sash), R('dupatta', F.fall, { crop: [0, .55, 1, 1] })],
+    front: [R('skirt', F.lehenga), R('sborder', F.lehengaB), ...blouseFront, R('dupatta', F.sash), R('dupatta', F.fall, { crop: [.4, .3, .6, 1] })],
     back: [R('skirt', F.lehenga), R('sborder', F.lehengaB), ...blouseBack, R('dupatta', F.fallBack)],
   },
   kurti: kurtaFig(900, 36),
@@ -259,7 +259,7 @@ const S = {
   ref: 70, tab: 'colour', sheetOpen: false, z: 1, px: 0, py: 0, clip: null, undo: [], redo: [], aiPending: null, uploadImg: null,
   font: 'Jakarta', libFilter: 'all',
 };
-let model = null; // sample photo
+let model = null, modelBack = null; // mannequin photos, front and back
 const uid = () => Math.random().toString(36).slice(2, 9);
 const garment = () => G[S.p.gid];
 const partDef = pid => garment().parts.find(q => q.id === pid);
@@ -344,7 +344,8 @@ function drawFigure(x, p, view, o = {}) {
   const fam = FIG[G[p.gid].fam], W = 900, H = 1200;
   x.save();
   if (o.bg) { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#EAE5DC'); g.addColorStop(.7, '#DCD5C9'); g.addColorStop(1, '#C9C1B4'); x.fillStyle = g; x.fillRect(0, 0, W, H); const f = x.createRadialGradient(450, 1150, 10, 450, 1150, 260); f.addColorStop(0, 'rgba(0,0,0,.28)'); f.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = f; x.fillRect(0, 1000, W, 200); }
-  if (o.model !== false && model) x.drawImage(model, 0, 0, W, H);
+  const body = view === 'back' && modelBack ? modelBack : model;
+  if (o.model !== false && body) x.drawImage(body, 0, 0, W, H);
   const regions = fam[view] || fam.front;
   for (const [col, d] of fam.fill || []) { const pa = new Path2D(d); x.fillStyle = col; x.fill(pa); shadeRegion(x, pa, bbox(d), .5); }
   for (const r of regions) {
@@ -362,6 +363,7 @@ function drawFigure(x, p, view, o = {}) {
     shadeRegion(x, pa, b, .32, r.evenodd);
     x.save(); x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = 1.2; x.stroke(pa); x.restore();
   }
+  if (o.model !== false && view === 'back' && modelBack) { x.save(); x.clip(new Path2D('M370 0 L530 0 L534 196 L546 214 L540 258 Q450 268 360 258 L354 214 L366 196 Z')); x.drawImage(modelBack, 0, 0, W, H); x.restore(); }
   if (o.bg) { const v = x.createRadialGradient(450, 520, 300, 450, 600, 820); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.25)'); x.fillStyle = v; x.fillRect(0, 0, W, H); }
   x.restore();
 }
@@ -475,8 +477,8 @@ function renderHome() {
   $$('.catart').forEach(c => {
     const x = c.getContext('2d'); x.fillStyle = c.dataset.art === 'trad' ? '#211A1C' : '#1B1A22'; x.fillRect(0, 0, 520, 360);
     const p = c.dataset.art === 'trad' ? SAMPLES.saree : SAMPLES.tee; if (!p) return;
-    x.save(); x.translate(c.dataset.art === 'trad' ? 150 : 150, -40); x.scale(.42, .42); drawFigure(x, p, 'front'); x.restore();
-    x.save(); x.translate(330, -40); x.scale(.42, .42); drawFigure(x, p, 'back'); x.restore();
+    const g = x.createRadialGradient(260, 200, 20, 260, 200, 300); g.addColorStop(0, c.dataset.art === 'trad' ? '#3a2a2e' : '#2c2a3a'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 520, 360);
+    for (const [vw, tx] of [['front', 55], ['back', 195]]) { x.save(); x.translate(tx, 2); x.scale(.295, .295); drawFigure(x, p, vw); x.restore(); }
   });
   const lib = libList().slice(0, 8);
   $('#recentStrip').innerHTML = lib.length ? lib.map(cardHtml).join('') : '<p class="sub">Your designs will show here.</p>';
@@ -558,8 +560,8 @@ function fit() {
   cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
   S.z = 1; S.px = 0; S.py = 0; draw();
 }
-function baseScale() { const h = docH(S.pid), top = app.className === 'phone' ? 56 : 58, bot = 64; return Math.min((CW - 40) / DOC, (CH - top - bot) / h); }
-function view() { const s = baseScale() * S.z, h = docH(S.pid), top = app.className === 'phone' ? 56 : 58; return { s, ox: CW / 2 - DOC * s / 2 + S.px, oy: top + (CH - top - 64) / 2 - h * s / 2 + S.py }; }
+function baseScale() { const h = docH(S.pid), top = app.className === 'phone' ? 92 : 96, bot = 76; return Math.min((CW - 48) / (DOC + 60), (CH - top - bot) / (h + 60)); }
+function view() { const s = baseScale() * S.z, h = docH(S.pid), top = app.className === 'phone' ? 92 : 96; return { s, ox: CW / 2 - DOC * s / 2 + S.px, oy: top + (CH - top - 76) / 2 - h * s / 2 + S.py }; }
 const toDoc = (mx, my) => { const v = view(); return { x: (mx - v.ox) / v.s, y: (my - v.oy) / v.s }; };
 let preview = null, moving = null;
 function draw() {
@@ -906,7 +908,7 @@ function drawTry(result) {
     tx.beginPath(); tx.ellipse(450, 120, 62, 82, 0, 0, 7); tx.stroke(); tx.restore();
   }
 }
-const loadImg = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.src = src; });
+const loadImg = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
 const pickPhoto = e => { const f = e.target.files[0]; if (!f) return; loadImg(URL.createObjectURL(f)).then(im => { T.img = im; T.x = T.y = 0; T.s = 1; $('#tScale').value = 100; $('#tryGo').disabled = false; drawTry(); }); e.target.value = ''; };
 $('#camIn').onchange = pickPhoto; $('#galIn').onchange = pickPhoto;
 $('#sampleBtn').onclick = () => { if (!model) return; T.img = model; T.x = T.y = 0; T.s = 1; $('#tScale').value = 100; $('#tryGo').disabled = false; drawTry(); };
@@ -964,7 +966,7 @@ const SAMPLES = {};
 async function boot() {
   const q = new URLSearchParams(location.search); if (q.get('dev')) setDev(q.get('dev'));
   try { await document.fonts.load('800 40px Jakarta'); await document.fonts.load('600 40px DMSans'); } catch {}
-  model = await loadImg('model.webp').catch(() => null);
+  [model, modelBack] = await Promise.all([loadImg('model.webp'), loadImg('model-back.webp')]);
   let lib = libList();
   if (!lib.length || !lib.some(e => e.sample)) {
     const a = sampleSaree(), b = sampleTee(); saveProject(b, true); saveProject(a, true);
