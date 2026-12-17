@@ -135,12 +135,18 @@ _MAX_KEYS = 50_000
 
 
 def client_ip(request: Request) -> str:
-    """Real caller IP. Behind Render/Vercel the TCP peer is the proxy, so use the first X-Forwarded-For hop
-    only when TRUST_PROXY is set (otherwise a client could forge the header)."""
+    """Real caller IP, used for rate limits. Behind Render the TCP peer is the proxy.
+
+    Proxies APPEND to X-Forwarded-For, so its first entry is whatever the caller typed and can be faked to dodge
+    every per-IP limit. With TRUST_PROXY set we use CF-Connecting-IP (Cloudflare, in front of Render, overwrites
+    it) or else the entry TRUST_PROXY_HOPS places from the right (Render: client, Cloudflare edge -> 2)."""
     if settings.trust_proxy:
-        fwd = request.headers.get("x-forwarded-for", "")
-        if fwd:
-            return fwd.split(",")[0].strip()[:64]
+        cf = request.headers.get("cf-connecting-ip", "").strip()
+        if cf:
+            return cf[:64]
+        hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+        if hops:
+            return hops[-min(settings.trust_proxy_hops, len(hops))][:64]
     return request.client.host if request.client else "anon"
 
 

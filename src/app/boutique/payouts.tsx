@@ -6,21 +6,32 @@ import { colors, radius, shadow } from '@/theme';
 import { BackHeader, Button, Card, Divider, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { COMMERCE, rupee } from '@/config/pricing';
-import { boutique } from '@/services/api';
+import { boutique, DEMO } from '@/services/api';
 
 export default function Payouts() {
-  const [available, setAvailable] = useState(38400);
+  // The sample balances and bank account below are demo data. With a real server they are hidden,
+  // because payouts are not built on the server yet and real boutiques must never see made-up money.
+  const [available, setAvailable] = useState(DEMO ? 38400 : 0);
   const [busy, setBusy] = useState(false);
-  const settled = 128560;
-  const locked = 24650;
+  const settled = DEMO ? 128560 : 0;
+  const locked = DEMO ? 24650 : 0;
+  const bank = DEMO ? 'HDFC Bank ••8921' : 'Bank account not linked yet';
 
   const withdraw = async () => {
+    if (busy) return;
+    if (!DEMO) return toast('Payouts are not live yet. Your earnings stay safe in escrow.');
     if (available <= 0) return toast('Nothing to withdraw');
     setBusy(true);
-    await boutique.withdraw(available);
-    setBusy(false);
-    toast(`${rupee(available)} sent to HDFC ••8921`);
-    setAvailable(0);
+    try {
+      const r = await boutique.withdraw(available);
+      if (!r.ok) return toast('Withdrawal failed. Please try again.');
+      toast(`${rupee(available)} sent to ${bank}`);
+      setAvailable(0);
+    } catch (e) {
+      toast((e as Error).message || 'Withdrawal failed. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -29,12 +40,12 @@ export default function Payouts() {
       <LinearGradient colors={[colors.primary, colors.primary]} style={[st.hero, shadow]}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={6}><Icon name="account_balance_wallet" color={colors.primaryFixed} /><T v="labelMd" color="rgba(255,255,255,0.85)">Available for withdrawal</T></Row>
-          <Tag label="Live" color={colors.primaryDark} bg={colors.primaryFixed} />
+          <Tag label={DEMO ? 'Demo' : 'Not live yet'} color={colors.primaryDark} bg={colors.primaryFixed} />
         </Row>
         <Num style={{ fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 36, color: '#fff', marginTop: 6 }}>{rupee(available, { decimals: true })}</Num>
         <Row gap={8} style={{ marginTop: 6 }}>
-          <T v="labelMd" color="#fff">HDFC Bank ••8921</T>
-          <Tag label="GSTIN Verified" icon="check_circle" color={colors.primaryDark} bg={colors.primaryFixed} />
+          <T v="labelMd" color="#fff">{bank}</T>
+          {DEMO ? <Tag label="GSTIN Verified" icon="check_circle" color={colors.primaryDark} bg={colors.primaryFixed} /> : null}
         </Row>
         <Button title={`Withdraw ${rupee(available)}`} icon="bolt" kind="gold" style={{ marginTop: 14 }} loading={busy} disabled={!available} onPress={withdraw} />
       </LinearGradient>

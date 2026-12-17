@@ -69,6 +69,8 @@ class Settings:
         self.ai_per_hour = int(_env("AI_PER_HOUR", "20"))
         # behind Render/Vercel the client IP is in X-Forwarded-For; only trust it when we know a proxy sets it
         self.trust_proxy = _env("TRUST_PROXY", "0") == "1"
+        # how many proxies append to X-Forwarded-For in front of the app (Render: Cloudflare edge + Render = 2)
+        self.trust_proxy_hops = max(1, int(_env("TRUST_PROXY_HOPS", "2")))
         self.cors_origins = [o for o in _env("CORS_ORIGINS", "http://localhost:8081").split(",") if o]
         self.max_upload_bytes = int(_env("MAX_UPLOAD_BYTES", str(8 * 1024 * 1024)))
         self.job_timeout_seconds = int(_env("JOB_TIMEOUT_SECONDS", "120"))

@@ -35,13 +35,21 @@ export default function Wallet() {
   useEffect(() => { syncFromServer(); }, [syncFromServer]);
 
   const add = async (amount: number, bonus = 0, id = 'custom') => {
+    if (busy) return; // one payment at a time: a second tap must not open a second checkout
     if (amount < MIN_TOPUP) return toast(`Minimum top-up is ${rupee(MIN_TOPUP)}`);
+    // The server only sells fixed packs (it decides the price), so a typed amount works in demo mode only.
+    if (!DEMO && id === 'custom') return toast('Pick one of the packs above to add money');
     setBusy(id);
-    const r = await payments.topUp(amount, 'upi');
-    setBusy(null);
-    if (r.ok) {
-      if (DEMO) topUp(amount, bonus); else await syncFromServer();
-      toast(`${rupee(amount + bonus)} added to wallet`);
+    try {
+      const ok = DEMO ? (await payments.topUp(amount, 'upi')).ok : await payOnce('wallet_topup', id, `Wallet top-up ${rupee(amount)}`);
+      if (ok) {
+        if (DEMO) topUp(amount, bonus); else await syncFromServer();
+        toast(`${rupee(amount + bonus)} added to wallet`);
+      }
+    } catch (e) {
+      toast((e as Error).message || 'Payment could not start. Please try again.');
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -130,7 +138,7 @@ export default function Wallet() {
                   kind={p.id === 'pro' ? 'gold' : 'outline'}
                   style={{ marginTop: 12 }}
                   loading={busy === p.id}
-                  onPress={async () => { if (!(await ensureVerified())) return; setBusy(p.id); const r = await payments.subscribe(p.id); setBusy(null); if (r.ok) { setPlan(p.id); toast(`${p.name} plan active`); } }}
+                  onPress={async () => { if (!(await ensureVerified())) return; setBusy(p.id); try { const r = await payments.subscribe(p.id); if (r.ok) { setPlan(p.id); toast(`${p.name} plan active`); } } catch (e) { toast((e as Error).message || 'Could not start the plan. Please try again.'); } finally { setBusy(null); } }}
                 />
               ) : null}
             </Card>

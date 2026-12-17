@@ -2,6 +2,7 @@
 import asyncio
 import hashlib
 import hmac
+import logging
 import os
 import re
 import threading
@@ -18,6 +19,8 @@ from .config import settings
 from .db import SessionLocal
 from .models import Asset, CustomRequest, Design, Job, LedgerEntry, Payment, User, now, uid
 from .providers import GEN_PROMPT, RENDER_PROMPT, JobInput, ProviderError, pick_provider
+
+log = logging.getLogger("dressmate")
 
 # ------------------------------------------------------------------ storage
 def save_asset(db: Session, owner_id: str, kind: str, data: bytes, design_id: str | None = None,
@@ -131,10 +134,26 @@ def valid_webhook_signature(raw_body: bytes, signature: str) -> bool:
     return hmac.compare_digest(good, signature or "")
 
 
-def gateway_refund(p: Payment) -> None:
-    if settings.razorpay_key_id and p.gateway_payment_id:
-        httpx.post(f"https://api.razorpay.com/v1/payments/{p.gateway_payment_id}/refund",
-                   auth=(settings.razorpay_key_id, settings.razorpay_key_secret), json={"amount": p.amount}, timeout=15)
+def gateway_refund(p: Payment) -> bool:
+    """Ask Razorpay to return the money. True only when the refund was accepted (or there is no live gateway).
+    A failed call must never be recorded as refunded: the caller marks the payment "refund_due" instead."""
+    if not (settings.razorpay_key_id and p.gateway_payment_id):
+        return not settings.hosted  # off-host dev/test: nothing to call; hosted without keys: cannot refund
+    try:
+        r = httpx.post(f"https://api.razorpay.com/v1/payments/{p.gateway_payment_id}/refund",
+                       auth=(settings.razorpay_key_id, settings.razorpay_key_secret), json={"amount": p.amount}, timeout=15)
+    except httpx.HTTPError:
+        log.warning("refund call failed for payment %s", p.id)
+        return False
+    if r.status_code >= 300:
+        log.warning("refund refused for payment %s (HTTP %s)", p.id, r.status_code)
+        return False
+    return True
+
+
+def refund_payment(p: Payment) -> None:
+    """Return a gateway payment and record the true outcome."""
+    p.status = "refunded" if gateway_refund(p) else "refund_due"
 
 
 def amount_for(db: Session, user: User, purpose: str, item_ref: str) -> int:
@@ -172,26 +191,37 @@ def fulfil(db: Session, p: Payment) -> None:
     """Deliver what was paid for. Safe to call many times (verify endpoint + webhook both call it)."""
     if p.status == "paid":
         return
+    if p.status in ("refunded", "refund_due"):
+        return  # already returned: a late verify/webhook must not deliver it again
     p.status, p.paid_at = "paid", now()
+    delivered = True
     if p.purpose == "wallet_topup":
         pay, bonus = pricing.WALLET_PACKS[p.item_ref]
         ledger_add(db, p.user_id, pay * 100, "topup", p.id, f"Top-up {p.item_ref}")
         if bonus:
             ledger_add(db, p.user_id, bonus * 100, "bonus", p.id, "Top-up bonus")
     elif p.purpose == "studio_unlock":
-        db.get(User, p.user_id).studio_unlocked = True
+        u = db.get(User, p.user_id)
+        delivered = not u.studio_unlocked  # a second payment for something already owned goes back
+        u.studio_unlocked = True
     elif p.purpose == "job":
         j = db.get(Job, p.item_ref)
-        if j and j.status == "awaiting_payment":
+        delivered = bool(j and j.status == "awaiting_payment")
+        if delivered:
             j.status = "queued"
     elif p.purpose == "fabric_pickup":
         r = db.get(CustomRequest, p.item_ref)
-        if r and r.material_status == "needed":
+        delivered = bool(r and r.material_status == "needed")
+        if delivered:
             r.material_status, r.material_method = "sent", "pickup"  # courier collects from the customer
     elif p.purpose == "custom_order":
         r = db.get(CustomRequest, p.item_ref)
-        if r and r.status == "accepted":
+        delivered = bool(r and r.status == "accepted")
+        if delivered:
             r.status = "paid"  # boutique now receives the manufacturing request
+    if not delivered:
+        # paid after the job/order was cancelled or expired: nothing to deliver, so the money goes back
+        refund_payment(p)
 
 
 def refund_job(db: Session, j: Job, reason: str) -> None:
@@ -200,8 +230,7 @@ def refund_job(db: Session, j: Job, reason: str) -> None:
     elif j.pay_method == "razorpay":
         p = db.scalar(select(Payment).where(Payment.purpose == "job", Payment.item_ref == j.id, Payment.status == "paid"))
         if p:
-            p.status = "refunded"
-            gateway_refund(p)
+            refund_payment(p)
 
 
 # ------------------------------------------------------------------ text cleaning for prompts
@@ -295,6 +324,11 @@ def cleanup_expired() -> int:
         cutoff = now() - timedelta(hours=1)
         for j in db.scalars(select(Job).where(Job.status == "awaiting_payment", Job.created_at < cutoff)):
             j.status = "cancelled"
+        # a restart or crash mid-job leaves it "running" forever with the money held: fail and refund it
+        stuck = now() - timedelta(seconds=settings.job_timeout_seconds * 2 + 300)
+        for j in db.scalars(select(Job).where(Job.status == "running", Job.started_at < stuck)):
+            j.status, j.finished_at, j.error = "failed", now(), "The engine stopped — your money was returned"
+            refund_job(db, j, "Refund: job interrupted")
         db.commit()
         return n
     finally:
@@ -307,7 +341,7 @@ async def worker_loop(stop: asyncio.Event) -> None:
         try:
             await drain_queue()
             tick += 1
-            if tick % 300 == 0:
+            if tick % 300 == 1:  # also right after start-up, to recover jobs cut off by a restart
                 cleanup_expired()
         except Exception:
             pass  # a bad job must never kill the worker
