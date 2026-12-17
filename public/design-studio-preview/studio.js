@@ -406,8 +406,8 @@ function thumbOf(p) { const c = mkCanvas(225, 300), x = c.getContext('2d'); x.fi
 function saveProject(p, quiet) {
   p.updated = Date.now();
   const ok = store.set('dm2d.p.' + p.id, serialize(p));
-  const lib = libList().filter(e => e.id !== p.id);
-  lib.unshift({ id: p.id, name: p.name, gid: p.gid, cat: p.cat, updated: p.updated, thumb: thumbOf(p) });
+  const all = libList(), was = all.find(e => e.id === p.id), lib = all.filter(e => e.id !== p.id);
+  lib.unshift({ id: p.id, name: p.name, gid: p.gid, cat: p.cat, updated: p.updated, thumb: thumbOf(p), ...(was && was.sample ? { sample: true } : {}) });
   store.set(LIB, lib);
   if (!quiet) { const pill = $('#savedPill'); pill.textContent = ok ? 'Saved' : 'Saved for this visit'; pill.classList.remove('busy'); }
 }
@@ -917,7 +917,7 @@ tcv.addEventListener('pointerdown', e => { if (T.done) return; tcv.setPointerCap
 tcv.addEventListener('pointermove', e => { if (!T.drag) return; T.x = T.drag.ox + (e.clientX - T.drag.x) * T.drag.k; T.y = T.drag.oy + (e.clientY - T.drag.y) * T.drag.k; drawTry(); });
 tcv.addEventListener('pointerup', () => T.drag = null);
 const TRY = ['Finding your body pose', 'Finding the clothing area', 'Fitting your outfit to your shape', 'Adding folds, shadows and light', 'Keeping your face and pose as they are'];
-$('#tryGo').onclick = () => {
+$('#tryGo').onclick = () => { $('#s-tryon').querySelectorAll('*').forEach(el => { if (el.scrollTop) el.scrollTop = 0; });
   $('#tryOv').hidden = false; $('#trySteps').innerHTML = TRY.map(s => `<li><i></i>${s}</li>`).join(''); const lis = $$('#trySteps li'); let i = 0;
   const tick = () => { lis.forEach((li, k) => li.className = k < i ? 'done' : k === i ? 'doing' : ''); $('#tryBar').style.width = (i / TRY.length * 100) + '%'; if (i++ < TRY.length) setTimeout(tick, 600); else { $('#tryOv').hidden = true; T.done = true; drawTry(); drawTry(true); $('#tryStamp').textContent = 'Stand-in try-on'; $('#tryStep1').hidden = true; $('#tryStep2').hidden = false; } };
   tick();
@@ -968,7 +968,7 @@ async function boot() {
   try { await document.fonts.load('800 40px Jakarta'); await document.fonts.load('600 40px DMSans'); await document.fonts.load('600 40px Cormorant'); } catch {}
   [model, modelBack] = await Promise.all([loadImg('model.webp'), loadImg('model-back.webp')]);
   let lib = libList();
-  if (!lib.length || !lib.some(e => e.sample)) {
+  if (!store.get('dm2d.seeded') && (!lib.length || !lib.some(e => e.sample))) { store.set('dm2d.seeded', 1);
     const a = sampleSaree(), b = sampleTee(); saveProject(b, true); saveProject(a, true);
     lib = libList(); for (const e of lib) if (e.id === a.id || e.id === b.id) e.sample = true; store.set(LIB, lib);
     SAMPLES.saree = a; SAMPLES.tee = b;
@@ -978,7 +978,7 @@ async function boot() {
   }
   if (store.get('dm2d.v') !== 2) { lib = libList(); for (const e of lib) { const p = await loadProject(e.id); if (p) e.thumb = thumbOf(p); } store.set(LIB, lib); store.set('dm2d.v', 2); }
   const h = location.hash.slice(1);
-  if (q.get('open')) { S.p = SAMPLES[q.get('open')] || SAMPLES.saree; S.pid = q.get('part') || G[S.p.gid].parts[0].id; if (q.get('tab')) S.tab = q.get('tab'); if (q.get('tool')) S.tool = q.get('tool'); }
+  if (q.get('open')) { S.p = SAMPLES[q.get('open')] || SAMPLES.saree; S.pid = G[S.p.gid].parts.some(x => x.id === q.get('part')) ? q.get('part') : G[S.p.gid].parts[0].id; if (q.get('tab')) S.tab = q.get('tab'); if (q.get('tool')) S.tool = q.get('tool'); }
   go(SCREENS[h] ? h : 'home', false);
 }
 boot();
