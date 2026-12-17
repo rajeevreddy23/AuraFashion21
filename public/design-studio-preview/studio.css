@@ -268,8 +268,8 @@ input[type=range]{accent-color:var(--pri);height:28px}
 #app.phone .lgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #app.phone .studio{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr)}
 #app.phone .rail{display:none}
-#app.phone .panel{position:absolute;left:0;right:0;bottom:var(--mt-h,112px);height:52%;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;z-index:6;transform:translateY(110%);transition:transform .22s;box-shadow:0 -20px 40px #0009}
-#app.phone .panel.open{transform:none}
+#app.phone .panel{position:absolute;left:0;right:0;bottom:var(--mt-h,112px);height:52%;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;z-index:6;transform:translateY(calc(100% + var(--mt-h,112px)));visibility:hidden;transition:transform .22s,visibility 0s .22s;box-shadow:0 -20px 40px #0009}
+#app.phone .panel.open{transform:none;visibility:visible;transition:transform .22s}
 #app.phone .panel .ptabs{display:none}
 #app.phone .panel .grab{display:block}
 #app.phone .floatR{bottom:auto;top:52px}

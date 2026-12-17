@@ -510,7 +510,7 @@ function renderParts() {
   $('#partGrid').innerHTML = g.parts.map((q, i) => `<button class="pcard" data-p="${q.id}"><canvas width="320" height="240" data-pt="${q.id}"></canvas><strong><span class="num">${i + 1}</span>${esc(q.name)}</strong><span>${partStatus(q.id)}</span></button>`).join('');
   $$('[data-pt]').forEach(c => partThumb(c, c.dataset.pt));
 }
-const partStatus = pid => { const st = S.p.parts[pid]; if (!st) return 'Not started'; const n = st.layers.filter(l => !isBlank(l.cv)).length; return n ? `${n} layer${n > 1 ? 's' : ''} · ${FABRICS[st.fabric]}` : `Plain · ${FABRICS[st.fabric]}`; };
+const partStatus = pid => { const st = S.p.parts[pid]; if (!st) return 'Not started'; const n = st.layers.filter(l => !isBlank(l.cv)).length; if (!n && st.base === DEFAULT_BASE[G[S.p.gid].cat] && st.fabric === G[S.p.gid].fab[0]) return 'Not started'; return n ? `${n} layer${n > 1 ? 's' : ''} · ${FABRICS[st.fabric]}` : `Plain · ${FABRICS[st.fabric]}`; };
 function isBlank(cv) { const x = cv.getContext('2d'), d = x.getImageData(0, 0, cv.width, cv.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return false; return true; }
 $('#partGrid').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; S.pid = b.dataset.p; go('studio'); };
 
@@ -965,7 +965,7 @@ addEventListener('resize', solo); solo();
 const SAMPLES = {};
 async function boot() {
   const q = new URLSearchParams(location.search); if (q.get('dev')) setDev(q.get('dev'));
-  try { await document.fonts.load('800 40px Jakarta'); await document.fonts.load('600 40px DMSans'); } catch {}
+  try { await document.fonts.load('800 40px Jakarta'); await document.fonts.load('600 40px DMSans'); await document.fonts.load('600 40px Cormorant'); } catch {}
   [model, modelBack] = await Promise.all([loadImg('model.webp'), loadImg('model-back.webp')]);
   let lib = libList();
   if (!lib.length || !lib.some(e => e.sample)) {
