@@ -158,6 +158,7 @@ class OpsFeedback(Base):
     screen: Mapped[str] = mapped_column(String(80), default="")
     rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
     message: Mapped[str] = mapped_column(String(2000))
+    ref: Mapped[str] = mapped_column(String(64), default="")  # e.g. the AI job a "report this result" is about
     urgent: Mapped[bool] = mapped_column(Boolean, default=False)
     triaged: Mapped[bool] = mapped_column(Boolean, default=False)
     draft_reply: Mapped[str] = mapped_column(String(2000), default="")  # never sent automatically

@@ -269,7 +269,7 @@ export default function Login() {
         )}
 
         <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 14 }}>
-          By continuing, you agree to Dressmate's <T v="bodySm" color={EMERALD}>Terms of Use</T> and <T v="bodySm" color={EMERALD}>Privacy Policy</T>.
+          By continuing, you agree to Dressmate's <T v="bodySm" color={EMERALD}>Terms of Use</T> and <T v="bodySm" color={EMERALD} style={{ textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push('/privacy' as never)}>Privacy Policy</T>.
         </T>
         <View style={{ marginTop: 14 }}>
           <Cta title={mfaStep ? 'Verify code' : otpMode ? (otpSent ? 'Verify & Continue' : 'Request OTP') : signup ? 'Create account' : 'Login'} onPress={submit} loading={busy} />

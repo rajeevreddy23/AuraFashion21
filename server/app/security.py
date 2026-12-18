@@ -37,7 +37,7 @@ def current_user(authorization: str = Header(default=""), db: Session = Depends(
     except jwt.PyJWTError:
         raise HTTPException(401, "Session expired")
     user = db.get(User, claims["sub"])
-    if not user or user.token_version != claims.get("tv"):
+    if not user or user.token_version != claims.get("tv") or user.roles == "deleted":
         raise HTTPException(401, "Session expired")  # revoked by logout-all / role change / password change
     user.session_mfa = bool(claims.get("mfa"))  # plain attribute, not stored
     return user

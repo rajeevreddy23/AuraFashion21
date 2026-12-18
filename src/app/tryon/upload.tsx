@@ -225,9 +225,10 @@ export default function Upload() {
 
       <Notice
         style={{ marginTop: 16 }}
-        title="Privacy Guarantee"
-        text="Your photo is used only for this try-on and is deleted automatically as soon as the image is generated. No face data is stored."
+        title="How your photo is used"
+        text="To make the try-on, your photo is sent to an outside AI service (fal.ai or FASHN, depending on the mode) that creates the image. Dressmate deletes its copy as soon as the image is ready, never uses it to train AI and keeps no face data. Location details are removed before it leaves your phone."
       />
+      <T v="labelMd" color={colors.primary} style={{ marginTop: 6, textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push('/privacy' as never)}>Read the Privacy Policy</T>
       <View style={{ gap: 12, marginTop: 14 }}>
         <Check checked={t.consent.self} onPress={() => patch({ consent: { ...t.consent, self: !t.consent.self } })} label={dual ? 'I confirm everyone in the photo has given consent and is 18+ years of age.' : 'I confirm this photo is of myself (or I hold explicit consent) and I am 18+ years of age.'} />
         <Check checked={t.consent.terms} onPress={() => patch({ consent: { ...t.consent, terms: !t.consent.terms } })}>

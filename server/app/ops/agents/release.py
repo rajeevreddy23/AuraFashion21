@@ -22,9 +22,20 @@ def run(ctx: Ctx) -> None:
     android, ios = expo.get("android", {}), expo.get("ios", {})
     ctx.check("App version", "ok", f"{expo.get('version', '?')} (Android versionCode {android.get('versionCode', 'not set')}, "
               f"iOS build {ios.get('buildNumber', 'not set')}); read from {where}", service="release")
-    if not android.get("versionCode"):
-        ctx.check("Android version code", "warn", "Not set in app.json: each Play upload needs a higher number (EAS can "
-                  "set it automatically with autoIncrement)", service="release")
+    eas_raw, _ = repo_file("eas.json")
+    try:
+        eas = json.loads(eas_raw) if eas_raw else {}
+    except ValueError:
+        eas = {}
+    remote = (eas.get("cli") or {}).get("appVersionSource") == "remote"
+    auto = bool(((eas.get("build") or {}).get("production") or {}).get("autoIncrement"))
+    if remote and auto:
+        # EAS keeps the build numbers on its servers and raises them on every production build; app.json's are ignored
+        ctx.check("Android version code", "ok", "Managed by EAS: eas.json uses appVersionSource 'remote' with autoIncrement "
+                  "on production builds, so every Play upload gets a higher number", service="release")
+    elif not android.get("versionCode"):
+        ctx.check("Android version code", "warn", "Not set in app.json and not managed by EAS: each Play upload needs a higher "
+                  "number (set appVersionSource 'remote' and autoIncrement in eas.json)", service="release")
     plist = ios.get("infoPlist", {})
     missing = [k for k in ("NSCameraUsageDescription", "NSPhotoLibraryUsageDescription") if not plist.get(k)]
     ctx.check("iOS permission reasons", "fail" if missing else "ok",
@@ -50,7 +61,7 @@ def run(ctx: Ctx) -> None:
         ctx.finding("privacy_page", "release", "high", "No privacy policy page", {"where_mentioned": "login screen text"},
                     recommendation="Add a privacy policy page and link it from sign-in and the store listing.")
     result, _ = repo_file("src/app/tryon/result.tsx")
-    has_report = bool(result and re.search(rb"[Rr]eport (this|image|result)|flag", result))
+    has_report = bool(result and re.search(rb"[Rr]eport ?(this|image|result|AiResult)|flag", result))
     ctx.check("Report button on AI results (store requirement)", "ok" if has_report else "warn",
               "Present" if has_report else "Google Play asks apps with AI-generated images to let users report them",
               service="release")

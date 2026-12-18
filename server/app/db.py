@@ -26,6 +26,7 @@ def init_db() -> None:
     from .ops import models as _ops  # noqa: F401  (operations tables)
     Base.metadata.create_all(engine)
     _upgrade_users()
+    _upgrade_ops_feedback()
 
 
 def _upgrade_users() -> None:
@@ -40,6 +41,17 @@ def _upgrade_users() -> None:
                 conn.exec_driver_sql(f"CREATE UNIQUE INDEX IF NOT EXISTS ix_users_{name} ON users ({name})")
         if pg:  # email / Google users have no phone number
             conn.exec_driver_sql("ALTER TABLE users ALTER COLUMN phone DROP NOT NULL")
+
+
+def _upgrade_ops_feedback() -> None:
+    """Add the 'ref' column (the AI job a report is about) to an ops_feedback table made before it existed."""
+    from sqlalchemy import inspect
+    insp = inspect(engine)
+    if "ops_feedback" not in insp.get_table_names():
+        return
+    if "ref" not in {c["name"] for c in insp.get_columns("ops_feedback")}:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE ops_feedback ADD COLUMN ref VARCHAR(64) DEFAULT '' NOT NULL")
 
 
 if settings.database_url.startswith("sqlite"):

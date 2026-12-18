@@ -10,6 +10,7 @@ import { useGarment } from '@/components/tryon/GarmentSummary';
 import { useApp } from '@/store/useApp';
 import { RETENTION, rupee } from '@/config/pricing';
 import { tryOn } from '@/services/api';
+import { ReportAiResult } from '@/components/ReportAiResult';
 
 const ANGLES = ['Front Drape', 'Close-Up Zari', 'Side Flow', 'Garment Flat'];
 
@@ -120,6 +121,7 @@ export default function Result() {
           <Tag label="AI preview — actual fit may vary" icon="info" color={colors.onSurfaceVariant} />
           {g.by ? <Tag label={g.by} icon="storefront" color={colors.secondary} bg={colors.goldSoft} /> : null}
         </Row>
+        {t.resultUri ? <ReportAiResult jobId={t.jobId} screen="tryon/result" /> : null}
         {p ? (
           <Row gap={6} style={{ marginTop: 10, flexWrap: 'wrap' }}>
             {p.tags.map((x) => <Tag key={x} label={x} icon="check_circle" color={colors.primary} bg={colors.primarySoft} />)}

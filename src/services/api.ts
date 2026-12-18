@@ -113,6 +113,24 @@ export const auth = {
   },
 };
 
+/* ------------------------------------------------------------------ account deletion */
+export type DeletionCheck = {
+  can_delete: boolean; blockers: string[];
+  will_remove: { images: number; designs: number; custom_orders: number; group_requests: number };
+};
+export const account = {
+  /** GET /me/deletion — what deleting would remove, and anything to finish first. */
+  deletionCheck() {
+    if (DEMO) return Promise.reject(new Error('NOT CONNECTED: this build has no Dressmate server, so no account data is stored on a server'));
+    return http<DeletionCheck>('/me/deletion');
+  },
+  /** DELETE /me — permanently deletes the signed-in account. The user must type DELETE. */
+  deleteMe(confirm: string) {
+    if (DEMO) return Promise.reject(new Error('NOT CONNECTED: this build has no Dressmate server'));
+    return http<{ deleted: boolean; removed: Record<string, number> }>('/me', { method: 'DELETE', body: JSON.stringify({ confirm }) });
+  },
+};
+
 /* ------------------------------------------------------------------ catalog */
 export const catalog = {
   /** GET /products?category=&q= */
@@ -314,7 +332,17 @@ export const orders = {
 };
 
 /* ------------------------------------------------------------------ admin */
+export type AdminStats = {
+  tryons_24h: number; ai_jobs_finished_24h: number; success_rate_24h: number | null;
+  open_custom_orders: number; users: number; measured_at: string;
+};
+
 export const admin = {
+  /** GET /admin/stats — real counts from the database. No demo numbers: without a backend this fails with OPS_NOT_CONNECTED. */
+  stats() {
+    if (DEMO) return Promise.reject(new Error(OPS_NOT_CONNECTED));
+    return http<AdminStats>('/admin/stats');
+  },
   /** PUT /admin/pricing — admin-editable provider/price/daily-cap table. */
   async savePricing(table: unknown) {
     if (DEMO) { await wait(400); return { ok: true }; }
@@ -400,8 +428,8 @@ export const ops = {
   resumeAi: () => opsPost<{ ai_paused: boolean }>('/ai/resume'),
   testAlert: () => opsPost<{ channels: Record<string, string> | null }>('/test-alert'),
   /** Signed-in users: in-app feedback or a problem report. Goes to the support agent. */
-  sendFeedback: (message: string, category: string, screen = '', rating?: number) => {
+  sendFeedback: (message: string, category: string, screen = '', rating?: number, ref = '') => {
     if (DEMO) return Promise.reject(new Error('Feedback needs the live service, which is not connected in this build'));
-    return http<{ id: string; received: boolean }>('/ops/feedback', { method: 'POST', body: JSON.stringify({ message, category, screen, rating }) });
+    return http<{ id: string; received: boolean }>('/ops/feedback', { method: 'POST', body: JSON.stringify({ message, category, screen, rating, ...(ref ? { ref } : {}) }) });
   },
 };

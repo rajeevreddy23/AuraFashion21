@@ -23,6 +23,7 @@ from . import garments as G
 from .security import (check_media_sig, client_ip, global_limit, hit_or_429, current_user, decrypt, encrypt, issue_token, not_found,
                        rate_limit, require_role, sanitize_image, sign_media, verified_user, verify_app_check, verify_firebase_token)
 from . import services as S
+from . import account as ACCOUNT
 from . import integrations as AI
 from .ops import api as OPS, capture as OPS_CAPTURE, core as OPS_CORE, policy as OPS_POLICY
 from .ops.config import ops_settings
@@ -238,6 +239,27 @@ def logout_all(user: User = Depends(current_user), db: Session = Depends(get_db)
 @app.get("/me", dependencies=[Depends(rate_limit("read"))])
 def me(user: User = Depends(current_user)):
     return me_dict(user)
+
+
+# ================================================================== account deletion (store requirement)
+class DeleteAccountIn(BaseModel):
+    confirm: Literal["DELETE"]  # the user types DELETE in the app; nothing deletes an account by accident
+
+
+@app.get("/me/deletion", dependencies=[Depends(rate_limit("read"))])
+def deletion_check(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """What deleting the account would remove, and anything that has to be finished first."""
+    reasons = ACCOUNT.blockers(db, user)
+    return {"can_delete": not reasons, "blockers": reasons, "will_remove": ACCOUNT.summary(db, user)}
+
+
+@app.delete("/me", dependencies=[Depends(rate_limit("write"))])
+def delete_me(body: DeleteAccountIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    with S.user_lock(user.id):  # no wallet top-up or job can slip in between the check and the delete
+        reasons = ACCOUNT.blockers(db, user)
+        if reasons:
+            raise HTTPException(409, "Finish the steps shown first")
+        return ACCOUNT.delete_account(db, user)
 
 
 @app.get("/pricing", dependencies=[Depends(rate_limit("read"))])
@@ -933,3 +955,22 @@ def admin_create_boutique(body: BoutiqueIn, admin: User = Depends(require_role("
     sec.warning("role_granted user=%s by_admin=%s", owner.id, admin.id)
     db.commit()
     return {"id": b.id}
+
+
+@app.get("/admin/stats", dependencies=[Depends(rate_limit("read"))])
+def admin_stats(admin: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+    """Real counts for the Admin Monitor, straight from the database (replaces the old made-up figures)."""
+    from datetime import timedelta
+    from sqlalchemy import func
+    from .models import now
+    day = now() - timedelta(hours=24)
+    jobs = dict(db.execute(select(Job.status, func.count(Job.id)).where(Job.created_at > day).group_by(Job.status)).all())
+    tryons = db.scalar(select(func.count(Job.id)).where(Job.created_at > day, Job.kind.like("tryon_%"),
+                                                       Job.status.in_(("queued", "running", "succeeded", "failed")))) or 0
+    done, failed = jobs.get("succeeded", 0), jobs.get("failed", 0)
+    open_orders = db.scalar(select(func.count(CustomRequest.id)).where(
+        CustomRequest.status.in_(("requested", "quoted", "accepted", "paid", "in_production", "trial")))) or 0
+    users = db.scalar(select(func.count(User.id)).where(User.roles != "deleted")) or 0
+    return {"tryons_24h": tryons, "ai_jobs_finished_24h": done + failed,
+            "success_rate_24h": round(100 * done / (done + failed), 1) if done + failed else None,
+            "open_custom_orders": open_orders, "users": users, "measured_at": now().isoformat() + "Z"}

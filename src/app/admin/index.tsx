@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { colors } from '@/theme';
@@ -6,7 +6,7 @@ import { Button, Card, Chip, Divider, Field, IconBtn, Num, Row, Screen, SectionH
 import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
 import { COMMERCE, COSTS, TryOnMode, TryOnPrice, orderEconomics, rupee, unitEconomics } from '@/config/pricing';
-import { admin } from '@/services/api';
+import { AdminStats, admin } from '@/services/api';
 
 const SLOTS: TryOnPrice['providerSlot'][] = ['budget', 'premium', 'premium_max', 'on_device'];
 const MODES: TryOnMode[] = ['quick', 'normal', 'dual', 'design', 'hd', 'live'];
@@ -18,6 +18,10 @@ export default function Admin() {
   const logout = useApp((s) => s.logout);
   const [draft, setDraft] = useState(() => JSON.parse(JSON.stringify(prices)) as typeof prices);
   const [busy, setBusy] = useState(false);
+  // real figures only: no backend means "NOT CONNECTED", never a made-up number
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [statsError, setStatsError] = useState('');
+  useEffect(() => { admin.stats().then(setStats).catch((e) => setStatsError((e as Error).message)); }, []);
   const patch = (m: TryOnMode, p: Partial<TryOnPrice>) => setDraft((d) => ({ ...d, [m]: { ...d[m], ...p } }));
   const losses = MODES.filter((m) => m !== 'live' && unitEconomics(draft[m]).profit <= 0);
 
@@ -52,10 +56,17 @@ export default function Admin() {
           </Row>
         </Card>
         <Row gap={10} style={{ marginTop: 12 }}>
-          {[['Try-ons today', '4,812'], ['Success rate', '97.6%'], ['Open disputes', '3']].map(([l, v]) => (
+          {([
+            ['Try-ons, last 24 h', stats ? stats.tryons_24h.toLocaleString('en-IN') : '—'],
+            ['AI success rate, 24 h', stats ? (stats.success_rate_24h == null ? 'No jobs yet' : `${stats.success_rate_24h}%`) : '—'],
+            ['Open custom orders', stats ? String(stats.open_custom_orders) : '—'],
+          ] as const).map(([l, v]) => (
             <Card key={l} style={{ flex: 1, padding: 12 }}><T v="labelSm" color={colors.onSurfaceVariant}>{l}</T><Num v="titleLg">{v}</Num></Card>
           ))}
         </Row>
+        <T v="bodySm" color={statsError ? colors.maroon : colors.onSurfaceVariant} style={{ marginTop: 6 }}>
+          {statsError ? statsError : stats ? `Live from the database at ${new Date(stats.measured_at).toLocaleTimeString()}` : 'Loading live figures…'}
+        </T>
 
         <SectionHeader title="Try-On Router & Profit Check" sub={`Worst case: ₹${COSTS.fxInrPerUsd}/USD, 15% wallet bonus, GST, gateway, ${COSTS.riskBufferPct}% buffer`} />
         <View style={{ gap: 12 }}>

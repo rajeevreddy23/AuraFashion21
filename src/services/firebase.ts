@@ -22,6 +22,7 @@ import {
   TotpSecret,
   User,
   createUserWithEmailAndPassword,
+  deleteUser,
   getMultiFactorResolver,
   onAuthStateChanged,
   multiFactor,
@@ -187,6 +188,21 @@ export function passwordProblem(pw: string, email = ''): string | null {
 }
 
 /* ---------------------------------------------------------------- verified email */
+/**
+ * Removes the Firebase sign-in record of the current user (called after the server deleted the account).
+ * Firebase only allows this shortly after a sign-in; otherwise it answers "needs_recent_login".
+ */
+export async function deleteFirebaseUser(): Promise<'deleted' | 'none' | 'needs_recent_login' | 'failed'> {
+  const u = FIREBASE_READY && authInst ? authInst.currentUser : null;
+  if (!u) return 'none';
+  try {
+    await deleteUser(u);
+    return 'deleted';
+  } catch (e) {
+    return (e as { code?: string })?.code === 'auth/requires-recent-login' ? 'needs_recent_login' : 'failed';
+  }
+}
+
 export function currentFirebaseUser(): User | null {
   return FIREBASE_READY && authInst ? authInst.currentUser : null;
 }

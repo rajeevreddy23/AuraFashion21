@@ -190,7 +190,7 @@ def notifications(db: Session = Depends(get_db), user: User = Depends(admin)):
 
 @router.get("/feedback", dependencies=[Depends(rate_limit("read"))])
 def feedback_list(db: Session = Depends(get_db), user: User = Depends(admin)):
-    return [{"id": f.id, "category": f.category, "screen": f.screen, "rating": f.rating, "message": f.message,
+    return [{"id": f.id, "category": f.category, "screen": f.screen, "rating": f.rating, "message": f.message, "ref": f.ref,
              "urgent": f.urgent, "triaged": f.triaged, "draft_reply": f.draft_reply, "created_at": _iso(f.created_at)}
             for f in db.scalars(select(OpsFeedback).order_by(OpsFeedback.urgent.desc(), OpsFeedback.created_at.desc()).limit(100))]
 
@@ -368,12 +368,18 @@ class FeedbackIn(BaseModel):
     category: Literal["payment", "login", "privacy", "ai_result", "bug", "slow", "design", "other"] = "other"
     screen: str = Field(default="", max_length=80)
     rating: int | None = Field(default=None, ge=1, le=5)
+    ref: str = Field(default="", max_length=32, pattern=r"^[0-9a-f]{0,32}$")  # an AI job id, for "report this result"
 
 
 @router.post("/feedback", dependencies=[Depends(rate_limit("write"))])
 def feedback(body: FeedbackIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    ref = ""
+    if body.ref:  # only the user's own job can be referenced
+        from ..models import Job
+        j = db.get(Job, body.ref)
+        ref = j.id if j and j.owner_id == user.id else ""
     f = OpsFeedback(user_id=user.id, category=body.category, screen=body.screen, rating=body.rating,
-                    message=capture.scrub(body.message, 2000))
+                    message=capture.scrub(body.message, 2000), ref=ref)
     db.add(f)
     db.commit()
     core.request_run("support", "new feedback", min_gap_minutes=60)

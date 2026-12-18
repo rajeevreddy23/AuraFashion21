@@ -9,6 +9,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { colors, radius } from '@/theme';
 import { BackHeader, Button, Chip, Notice, Row, Screen, T, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
+import { ReportAiResult } from '@/components/ReportAiResult';
 import { PayChoice } from '@/components/PayChoice';
 import { rupee } from '@/config/pricing';
 import { DEMO } from '@/services/api';
@@ -168,6 +169,7 @@ export default function Generate() {
           <Button title={r.saved ? 'Saved' : 'Save'} icon="bookmark_border" kind="outline" small style={{ flex: 1 }} onPress={() => saveRender(v)} disabled={r.saved} />
           <Button title="Download" icon="file_download" kind="outline" small style={{ flex: 1 }} onPress={() => downloadUri(r.uri, `${doc.name}-${v}-render`).catch(() => toast('Download failed'))} />
         </Row>
+        <ReportAiResult jobId={jobIds[v]} screen="studio/generate" />
       </View>
     );
   };
@@ -189,7 +191,7 @@ export default function Generate() {
       <T v="eyebrow" color={colors.secondary} style={{ marginTop: 8 }}>Phase two</T>
       <T v="headlineLg" style={{ marginTop: 2 }}>From sketch to realistic garment</T>
       <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>
-        Your drawing is sent as the guide image, so the result keeps its silhouette, colours, borders and motifs. Describe: {describe(doc.views.front.garment)}.
+        Your drawing is sent as the guide image to an outside AI service (fal.ai), so the result keeps its silhouette, colours, borders and motifs. Describe: {describe(doc.views.front.garment)}.
       </T>
 
       <Row gap={10} style={{ marginTop: 16 }}>
