@@ -16,7 +16,7 @@ import { inMode, Product } from '@/data/mock';
 import { rupee } from '@/config/pricing';
 import { IMAGES } from '@/data/images';
 
-const INK = GENZ ? '#24131F' : colors.onSurface;
+const INK = colors.onSurface;
 const hasPhoto = (p: Product) => !!IMAGES[p.image] || /^(https?:|file:|data:)/.test(p.image);
 
 const SERVICES = [

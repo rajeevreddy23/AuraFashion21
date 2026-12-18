@@ -343,11 +343,6 @@ export const admin = {
     if (DEMO) return Promise.reject(new Error(OPS_NOT_CONNECTED));
     return http<AdminStats>('/admin/stats');
   },
-  /** PUT /admin/pricing — admin-editable provider/price/daily-cap table. */
-  async savePricing(table: unknown) {
-    if (DEMO) { await wait(400); return { ok: true }; }
-    return http<{ ok: boolean }>('/admin/pricing', { method: 'PUT', body: JSON.stringify(table) });
-  },
 };
 
 /* ------------------------------------------------------------------ operations (AURA Autonomous Command Center) */

@@ -40,8 +40,10 @@ export default function Profile() {
     roles.includes('boutique')
       ? { icon: 'storefront', label: 'Switch to Boutique Studio', go: () => { switchView('boutique'); router.replace('/boutique'); } }
       : { icon: 'storefront', label: 'Become a Boutique Partner (KYC)', go: () => toast('Apply with GSTIN/PAN + bank account — verified in 48h') },
+    { icon: 'palette', label: 'Appearance: Classic or Gen-Z looks', go: () => router.push('/appearance' as never) },
     { icon: 'support_agent', label: 'Report a problem or give feedback', go: () => router.push('/feedback' as never) },
     { icon: 'policy', label: 'Privacy policy', go: () => router.push('/privacy' as never) },
+    { icon: 'gavel', label: 'Terms of Use and refunds', go: () => router.push('/terms' as never) },
     { icon: 'delete_forever', label: 'Delete my account and data', go: () => router.push('/delete-account' as never) },
   ];
 

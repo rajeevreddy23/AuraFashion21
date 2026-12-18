@@ -21,7 +21,7 @@ import { IMAGES } from '@/data/images';
 import { Product } from '@/data/mock';
 import { off, PRICE_BANDS, useCatalogue } from './StoreFront';
 
-const INK = GENZ ? '#24131F' : colors.onSurface;
+const INK = colors.onSurface;
 const MUTED = colors.onSurfaceVariant;
 const ACCENT = GENZ ? pal.hot : colors.maroon;
 const hasPhoto = (p: Product) => !!IMAGES[p.image] || /^https?:/.test(p.image);

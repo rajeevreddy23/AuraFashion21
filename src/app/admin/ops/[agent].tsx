@@ -119,7 +119,7 @@ export default function AgentScreen() {
               </Card>
             ) : null}
 
-            <SectionHeader title="What this agent may do" sub="A: automatic · B: only if you switch it on · C: always waits for your approval" />
+            <SectionHeader title="What this agent may do" sub="A: automatic · B: automatic while its switch is on, and you can turn it off · C: always waits for your approval" />
             <Card style={{ padding: 14, gap: 8 }}>
               {a.permissions.length === 0 ? <T v="bodySm" color={colors.onSurfaceVariant}>Read-only: this agent only reports.</T> : null}
               {a.permissions.map((p) => (

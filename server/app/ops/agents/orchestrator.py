@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select
 
 from .. import notify, schedule as SCH
 from ..config import ops_settings
-from ..core import SEVERITIES, AgentDef, Ctx, get_setting, load_agents, register
+from ..core import SEVERITIES, AgentDef, Ctx, Permission, get_setting, load_agents, register
 from ..models import OpsAction, OpsAgent, OpsBackup, OpsEvent, OpsIssue, OpsNotification, OpsReport, OpsRun
 from ...models import now
 
@@ -44,6 +44,8 @@ def health(ctx: Ctx) -> None:
                          "last_status": a.last_status},
                         "The server was asleep, down, or the agent keeps failing",
                         "Make sure something wakes the server (the hourly GitHub tick or a paid always-on plan).")
+            ctx.action("restart_agent", "A", f"Run {name} again now", key=f"restart:{a.id}:{t:%Y%m%d%H}",
+                       params={"agent_id": a.id}, issue_fp=fp)
         else:
             ctx.check(name, "ok", f"Last success {a.last_success_at:%d %b %H:%M} UTC, {a.missed_runs} missed slots so far",
                       {"missed": a.missed_runs}, fp=fp, service=f"agent:{a.id}")
@@ -195,5 +197,5 @@ register(AgentDef(
     description="Every hour checks that each agent ran on time and succeeded, links problems that several agents found on the "
                 "same service, tidies old operations history and writes the daily (08:30), weekly (Monday) and monthly "
                 "(1st) reports.",
-    schedule={"type": "interval", "minutes": 60}, fn=run, timeout=180, permissions=[],
+    schedule={"type": "interval", "minutes": 60}, fn=run, timeout=180, permissions=[Permission("restart_agent", "A", "Ask an agent that stopped running to run again")],
     watches=["Agent health", "Missed schedules", "Linked problems", "Reports", "Alert channels"]))

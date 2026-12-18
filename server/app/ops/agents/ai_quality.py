@@ -74,6 +74,37 @@ def run(ctx: Ctx) -> None:
                         "errors": dict(errs.most_common(5)), "engines": dict(engines)},
                         "The engine returned errors or timed out", "Check the engine's status page and your key's credit; "
                         "customers were refunded automatically.")
+    # engines failing right now: put one on a short cool-down so new jobs start on its backup engine (Group A)
+    from ... import providers
+    hour = t - timedelta(hours=1)
+    eng = defaultdict(Counter)
+    for j in jobs:
+        if j.provider and j.finished_at and j.finished_at > hour and j.status in ("succeeded", "failed"):
+            eng[j.provider][j.status] += 1
+        retried = (j.params or {}).get("engine_retry")
+        if retried and j.finished_at and j.finished_at > hour:
+            eng[retried]["failed"] += 1  # the first engine failed and the job moved on
+    for name, c in sorted(eng.items()):
+        tried = c["succeeded"] + c["failed"]
+        if c["failed"] >= 3 and c["failed"] / tried >= 0.5:
+            if providers.cooled(name):
+                ctx.check(f"Engine {name}", "warn", f"On cool-down: {c['failed']} of {tried} failed in the last hour; "
+                          "new jobs start on the backup engine", {"failed": c["failed"], "tried": tried}, service="ai")
+            elif providers.has_backup(name):
+                ctx.check(f"Engine {name}", "fail", f"{c['failed']} of {tried} failed in the last hour", {"failed": c["failed"], "tried": tried},
+                          fp=f"engine:{name}", service="ai")
+                ctx.finding(f"engine:{name}", "ai", "high", f"AI engine {name} keeps failing", {"failed": c["failed"], "tried": tried},
+                            "The engine is returning errors or timing out",
+                            "Handled automatically: new jobs use the backup engine for 30 minutes. Check the engine's status page "
+                            "and your credit if it keeps happening.")
+                ctx.action("cool_down_engine", "A", f"Send new jobs to the backup engine instead of {name} for 30 minutes",
+                           key=f"cool:{name}:{t:%Y%m%d%H}", params={"engine": name, "minutes": 30}, issue_fp=f"engine:{name}")
+            else:
+                ctx.check(f"Engine {name}", "fail", f"{c['failed']} of {tried} failed in the last hour, and there is no backup engine "
+                          "to switch to", {"failed": c["failed"], "tried": tried}, service="ai")
+        elif tried:
+            ctx.check(f"Engine {name}", "ok", f"{c['succeeded']} of {tried} succeeded in the last hour", {"tried": tried},
+                      fp=f"engine:{name}", service="ai")
     timeouts = sum(1 for j in jobs if j.error == "The engine took too long")
     ctx.check("Engine timeouts", "warn" if timeouts >= 3 else "ok", f"{timeouts} jobs timed out after {settings.job_timeout_seconds} s",
               {"timeouts": timeouts}, service="ai")
@@ -97,7 +128,7 @@ def run(ctx: Ctx) -> None:
     if over:
         ctx.finding("ai_spend", "ai", "high", "AI spend passed your limit", {"today_usd": round(d_usd, 2), "month_usd": round(m_usd, 2),
                     "daily_limit": dl, "monthly_limit": ml, "by_engine": {k: round(v, 2) for k, v in d_by.most_common(6)}},
-                    recommendation="Allow 'Pause new paid AI work' for this agent to stop spend automatically next time.")
+                    recommendation="New paid AI work is paused automatically while the 'Pause new paid AI work' switch is on; turn the pause off in the Command Center once you have checked the spend.")
         ctx.action("pause_ai_spend", "B", "Pause new paid AI work until you turn it back on", key=f"pause:{t:%Y%m%d}",
                    params={"reason": f"spend ${d_usd:.2f} today / ${m_usd:.2f} month"}, issue_fp="ai_spend")
     paused = get_setting(db, "ai_paused") or {}
@@ -170,6 +201,7 @@ register(AgentDef(
     description="Every day measures each AI feature's success rate, timeouts and speed, estimates engine spend against your "
                 "limits, opens recent results to check they are real images, and checks photo deletion and model consent.",
     schedule={"type": "daily", "at": "07:30"}, fn=run, timeout=180,
-    permissions=[Permission("pause_ai_spend", "B", "Pause new paid AI work when spend passes your limit"),
+    permissions=[Permission("pause_ai_spend", "B", "Pause new paid AI work when spend passes your limit", default_on=True),
+                 Permission("cool_down_engine", "A", "Send jobs to the backup engine for 30 min when one engine keeps failing"),
                  Permission("clear_expired_temp", "A", "Delete temporary photos past their delete time")],
     watches=["AI success rate", "Timeouts", "Spend", "Result images", "Photo retention", "Model consent"]))

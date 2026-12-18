@@ -40,8 +40,18 @@ STATUSES = ("ok", "warn", "fail", "error", "not_connected", "not_applicable")
 @dataclass
 class Permission:
     key: str
-    group: str  # B (needs this switch) or C (always needs approval; listed for transparency)
+    group: str  # A (always on), B (automatic while its switch is on) or C (always needs approval; listed for transparency)
     label: str
+    default_on: bool = False  # Group B: whether the switch is on until an admin changes it
+
+
+def permission_on(agent: "OpsAgent", adef: "AgentDef | None", key: str) -> bool:
+    """A Group B switch: the admin's choice if one was made, otherwise the permission's default."""
+    chosen = (agent.permissions or {}).get(key)
+    if chosen is not None:
+        return bool(chosen)
+    p = next((p for p in (adef.permissions if adef else []) if p.key == key), None)
+    return bool(p and p.default_on)
 
 
 @dataclass
@@ -251,7 +261,7 @@ def _handle_actions(db: Session, ctx: Ctx) -> None:
                 db.add(row)
         except IntegrityError:
             continue
-        if a.group == "B" and not (ctx.agent.permissions or {}).get(a.kind):
+        if a.group == "B" and not permission_on(ctx.agent, load_agents().get(ctx.agent.id), a.kind):
             row.status = "blocked"
             row.result = f"Not done: the '{a.kind}' permission is off for this agent. Turn it on in the Command Center to allow it."
         else:

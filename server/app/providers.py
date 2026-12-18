@@ -12,6 +12,7 @@ import asyncio
 import base64
 import io
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 import httpx
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
@@ -276,13 +277,38 @@ def engines_status(max_usd_by_slot: dict[str, float]) -> list[dict]:
     return out
 
 
-def pick_provider(slot: str, max_usd: float) -> Provider:
+# Engines the AI-quality agent has put on a short cool-down after failing a lot (name -> until, UTC).
+# Jobs go to a backup engine of the same slot first; a cooled engine is still used when it is the only one.
+COOLDOWN: dict[str, datetime] = {}
+
+
+def cooled(name: str) -> bool:
+    until = COOLDOWN.get(name)
+    return bool(until and until > datetime.now(timezone.utc).replace(tzinfo=None))
+
+
+def candidates(slot: str, max_usd: float) -> list[Provider]:
+    """Engines that can run this slot within its price cap, healthy ones first (order kept within each group)."""
     if settings.provider_mode != "live":
-        return MockProvider(MOCK_BEHAVIOUR.get(slot, "tryon"))
-    for p in SLOTS.get(slot, []):
-        if p.configured() and p.cost_usd <= max_usd:
-            return p
-    raise ProviderError("This option is temporarily unavailable")
+        return [MockProvider(MOCK_BEHAVIOUR.get(slot, "tryon"))]
+    ok = [p for p in SLOTS.get(slot, []) if p.configured() and p.cost_usd <= max_usd]
+    return [p for p in ok if not cooled(p.name)] + [p for p in ok if cooled(p.name)]
+
+
+def has_backup(name: str) -> bool:
+    """True when some slot that uses this engine has another configured engine to fall back to."""
+    for engines in SLOTS.values():
+        names = [p.name for p in engines if p.configured()]
+        if name in names and len(set(names)) > 1:
+            return True
+    return False
+
+
+def pick_provider(slot: str, max_usd: float) -> Provider:
+    c = candidates(slot, max_usd)
+    if not c:
+        raise ProviderError("This option is temporarily unavailable")
+    return c[0]
 
 
 def slot_available(slot: str, max_usd: float) -> bool:

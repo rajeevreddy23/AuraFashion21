@@ -106,10 +106,10 @@ export function ThemeSwitch({ style, compact }: { style?: object; compact?: bool
       onPress={() => switchMode(GENZ ? 'classic' : 'genz')}
       accessibilityRole="button"
       accessibilityLabel={GENZ ? 'Switch to the classic theme' : 'Switch to the Gen-Z theme'}
-      style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: compact ? 0 : 12, width: compact ? 40 : undefined, justifyContent: 'center', borderRadius: 20, backgroundColor: GENZ ? '#FFD84D' : colors.primarySoft, borderWidth: BW, borderColor: GENZ ? EDGE : colors.primaryFixed }, GENZ ? sticker(2) : null, style]}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: compact ? 0 : 12, width: compact ? 40 : undefined, justifyContent: 'center', borderRadius: 20, backgroundColor: GENZ ? colors.goldLight : colors.primarySoft, borderWidth: BW, borderColor: GENZ ? EDGE : colors.primaryFixed }, GENZ ? sticker(2) : null, style]}
     >
-      <Icon name={GENZ ? 'auto_awesome' : 'diamond'} size={17} color={GENZ ? '#24131F' : colors.primary} />
-      {compact ? null : <Text style={{ fontSize: 12.5, fontFamily: fonts.bodyBold, color: GENZ ? '#24131F' : colors.primary }}>{GENZ ? 'gen-z' : 'classic'}</Text>}
+      <Icon name={GENZ ? 'auto_awesome' : 'diamond'} size={17} color={GENZ ? colors.onSurface : colors.primary} />
+      {compact ? null : <Text style={{ fontSize: 12.5, fontFamily: fonts.bodyBold, color: GENZ ? colors.onSurface : colors.primary }}>{GENZ ? 'gen-z' : 'classic'}</Text>}
     </Pressable>
   );
 }
@@ -182,7 +182,7 @@ const st = StyleSheet.create({
   topIn: { width: '100%', maxWidth: 1240, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, height: 68, gap: 16 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   mono: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
-  monoT: { fontFamily: fonts.display, fontSize: 20, color: '#FFD84D' },
+  monoT: { fontFamily: fonts.display, fontSize: 20, color: GENZ ? colors.goldLight : '#FFD84D' },
   brand: { fontFamily: fonts.display, fontSize: 24, letterSpacing: -1, color: colors.onSurface, lineHeight: 26 },
   brandTag: { fontFamily: fonts.bodySemi, fontSize: 10, color: colors.maroon, letterSpacing: 0.5 },
   links: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 4 },
@@ -203,7 +203,7 @@ const st = StyleSheet.create({
   btabT: { fontSize: 10.5, fontFamily: fonts.bodyMedium, color: colors.onSurfaceVariant },
   foot: { backgroundColor: colors.night, marginTop: 40 },
   footIn: { width: '100%', maxWidth: 1240, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 32, paddingHorizontal: 24, paddingTop: 44, paddingBottom: 28 },
-  footBrand: { fontFamily: fonts.display, fontSize: 34, letterSpacing: -1.5, color: '#FFD84D' },
+  footBrand: { fontFamily: fonts.display, fontSize: 34, letterSpacing: -1.5, color: GENZ ? colors.goldLight : '#FFD84D' },
   footTag: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: 'rgba(255,255,255,0.75)', marginTop: 6, maxWidth: 300 },
   trust: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
   trustT: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.goldLight },

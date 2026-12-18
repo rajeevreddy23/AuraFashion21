@@ -10,7 +10,7 @@ import { Monogram } from '@/components/Monogram';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { router } from 'expo-router';
-import { BW, EDGE, fonts, GENZ, pal, sticker } from '@/theme';
+import { BW, colors, EDGE, fonts, GENZ, pal, sticker } from '@/theme';
 import { Row, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { FadeInUp, Float, Marquee, PressScale, Wiggle } from '@/components/anim';
@@ -36,7 +36,9 @@ const SQUAD = [
 ];
 
 /* playful palette comes from the theme: pastel stickers in Gen-Z, soft couture tones in Classic */
-const INK = '#24131F';
+const INK = GENZ ? EDGE : '#24131F';
+/** Page paper: the chosen Gen-Z palette's surface (cream for Grape Pop, oat milk for Matcha Latte). */
+const pageBg = GENZ ? colors.surface : '#FFF9F2';
 const P = pal;
 const shop = (cat?: string) => () => router.push(cat ? { pathname: '/(tabs)/shop', params: { cat } } : '/(tabs)/shop');
 
@@ -215,7 +217,7 @@ function GenZHome() {
   ];
 
   return (
-    <Screen header={<PhoneHeader />} pad={false} bg="#FFF9F2" maxW={wide ? 1240 : width >= 700 ? 780 : 560}>
+    <Screen header={<PhoneHeader />} pad={false} bg={pageBg} maxW={wide ? 1240 : width >= 700 ? 780 : 560}>
       <View style={{ paddingHorizontal: pad }}>
         <FadeInUp><Hero wide={wide} from={rupee(prices.quick.price)} /></FadeInUp>
       </View>
@@ -451,7 +453,7 @@ function GenZHome() {
 const st = StyleSheet.create({
   squad: { borderRadius: 24, borderWidth: BW, borderColor: EDGE, backgroundColor: '#fff', overflow: 'hidden' },
   squadArt: { backgroundColor: '#F3EBFF', paddingTop: 14, paddingHorizontal: 10, borderBottomWidth: BW, borderBottomColor: EDGE },
-  ph: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: '#FFF9F2' },
+  ph: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: pageBg },
   mono: { width: 36, height: 36, borderRadius: 11, backgroundColor: P.grape, borderWidth: BW, borderColor: EDGE, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
   monoT: { fontFamily: fonts.display, fontSize: 19, color: P.sun },
   word: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -1.4, color: INK },

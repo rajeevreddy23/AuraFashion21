@@ -22,7 +22,7 @@ import { IMAGES } from '@/data/images';
 /** Only pieces with a real photograph go in an editorial rail (placeholders would spoil the page). */
 const hasPhoto = (p: Product) => !!IMAGES[p.image] || /^https:\/\//.test(p.image);
 
-const INK = GENZ ? '#24131F' : colors.onSurface;
+const INK = colors.onSurface;
 
 type Story = { id: string; kicker: string; title: string; z: string; body: string; zb: string; photo: string; pick: (p: Product) => boolean; bg: string; grad: readonly [string, string] };
 const STORIES: Story[] = [
@@ -39,7 +39,7 @@ export default function Lookbook() {
   const pad = wide ? 32 : 16;
   const h1 = wide ? 64 : Math.round(Math.min(46, Math.max(34, width * 0.1)));
   return (
-    <Screen header={<BackHeader title={GENZ ? 'lookbook' : 'The Lookbook'} sub={GENZ ? 'the edits, explained' : 'Stories from the atelier'} />} pad={false} bg={GENZ ? '#FFF9F2' : colors.surface} maxW={wide ? 1240 : 640}>
+    <Screen header={<BackHeader title={GENZ ? 'lookbook' : 'The Lookbook'} sub={GENZ ? 'the edits, explained' : 'Stories from the atelier'} />} pad={false} bg={colors.surface} maxW={wide ? 1240 : 640}>
       <View style={{ paddingHorizontal: pad, paddingBottom: 40 }}>
         <FadeInUp style={{ marginTop: 20 }}>
           <Text style={GENZ ? s.zKick : s.cKick}>{GENZ ? 'VOL. 01 ✦ WINTER 2026' : 'VOLUME 01 · WINTER 2026'}</Text>

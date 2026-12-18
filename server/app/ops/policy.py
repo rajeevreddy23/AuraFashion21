@@ -1,8 +1,10 @@
 """What the agents may do on their own.
 
-Group A (safe, automatic): retry checks, restart the job worker, clear expired temporary files, reports, alerts.
-Group B (only when the admin switched the permission on for that agent): block an abusive IP for a while,
-         pause new paid AI work when the spend limit is passed, open a GitHub issue for a new bug.
+Group A (safe, automatic): retry checks, restart the job worker, clear expired temporary files, put a failing AI engine
+         on a 30-minute cool-down so jobs use the backup engine, restart an agent that stopped running, reports, alerts.
+Group B (automatic while its switch is on; each agent's switches can be turned off in the Command Center):
+         block an abusive IP for an hour and pause new paid AI work when the spend limit is passed (both on by default),
+         open a GitHub issue for a new bug (off by default: the repository is public).
 Group C (never on its own): anything that moves money, deletes or changes user records, changes sign-in policy,
          deploys code or publishes the app. Those wait in Pending approvals; a few can be carried out from there
          after an admin approves (revoke a user's sessions, retry a refund that Razorpay refused), the rest are
@@ -22,7 +24,7 @@ from .models import OpsAction, OpsAgent, OpsBlock
 
 log = logging.getLogger("dressmate.ops")
 
-GROUP_A = {"restart_job_worker", "clear_expired_temp"}
+GROUP_A = {"restart_job_worker", "clear_expired_temp", "cool_down_engine", "restart_agent"}
 GROUP_B = {"block_ip", "pause_ai_spend", "github_issue"}
 GROUP_C_EXECUTABLE = {"revoke_sessions", "retry_refund"}
 
@@ -39,6 +41,22 @@ def refresh_caches(db: Session) -> None:
     _blocked = {b.ip: b.expires_at for b in db.scalars(select(OpsBlock).where(OpsBlock.expires_at > now()))}
     from .core import get_setting
     _ai_paused = bool((get_setting(db, "ai_paused") or {}).get("on"))
+    _load_cooldowns(get_setting(db, "engine_cooldown") or {})
+
+
+def _load_cooldowns(raw: dict) -> None:
+    from datetime import datetime
+    from .. import providers
+    fresh = {}
+    for name, until in raw.items():
+        try:
+            t = datetime.fromisoformat(until)
+        except (TypeError, ValueError):
+            continue
+        if t > now():
+            fresh[name] = t
+    providers.COOLDOWN.clear()
+    providers.COOLDOWN.update(fresh)
 
 
 def is_blocked(ip: str) -> bool:
@@ -65,6 +83,35 @@ def _clear_expired_temp(db: Session, p: dict):
     left = db.scalar(select(func.count(Asset.id)).where(Asset.deleted.is_(False), Asset.saved.is_(False),
                                                        Asset.expires_at.is_not(None), Asset.expires_at < now()))
     return left == 0, f"Removed {n} expired temporary files", f"Verified: {left} expired temporary files left"
+
+
+def _cool_down_engine(db: Session, p: dict):
+    from .. import providers
+    from .core import get_setting, set_setting
+    name, minutes = str(p["engine"])[:80], max(5, min(int(p.get("minutes", 30)), 120))
+    if not providers.has_backup(name):
+        return False, f"Not done: {name} has no backup engine, so cooling it down would stop the feature", ""
+    until = now() + timedelta(minutes=minutes)
+    raw = {k: v for k, v in (get_setting(db, "engine_cooldown") or {}).items() if k != name}
+    raw[name] = until.isoformat()
+    set_setting(db, "engine_cooldown", raw)
+    db.flush()
+    _load_cooldowns(raw)
+    ok = providers.cooled(name)
+    return ok, f"New jobs go to the backup engine first; {name} is used again after {until:%H:%M} UTC", \
+        f"Verified: {name} is {'on' if ok else 'NOT on'} cool-down until {until:%Y-%m-%d %H:%M} UTC"
+
+
+def _restart_agent(db: Session, p: dict):
+    from .models import OpsAgent as _A
+    a = db.get(_A, str(p["agent_id"]))
+    if not a:
+        return False, "Agent not found", ""
+    if not a.enabled or a.paused:
+        return False, "Not done: an admin paused this agent", ""
+    a.run_requested_at = now()
+    db.flush()
+    return True, f"Asked {a.id} to run again now", f"Verified: run requested at {a.run_requested_at:%H:%M} UTC; the scheduler starts it on its next tick"
 
 
 def _block_ip(db: Session, p: dict):
@@ -124,6 +171,7 @@ def _retry_refund(db: Session, p: dict):
 
 EXECUTORS: dict[str, Callable] = {
     "restart_job_worker": _restart_job_worker, "clear_expired_temp": _clear_expired_temp,
+    "cool_down_engine": _cool_down_engine, "restart_agent": _restart_agent,
     "block_ip": _block_ip, "pause_ai_spend": _pause_ai, "github_issue": _github_issue,
     "revoke_sessions": _revoke_sessions, "retry_refund": _retry_refund,
 }

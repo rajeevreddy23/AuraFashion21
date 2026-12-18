@@ -51,7 +51,7 @@ def _agent_out(a: OpsAgent, adef) -> dict:
             "enabled": a.enabled, "paused": a.paused, "schedule": a.schedule, "schedule_text": SCH.describe(a.schedule),
             "default_schedule": adef.schedule, "timezone": ops_settings.tz,
             "permissions": [{"key": p.key, "group": p.group, "label": p.label,
-                             "on": True if p.group == "A" else bool((a.permissions or {}).get(p.key)) if p.group == "B" else False}
+                             "on": True if p.group == "A" else core.permission_on(a, adef, p.key) if p.group == "B" else False}
                             for p in adef.permissions],
             "next_run_at": _iso(a.next_run_at), "retry_at": _iso(a.retry_at), "last_run_at": _iso(a.last_run_at),
             "last_success_at": _iso(a.last_success_at), "last_status": a.last_status or "never_run",

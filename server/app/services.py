@@ -17,7 +17,7 @@ from . import pricing, storage
 from .config import settings
 from .db import SessionLocal
 from .models import Asset, CustomRequest, Design, Job, LedgerEntry, Payment, User, now, uid
-from .providers import GEN_PROMPT, RENDER_PROMPT, JobInput, ProviderError, pick_provider
+from .providers import GEN_PROMPT, RENDER_PROMPT, JobInput, ProviderError, candidates
 
 log = logging.getLogger("dressmate")
 
@@ -266,14 +266,29 @@ async def run_job(job_id: str) -> None:
         j.status, j.started_at = "running", now()
         db.commit()
         try:
-            provider = pick_provider(product.slot, product.max_provider_usd)
-            j.provider = provider.name
+            engines = candidates(product.slot, product.max_provider_usd)
+            if not engines:
+                raise ProviderError("This option is temporarily unavailable")
             inp = build_input(db, j)
-            db.commit()  # never hold a DB transaction open while waiting on an external engine
+            people = [inp.person, inp.person2] if j.kind == "tryon_dual" and inp.person2 else [inp.person]
             outputs = []
-            for person in [inp.person, inp.person2] if j.kind == "tryon_dual" and inp.person2 else [inp.person]:
-                inp.person = person
-                outputs.append(await asyncio.wait_for(provider.run(inp), settings.job_timeout_seconds))
+            # Automatic second try: if an engine fails, the job moves to the next engine of the same slot
+            # (same price cap, the customer pays nothing extra). Only when every engine failed is the job refunded.
+            for n, provider in enumerate(engines[:2]):
+                j.provider = provider.name
+                db.commit()  # never hold a DB transaction open while waiting on an external engine
+                try:
+                    outputs = []
+                    for person in people:
+                        inp.person = person
+                        outputs.append(await asyncio.wait_for(provider.run(inp), settings.job_timeout_seconds))
+                    break
+                except (ProviderError, asyncio.TimeoutError) as e:
+                    if n + 1 >= min(2, len(engines)):
+                        raise
+                    log.info("job %s: engine %s failed (%s), trying %s", j.id, provider.name, type(e).__name__,
+                             engines[n + 1].name)
+                    j.params = {**j.params, "engine_retry": provider.name}
             out_kind = "generated" if j.kind in ("generate", "regenerate", "render_photoreal") else "tryon"
             # results expire unless the user saves them
             a = save_asset(db, j.owner_id, out_kind, outputs[-1], j.design_id, settings.result_retention_hours)

@@ -3,10 +3,13 @@
 // Gen-Z keeps its own sticker palette below.
 // The signature detail is a running "tailor's stitch" line (see components/Zari.tsx).
 import { Platform, TextStyle, ViewStyle } from 'react-native';
-import { readMode } from './mode';
+import { readMode, readPalette } from './mode';
 
 export const MODE = readMode();
 export const GENZ = MODE === 'genz';
+/** Which Gen-Z palette is chosen (only used when GENZ). */
+export const PALETTE = readPalette();
+const MATCHA = GENZ && PALETTE === 'matcha';
 
 const classic = {
   // white surfaces
@@ -68,17 +71,28 @@ const genz: typeof classic = {
   maroon: '#FF4F9A', tertiaryContainer: '#D93A82', maroonSoft: '#FFE1EE', blush: '#FFC9DF',
   error: '#E5243B', errorContainer: '#FFE0E4', success: '#1E9E62', emerald: '#168A55', warning: '#F59E0B', charcoal: '#24131F', ivory: '#FFFFFF', hairline: '#E6DAF2', white: '#ffffff', black: '#000000',
 };
-export const colors = GENZ ? genz : classic;
+/** Gen-Z "Matcha Latte": oat-milk paper, matcha green, honey and strawberry, deep forest ink outlines. */
+const matcha: typeof classic = {
+  surface: '#F7F3EA', surfaceDim: '#E3DBCB', surfaceLowest: '#FFFFFF', surfaceLow: '#EFE8DA', surfaceContainer: '#E6EFD9', surfaceHigh: '#D9E6C8', surfaceHighest: '#CBDBB5',
+  onSurface: '#1F2A1C', onSurfaceVariant: '#4F5B47', outline: '#7F8A74', outlineVariant: '#C9D2BC', ghost: 'rgba(31,42,28,0.08)', inputBorder: '#1F2A1C', tag: '#E6EFD9',
+  night: '#1F2A1C', primary: '#4E7A2E', primaryDark: '#36561F', onPrimary: '#FFFFFF', primaryFixed: '#D6E8C2', primarySoft: '#E8F2DC', onPrimaryContainer: '#F5D76E',
+  gold: '#B07A1E', goldLight: '#F5D76E', secondary: '#8A4B2A', secondaryContainer: '#F7E7B4', goldSoft: '#FBF1D0',
+  maroon: '#D65A3F', tertiaryContainer: '#B8472F', maroonSoft: '#FCE3DA', blush: '#F8CFC2',
+  error: '#D2373F', errorContainer: '#FDE1E1', success: '#2E8B57', emerald: '#23744A', warning: '#E0A100', charcoal: '#1F2A1C', ivory: '#FFFFFF', hairline: '#E2E6D6', white: '#ffffff', black: '#000000',
+};
+export const colors = MATCHA ? matcha : GENZ ? genz : classic;
 
 /** Pastel blocks (Home, tiles, stickers). Classic maps them to soft couture tones. */
-export const pal = GENZ
+export const pal = MATCHA
+  ? { lilac: '#DCE9C8', butter: '#F7E7B4', mint: '#CDEBD3', peach: '#F8D9C7', bubble: '#F6D3CC', sky: '#D8E7E4', hot: '#D65A3F', sun: '#F5D76E', grape: '#4E7A2E' }
+  : GENZ
   ? { lilac: '#E6D6FF', butter: '#FFF0A3', mint: '#C6F1DC', peach: '#FFD5C2', bubble: '#FFC9DF', sky: '#CFE6FF', hot: '#FF4F9A', sun: '#FFD84D', grape: '#6C3BD1' }
   : { lilac: '#F2F1EE', butter: '#F4F5F7', mint: '#EEF1EC', peach: '#F6EFE8', bubble: '#F5EDEC', sky: '#EEF0F2', hot: '#8C1D2C', sun: '#C9CDD4', grape: '#111111' };
 /** Outline colour / width for cards, buttons and chips. */
-export const EDGE = GENZ ? '#24131F' : '#DAD9D5';
+export const EDGE = GENZ ? colors.onSurface : '#DAD9D5';
 export const BW = GENZ ? 2 : 1;
 /** Sticker (hard offset) shadow in Gen-Z, soft lift in Classic. */
-export const sticker = (x = 4, c = '#24131F'): ViewStyle =>
+export const sticker = (x = 4, c = colors.onSurface): ViewStyle =>
   GENZ
     ? (Platform.select({ web: { boxShadow: `${x}px ${x}px 0 ${c}` } as ViewStyle, default: { shadowColor: c, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: x, height: x }, elevation: 4 } }) as ViewStyle)
     : (Platform.select({ web: { boxShadow: `0 ${x + 2}px ${x * 4}px rgba(0,0,0,0.08)` } as ViewStyle, default: { shadowColor: '#000000', shadowOpacity: 0.1, shadowRadius: x * 2, shadowOffset: { width: 0, height: x }, elevation: 3 } }) as ViewStyle);
@@ -99,7 +113,14 @@ const gradGenz: typeof gradClassic = {
   rose: ['#FF4F9A', '#FF7AB6'],
   dusk: ['#24131F', '#4A25A0'],
 };
-export const gradients = GENZ ? gradGenz : gradClassic;
+const gradMatcha: typeof gradClassic = {
+  hero: ['#1F2A1C', '#4E7A2E', '#A8C686'],
+  silk: ['#4E7A2E', '#A8C686'],
+  champagne: ['#F7E7B4', '#F5D76E'],
+  rose: ['#D65A3F', '#EE8B72'],
+  dusk: ['#1F2A1C', '#36561F'],
+};
+export const gradients = MATCHA ? gradMatcha : GENZ ? gradGenz : gradClassic;
 
 export const fonts = {
   serif: GENZ ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', // display (brand, hero titles): chunky in Gen-Z, couture serif in Classic

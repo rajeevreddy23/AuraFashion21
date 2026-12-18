@@ -14,7 +14,7 @@ class OpsAgent(Base):
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     paused: Mapped[bool] = mapped_column(Boolean, default=False)
     schedule: Mapped[dict] = mapped_column(JSON, default=dict)  # {"type": "interval", "minutes": 60} | daily | weekly
-    permissions: Mapped[dict] = mapped_column(JSON, default=dict)  # Group B switches, all off until the admin turns one on
+    permissions: Mapped[dict] = mapped_column(JSON, default=dict)  # Group B switches the admin changed; unset ones use the permission's default
     state: Mapped[dict] = mapped_column(JSON, default=dict)  # agent memory between runs (last weekly scan, snapshots)
     next_run_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     retry_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -166,7 +166,7 @@ class OpsFeedback(Base):
 
 
 class OpsBlock(Base):
-    """IPs blocked by the security agent (Group B, only with the block_ip permission). Every block expires."""
+    """IPs blocked by the security agent (Group B, while the block_ip switch is on). Every block expires."""
     __tablename__ = "ops_blocks"
     ip: Mapped[str] = mapped_column(String(64), primary_key=True)
     reason: Mapped[str] = mapped_column(String(200))

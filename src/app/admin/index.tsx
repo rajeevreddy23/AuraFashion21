@@ -14,10 +14,8 @@ const MODES: TryOnMode[] = ['quick', 'normal', 'dual', 'design', 'hd', 'live'];
 /** Admin monitor — prices, provider routing, caps. Refuses any loss-making price. */
 export default function Admin() {
   const prices = useApp((s) => s.prices);
-  const setPrice = useApp((s) => s.setPrice);
   const logout = useApp((s) => s.logout);
   const [draft, setDraft] = useState(() => JSON.parse(JSON.stringify(prices)) as typeof prices);
-  const [busy, setBusy] = useState(false);
   // real figures only: no backend means "NOT CONNECTED", never a made-up number
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [statsError, setStatsError] = useState('');
@@ -25,13 +23,11 @@ export default function Admin() {
   const patch = (m: TryOnMode, p: Partial<TryOnPrice>) => setDraft((d) => ({ ...d, [m]: { ...d[m], ...p } }));
   const losses = MODES.filter((m) => m !== 'live' && unitEconomics(draft[m]).profit <= 0);
 
-  const save = async () => {
-    if (losses.length) return toast(`Loss-making price: ${losses.join(', ')} — raise it first`);
-    setBusy(true);
-    await admin.savePricing(draft);
-    MODES.forEach((m) => setPrice(m, draft[m]));
-    setBusy(false);
-    toast('Pricing saved — live for all users');
+  // Prices customers pay are set on the server (server/app/pricing.py) and checked there on every job.
+  // This screen only checks the profit of a price you are thinking about; it never claims to change live prices.
+  const check = () => {
+    if (losses.length) return toast(`Loss-making price: ${losses.join(', ')}. Raise it first`);
+    toast('Profit check passed. Live prices are set on the server, so this screen does not change them');
   };
 
   return (
@@ -43,7 +39,7 @@ export default function Admin() {
             <IconBtn name="logout" onPress={() => { logout(); router.replace('/login'); }} />
           </Row>
         }
-        footer={<Button title={losses.length ? 'Fix loss-making prices to save' : 'Save Pricing Table'} icon="save" loading={busy} disabled={losses.length > 0} onPress={save} />}
+        footer={<Button title={losses.length ? 'Fix loss-making prices' : 'Check profit (not saved)'} icon="fact_check" disabled={losses.length > 0} onPress={check} />}
       >
         <Card onPress={() => router.push('/admin/ops' as never)} style={{ marginTop: 12, padding: 14 }}>
           <Row>

@@ -21,7 +21,7 @@ import { useApp } from '@/store/useApp';
 import { rupee } from '@/config/pricing';
 import { IMAGES, styleSource } from '@/data/images';
 
-const INK = GENZ ? '#24131F' : colors.onSurface;
+const INK = colors.onSurface;
 
 /** The boutique's own full-length photographs (bundled, so banners never show an empty frame). height / width. */
 const RATIO: Record<string, number> = {

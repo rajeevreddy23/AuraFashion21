@@ -203,6 +203,6 @@ register(AgentDef(
                 "refused admin requests and new admin accounts, checks production settings and scans the public website "
                 "code for leaked keys. Once a week checks every library version against the OSV vulnerability database.",
     schedule={"type": "daily", "at": "06:00"}, fn=run, timeout=180,
-    permissions=[Permission("block_ip", "B", "Block an address for 1 hour after 10+ failed sign-ins"),
+    permissions=[Permission("block_ip", "B", "Block an address for 1 hour after 10+ failed sign-ins", default_on=True),
                  Permission("revoke_sessions", "C", "Sign out a suspicious account (only after you approve)")],
     watches=["Sign-in attacks", "Rate limits", "App Check", "Webhook forgery", "Admin roles", "Website code", "Libraries"]))
