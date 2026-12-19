@@ -76,13 +76,13 @@ function Dimensions({ box, scale }: { box: Box; scale: number }) {
       <Line x1={box.x} y1={y - t} x2={box.x} y2={y + t} stroke={CAD.dim} strokeWidth={sw} />
       <Line x1={box.x + box.w} y1={y - t} x2={box.x + box.w} y2={y + t} stroke={CAD.dim} strokeWidth={sw} />
       <Rect x={box.x + box.w / 2 - 22 / scale} y={y - 8 / scale} width={44 / scale} height={15 / scale} rx={3 / scale} fill={CAD.paper} />
-      <SvgText x={box.x + box.w / 2} y={y + 4 / scale} fontSize={fs} fill={CAD.dim} textAnchor="middle" fontWeight="600">{`${wcm} cm`}</SvgText>
+      <SvgText x={box.x + box.w / 2} y={y + 4 / scale} fontSize={fs} fill={CAD.dim} textAnchor="middle" fontWeight="600" fontFamily="DMSans_600SemiBold, Arial, sans-serif">{`${wcm} cm`}</SvgText>
       <Line x1={x} y1={box.y} x2={x} y2={box.y + box.h} stroke={CAD.dim} strokeWidth={sw} />
       <Line x1={x - t} y1={box.y} x2={x + t} y2={box.y} stroke={CAD.dim} strokeWidth={sw} />
       <Line x1={x - t} y1={box.y + box.h} x2={x + t} y2={box.y + box.h} stroke={CAD.dim} strokeWidth={sw} />
       <G transform={`translate(${x} ${box.y + box.h / 2}) rotate(-90)`}>
         <Rect x={-22 / scale} y={-8 / scale} width={44 / scale} height={15 / scale} rx={3 / scale} fill={CAD.paper} />
-        <SvgText x={0} y={4 / scale} fontSize={fs} fill={CAD.dim} textAnchor="middle" fontWeight="600">{`${hcm} cm`}</SvgText>
+        <SvgText x={0} y={4 / scale} fontSize={fs} fill={CAD.dim} textAnchor="middle" fontWeight="600" fontFamily="DMSans_600SemiBold, Arial, sans-serif">{`${hcm} cm`}</SvgText>
       </G>
     </G>
   );
@@ -122,7 +122,7 @@ export function PartCanvas({ part, tool, stamp }: { part: PartKey; tool: CadTool
     const t = toolRef.current;
     const st = useEditor.getState();
     if (t === 'stamp') {
-      const r = 14;
+      const r = 8 + st.width * 3;
       st.addShape({ kind: 'stamp', stamp: stampRef.current, box: { x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 }, stroke: st.stroke, width: 0, fill: st.stroke, opacity: 1, part });
       return;
     }

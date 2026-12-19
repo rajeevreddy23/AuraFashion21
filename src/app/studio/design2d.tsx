@@ -341,7 +341,7 @@ export default function Design2D() {
 
   const panel = (
     <View style={[st.panel, wide ? st.panelWide : st.panelPhone]}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.tabs} style={{ flexGrow: 0 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.tabs} style={{ flexGrow: 0, flexShrink: 0, height: 44 }}>
         {tabs.map((x) => (
           <Pressable key={x.k} onPress={() => setTab(x.k)} style={[st.tab, curTab === x.k && st.tabOn]}>
             <T style={[st.tabText, curTab === x.k && { color: UI.text }]}>{x.label}</T>
@@ -391,7 +391,7 @@ export default function Design2D() {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }}>
       {!wide ? <Steps stage={stage} onGo={(s) => setStage(s)} /> : null}
       <T style={st.h1}>Combined outfit</T>
-      <T style={st.sub}>Your {parts.length} parts joined into one garment. Tap a part to change it.</T>
+      <T style={st.sub}>Your {parts.length} parts joined into one garment. Tap a part below to change it.</T>
       <View style={[st.combineRow, { height: wide ? 620 : 520 }]}>
         {wide ? (<>{combineSide('front', true)}{combineSide('back', true)}</>) : combineSide(side, true)}
       </View>
