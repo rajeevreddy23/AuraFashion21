@@ -32,7 +32,7 @@ function FlatArt({ view, uid }: { view: SketchView; uid: string }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <GridPaper frame={f} uid={`${uid}-gp`} />
-      <SketchArt view={view} uid={uid} side="front" cad background="none" viewBox={vb} />
+      <View style={StyleSheet.absoluteFill}><SketchArt view={view} uid={uid} side="front" cad background="none" viewBox={vb} /></View>
     </View>
   );
 }
@@ -145,7 +145,7 @@ export default function DesignHome() {
 
 const st = StyleSheet.create({
   steps: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
-  step: { flexGrow: 1, flexBasis: 140, padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.ghost, backgroundColor: colors.surfaceLowest },
+  step: { flexGrow: 1, flexBasis: '45%', minWidth: 140, padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.ghost, backgroundColor: colors.surfaceLowest },
   stepNo: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.onSurface, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   stepNoText: { color: colors.surface, fontFamily: fonts.bodyBold, fontSize: 11 },
   stepT: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.onSurface },

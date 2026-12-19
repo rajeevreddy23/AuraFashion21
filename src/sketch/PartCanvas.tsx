@@ -11,7 +11,7 @@ import { motifPath, MotifShape } from '@/studio/motifs';
 import { SketchArt } from './SketchArt';
 import { activeLayer, useEditor } from './store';
 import { frameBox, Box } from './pathBox';
-import { partBox } from './partsPlan';
+import { garmentBox, partBox } from './partsPlan';
 import { ART_W, PartKey } from './types';
 
 export type CadTool = 'pen' | 'brush' | 'line' | 'rect' | 'ellipse' | 'stamp' | 'eraser';
@@ -218,12 +218,14 @@ export function PartCanvas({ part, tool, stamp }: { part: PartKey; tool: CadTool
     <View style={sty.host} onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...responder.panHandlers} testID="part-canvas">
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <GridPaper frame={frame} uid={`pc-${side}-${part}`} />
+        <View style={StyleSheet.absoluteFill}>
         <SketchArt view={v} uid={`pc-${side}-${part}`} side={side} focus={part} cad background="none" viewBox={vb}>
           {box ? <Dimensions box={box} scale={scale} /> : null}
           {mirror ? <Line x1={ART_W / 2} y1={frame.y} x2={ART_W / 2} y2={frame.y + frame.h} stroke={CAD.dim} strokeWidth={1 / scale} strokeDasharray={`${6 / scale} ${5 / scale}`} opacity={0.6} /> : null}
           {preview}
           {mirror && preview ? <G transform={`translate(${ART_W} 0) scale(-1 1)`} opacity={0.6}>{preview}</G> : null}
         </SketchArt>
+        </View>
       </View>
     </View>
   );
@@ -232,14 +234,17 @@ export function PartCanvas({ part, tool, stamp }: { part: PartKey; tool: CadTool
 /** Small static picture of one part (or the whole garment when part is null), on grid paper. */
 export function PartThumb({ part, side, uid }: { part: PartKey | null; side: 'front' | 'back'; uid: string }) {
   const doc = useEditor((s) => s.doc);
+  const [aspect, setAspect] = useState(1);
   const g = doc?.views[side].garment;
-  const box = useMemo(() => (g && part ? partBox(g, side, part) : null), [g, side, part]);
+  const box = useMemo(() => (g ? (part ? partBox(g, side, part) : garmentBox(g, side)) : null), [g, side, part]);
   if (!doc || !g) return null;
-  const frame = frameBox(box ?? { x: 120, y: 40, w: 360, h: 740 }, 1, 0.16);
+  const frame = frameBox(box ?? { x: 120, y: 40, w: 360, h: 740 }, aspect, part ? 0.16 : 0.08);
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; if (w > 0 && h > 0) setAspect(w / h); }}>
       <GridPaper frame={frame} uid={`${uid}-gp`} />
-      <SketchArt view={doc.views[side]} uid={uid} side={side} focus={part} cad background="none" viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`} />
+      <View style={StyleSheet.absoluteFill}>
+        <SketchArt view={doc.views[side]} uid={uid} side={side} focus={part} cad background="none" viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`} />
+      </View>
     </View>
   );
 }
