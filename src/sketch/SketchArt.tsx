@@ -1,9 +1,8 @@
 /** Pure renderer for one view of a sketch. Used by the editor canvas, thumbnails and export. */
 import React from 'react';
-import Svg, { Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { motifPath, MotifShape } from '@/studio/motifs';
-import { buildGarment, sleeveBottom } from './garment';
-import { Figure, FigureArms } from './Figure';
+import { buildGarment } from './garment';
 import { FabricOverlay, FillDefs, fabricOpacity } from './Fills';
 import { ART_H, ART_W, GarmentSpec, PartKey, Shape, SketchView } from './types';
 
@@ -29,22 +28,30 @@ export const lookOf = (g: GarmentSpec, part?: PartKey): GarmentSpec => {
   return l ? { ...g, ...Object.fromEntries(Object.entries(l).filter(([, x]) => x)) } as GarmentSpec : g;
 };
 
-export function SketchArt({ view, uid, width, height, showGuide = true, background = '#FBF9F6', children, svgRef, highlight }: {
+/** The garment outline pieces that a designable part is drawn inside (its drawings are clipped to these). */
+export const partShapes = (parts: ReturnType<typeof buildGarment>, k: PartKey) =>
+  parts.filter((p) => p.part === k && !p.shade && p.fill !== 'none');
+
+/**
+ * Renders one view: the garment (no model figure: the studio is a clean flat drawing) plus the free drawing layers.
+ * A shape drawn for one part (shape.part) is clipped to that part's outline, so parts drawn one by one combine into
+ * the whole outfit. `focus` shows one part alone (others as faint dashed guides); `cad` draws a flat technical style.
+ */
+export function SketchArt({ view, uid, width, height, showGuide: _showGuide = true, background = '#FBF9F6', children, svgRef, highlight, focus, cad, viewBox, side }: {
   view: SketchView; uid: string; width?: number | string; height?: number | string; showGuide?: boolean; background?: string;
-  children?: React.ReactNode; svgRef?: React.Ref<any>; highlight?: PartKey | null;
+  children?: React.ReactNode; svgRef?: React.Ref<any>; highlight?: PartKey | null; focus?: PartKey | null; cad?: boolean; viewBox?: string;
+  /** which side this view is (defaults to the uid ending in "back") */
+  side?: 'front' | 'back';
 }) {
   const g = view.garment;
-  const male = view.figure === 'male';
-  const parts = view.showGarment ? buildGarment(g, uid.endsWith('back') ? 'back' : 'front') : [];
-  const fig = view.figure === 'none' ? null : (view.figure ?? 'female');
-  const withFigure = showGuide && !!fig;
-  const back = uid.endsWith('back');
-  const sb = sleeveBottom(g);
-  // hands and forearms come back in front of the garment below the sleeve cuff (or the armhole when sleeveless)
-  const armsFrom = sb == null ? 236 : Math.max(262, sb + 4);
+  const back = side ? side === 'back' : uid.endsWith('back');
+  const all = view.showGarment ? buildGarment(g, back ? 'back' : 'front') : [];
+  const parts = focus ? all.filter((p) => p.part === focus) : all;
+  const ghosts = focus ? all.filter((p) => p.part !== focus && !p.shade && p.fill !== 'none') : [];
+  const clipKeys = Array.from(new Set(view.layers.flatMap((l) => l.shapes.map((x) => x.part)).filter(Boolean))) as PartKey[];
   const styled = (Object.keys(g.looks ?? {}) as PartKey[]).filter((k) => g.looks?.[k] && Object.values(g.looks[k]!).some(Boolean));
   return (
-    <Svg ref={svgRef} width={width ?? '100%'} height={height ?? '100%'} viewBox={`0 0 ${ART_W} ${ART_H}`} preserveAspectRatio="xMidYMid meet">
+    <Svg ref={svgRef} width={width ?? '100%'} height={height ?? '100%'} viewBox={viewBox ?? `0 0 ${ART_W} ${ART_H}`} preserveAspectRatio="xMidYMid meet">
       <FillDefs id={uid} g={g} />
       {styled.map((k) => <FillDefs key={k} id={`${uid}-${k}`} g={lookOf(g, k)} />)}
       <Defs>
@@ -66,6 +73,11 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
           <Stop offset="0" stopColor="#3A332C" stopOpacity={0} />
           <Stop offset="1" stopColor="#3A332C" stopOpacity={0.12} />
         </LinearGradient>
+        {clipKeys.map((k) => (
+          <ClipPath key={k} id={`${uid}-clip-${k}`}>
+            {partShapes(all, k).map((p) => <Path key={p.id} d={p.d} />)}
+          </ClipPath>
+        ))}
         {view.layers.filter((l) => l.erase.length).map((l) => (
           <Mask key={l.id} id={`${uid}-m-${l.id}`} maskUnits="userSpaceOnUse" x={0} y={0} width={ART_W} height={ART_H}>
             <Rect x={0} y={0} width={ART_W} height={ART_H} fill="#fff" />
@@ -74,21 +86,8 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
         ))}
       </Defs>
       <Rect x={0} y={0} width={ART_W} height={ART_H} fill={background} />
-      {withFigure && (
-        <G>
-          <Rect x={0} y={0} width={ART_W} height={ART_H} fill={`url(#${uid}-stage)`} />
-          <Rect x={0} y={ART_H * 0.84} width={ART_W} height={ART_H * 0.16} fill={`url(#${uid}-floor)`} />
-        </G>
-      )}
-      {withFigure && <Figure kind={fig!} skin={view.skin} back={back} uid={uid} />}
-      <G transform={male ? `translate(${ART_W / 2} 0) scale(1.1 1) translate(${-ART_W / 2} 0)` : undefined}>
-      {withFigure && parts.length > 0 && (
-        // soft contact shadow the garment casts on the body and the backdrop (key light is upper-left)
-        <G>
-          {parts.filter((p) => p.fill !== 'none' && !p.shade).map((p) => <Path key={`sh2-${p.id}`} d={p.d} fill="#1B1510" opacity={0.05} transform="translate(9 13)" />)}
-          {parts.filter((p) => p.fill !== 'none' && !p.shade).map((p) => <Path key={`sh1-${p.id}`} d={p.d} fill="#1B1510" opacity={0.08} transform="translate(4 6)" />)}
-        </G>
-      )}
+      {ghosts.map((p) => <Path key={`gh-${p.id}`} d={p.d} fill="none" stroke="#8C96A5" strokeWidth={1.2} strokeDasharray="6 5" opacity={0.7} />)}
+      <G>
       {parts.map((p) => {
         if (p.shade) return <Path key={p.id} d={p.d} fill={p.fill} opacity={p.opacity ?? 1} stroke={p.stroke ?? 'none'} strokeWidth={p.width ?? 1} strokeLinecap="round" />;
         const own = !!p.part && styled.includes(p.part);
@@ -100,20 +99,24 @@ export function SketchArt({ view, uid, width, height, showGuide = true, backgrou
         const hl = highlight && p.part === highlight && p.fill !== 'none';
         return (
           <G key={p.id} opacity={(p.opacity ?? 1) * (fabric ? fabricOpacity(lg) : 1)}>
-            <Path d={p.d} fill={fill} stroke={stroke ?? 'none'} strokeWidth={p.width ?? 1.4} strokeLinejoin="round" strokeLinecap="round" />
-            {fabric && <FabricOverlay id={own ? `${uid}-${p.part}` : uid} g={lg} d={p.d} part={p.part} />}
-            {p.fill !== 'none' && p.id !== 'border' && p.id !== 'border2' && p.id !== 'keyhole' ? <Path d={p.d} fill={`url(#${uid}-round)`} /> : null}
+            <Path d={p.d} fill={fill} stroke={cad && p.fill !== 'none' ? 'none' : stroke ?? 'none'} strokeWidth={p.width ?? 1.4} strokeLinejoin="round" strokeLinecap="round" />
+            {fabric && <FabricOverlay id={own ? `${uid}-${p.part}` : uid} g={lg} d={p.d} part={cad ? 'border' : p.part} />}
+            {!cad && p.fill !== 'none' && p.id !== 'border' && p.id !== 'border2' && p.id !== 'keyhole' ? <Path d={p.d} fill={`url(#${uid}-round)`} /> : null}
             {hl ? <Path d={p.d} fill="none" stroke="#C0466F" strokeWidth={3.5} strokeDasharray="10 7" strokeLinejoin="round" /> : null}
           </G>
         );
       })}
       </G>
-      {withFigure && parts.length > 0 && <FigureArms kind={fig!} skin={view.skin} back={back} uid={uid} from={armsFrom} />}
       {view.layers.filter((l) => l.visible).map((l) => (
         <G key={l.id} opacity={l.opacity} mask={l.erase.length ? `url(#${uid}-m-${l.id})` : undefined}>
-          {l.shapes.map((s) => <ShapeNode key={s.id} s={s} />)}
+          {l.shapes.filter((x) => !focus || x.part === focus).map((x) => (x.part ? (
+            <G key={x.id} clipPath={`url(#${uid}-clip-${x.part})`}><ShapeNode s={x} /></G>
+          ) : <ShapeNode key={x.id} s={x} />))}
         </G>
       ))}
+      {cad ? parts.filter((p) => !p.shade && p.fill !== 'none').map((p) => (
+        <Path key={`ol-${p.id}`} d={p.d} fill="none" stroke="#1E2530" strokeWidth={focus ? 2 : 1.6} strokeLinejoin="round" strokeLinecap="round" />
+      )) : null}
       {children}
     </Svg>
   );

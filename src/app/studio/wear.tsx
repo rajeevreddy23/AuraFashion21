@@ -77,7 +77,7 @@ export default function WearDesign() {
       header={<BackHeader title="Try On My Design" sub={doc.name} />}
       footer={done ? (
         <Row gap={10}>
-          <Button title="Edit design" kind="outline" icon="edit" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/studio/sketch', params: { id: doc.id } })} />
+          <Button title="Edit design" kind="outline" icon="edit" style={{ flex: 1 }} onPress={() => router.push({ pathname: doc.kind ? '/studio/design2d' : '/studio/sketch', params: { id: doc.id } })} />
           <Button title="Create My Real Dress" kind="dark" style={{ flex: 1.3 }} onPress={() => router.push({ pathname: '/studio/realdress', params: { id: doc.id } })} />
         </Row>
       ) : (

@@ -93,6 +93,8 @@ export interface Shape {
   fill: string; // 'none' or colour
   opacity: number;
   xf: Xform;
+  /** the garment part this was drawn on (2D parts studio): it is clipped to that part's outline when combined */
+  part?: PartKey;
 }
 
 export interface Layer {
@@ -118,6 +120,8 @@ export interface SketchDoc {
   id: string;
   name: string;
   serverId?: string; // id on the backend once synced
+  /** garment picked in the 2D parts studio (partsPlan GARMENTS id) */
+  kind?: string;
   version?: number;
   views: { front: SketchView; back: SketchView };
   /** results of realistic generation, newest first */

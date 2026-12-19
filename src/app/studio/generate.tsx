@@ -238,7 +238,7 @@ export default function Generate() {
           <TextInput value={instruction} onChangeText={setInstruction} maxLength={300} placeholder="e.g. make the neckline a deeper V with gold piping" placeholderTextColor={colors.outline} style={st.input} multiline />
           <View style={{ marginTop: 10 }}><PayChoice price={editPrice} value={pay} onChange={setPay} /></View>
           <Button title={`Pay ${rupee(editPrice)} & Regenerate`} kind="dark" style={{ marginTop: 10 }} loading={busy} disabled={busy} onPress={regenerate} />
-          <Pressable style={{ marginTop: 12 }} onPress={() => router.push({ pathname: '/studio/sketch', params: { id: doc.id } })}>
+          <Pressable style={{ marginTop: 12 }} onPress={() => router.push({ pathname: doc.kind ? '/studio/design2d' : '/studio/sketch', params: { id: doc.id } })}>
             <T v="labelLg" color={colors.primary}>Or go back to the editor and change the drawing</T>
           </Pressable>
         </View>

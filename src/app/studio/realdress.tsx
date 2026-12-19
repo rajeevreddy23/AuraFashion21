@@ -220,7 +220,7 @@ export default function RealDress() {
       <Button title="Send for Review" kind="dark" style={{ marginTop: 14 }} loading={busy} onPress={submit} />
       <Notice tone="gold" icon="info" style={{ marginTop: 14 }} title="Before anything is stitched"
         text="AI images are not sewing patterns. The boutique must review and confirm feasibility and price; exact fit is confirmed only at the trial fitting." />
-      <Pressable onPress={() => router.push({ pathname: '/studio/sketch', params: { id: doc.id } })} style={{ marginTop: 12 }}>
+      <Pressable onPress={() => router.push({ pathname: doc.kind ? '/studio/design2d' : '/studio/sketch', params: { id: doc.id } })} style={{ marginTop: 12 }}>
         <T v="labelLg" color={colors.primary}>Change the design first</T>
       </Pressable>
     </Screen>
