@@ -276,7 +276,7 @@ export default function Design2D() {
 
   const shapeOpts = shapeOptions(g, part);
   const tabs: { k: Tab; label: string }[] = [
-    ...(shapeOpts.length || part === 'dupatta' ? [{ k: 'shape' as Tab, label: 'Shape' }] : []),
+    ...(shapeOpts.length || (part === 'dupatta' && !TEMPLATES[g.template].saree) ? [{ k: 'shape' as Tab, label: 'Shape' }] : []),
     { k: 'colour', label: 'Colour' },
     { k: 'print', label: 'Print' },
     { k: 'fabric', label: 'Fabric' },
