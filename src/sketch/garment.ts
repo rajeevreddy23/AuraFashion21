@@ -321,7 +321,7 @@ export function buildGarment(s: GarmentSpec, view: 'front' | 'back'): Part[] {
     }
     parts.push({ id: 'bodice', d: bodice(s, bottom), fill: t.saree ? s.colour2 : s.colour, stroke: st, fabric: !t.saree, part: 'top' });
     if (s.neckline === 'keyhole') parts.push({ id: 'keyhole', d: `M ${P(CX - 10, N + 30)} a 10 16 0 1 0 20 0 a 10 16 0 1 0 -20 0`, fill: '#FBF9F6', stroke: st });
-    if (s.template === 'shirt' && view === 'front') parts.push({ id: 'placket', d: `M ${P(CX, N + 12)} L ${P(CX, HEM_Y.hip)} ${motifRow(CX, CX, 0, 0, 0)}` + [0, 1, 2, 3, 4].map((i) => ` M ${P(CX - 4, N + 40 + i * 55)} a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0`).join(''), fill: 'none', stroke: '#00000066', width: 1.4 });
+    if (s.template === 'shirt' && s.collar !== 'none' && view === 'front') parts.push({ id: 'placket', d: `M ${P(CX, N + 12)} L ${P(CX, HEM_Y.hip)} ${motifRow(CX, CX, 0, 0, 0)}` + [0, 1, 2, 3, 4].map((i) => ` M ${P(CX - 4, N + 40 + i * 55)} a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0`).join(''), fill: 'none', stroke: '#00000066', width: 1.4 });
     parts.push(...collar(s).map((c) => ({ ...c, part: 'collar' as PartKey })));
     if (!t.topToHem && !t.saree && !t.cropTop && t.skirt) {
       const wy = WAIST_Y[s.waistline];
