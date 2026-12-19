@@ -10,7 +10,7 @@ import { Monogram } from '@/components/Monogram';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { router } from 'expo-router';
-import { BW, EDGE, fonts, GENZ, pal, sticker } from '@/theme';
+import { BW, colors, EDGE, fonts, GENZ, pal, sticker } from '@/theme';
 import { Row, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { FadeInUp, Float, Marquee, PressScale, Wiggle } from '@/components/anim';
@@ -36,7 +36,9 @@ const SQUAD = [
 ];
 
 /* playful palette comes from the theme: pastel stickers in Gen-Z, soft couture tones in Classic */
-const INK = '#24131F';
+const INK = GENZ ? EDGE : '#24131F';
+/** Page paper: the chosen Gen-Z palette's surface (studio concrete for Y2K Street, cream for Grape Pop). */
+const pageBg = GENZ ? colors.surface : '#FFF9F2';
 const P = pal;
 const shop = (cat?: string) => () => router.push(cat ? { pathname: '/(tabs)/shop', params: { cat } } : '/(tabs)/shop');
 
@@ -201,6 +203,7 @@ function GenZHome() {
   const [hh, mm, ss] = useCountdown();
   const banners = useBanners();
   const blossom = useMemo(() => products.filter((p) => p.tags.includes('Blossom Collection')), [products]);
+  const street = useMemo(() => products.filter((p) => p.tags.includes('Y2K Street')), [products]);
   const deals = useMemo(() => [...products].filter((p) => p.mrp).sort((a, b) => b.mrp! / b.price - a.mrp! / a.price).slice(0, 8), [products]);
   const boutiques = useMemo(() => Array.from(new Map(products.map((p) => [p.boutiqueId, p.boutique])).entries()).slice(0, 6), [products]);
   const pad = wide ? 32 : 16;
@@ -215,7 +218,7 @@ function GenZHome() {
   ];
 
   return (
-    <Screen header={<PhoneHeader />} pad={false} bg="#FFF9F2" maxW={wide ? 1240 : width >= 700 ? 780 : 560}>
+    <Screen header={<PhoneHeader />} pad={false} bg={pageBg} maxW={wide ? 1240 : width >= 700 ? 780 : 560}>
       <View style={{ paddingHorizontal: pad }}>
         <FadeInUp><Hero wide={wide} from={rupee(prices.quick.price)} /></FadeInUp>
       </View>
@@ -282,6 +285,25 @@ function GenZHome() {
             </View>
           </View>
         </FadeInUp>
+
+        {/* Aura Studios — Y2K Street drop (Gen-Z) */}
+        {street.length > 0 && (
+          <FadeInUp delay={210} style={st.sec}>
+            <Title k="NEW DROP · DM-GZ" title="y2k street ✦" more={() => router.push('/(tabs)/shop')} />
+            <Text style={[st.body, { marginTop: -6, marginBottom: 12 }]}>oxblood patent, washed denim, sage and bandana prints</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 8, paddingRight: 8 }}>
+              {street.map((p, k) => (
+                <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)}>
+                  <View style={[st.drop, sticker(3), { transform: [{ rotate: k % 2 ? '1.2deg' : '-1.2deg' }] }]}>
+                    <Photo src={p.image} label={p.title} style={st.dropImg} />
+                    <Text style={st.dropT} numberOfLines={1}>{p.title}</Text>
+                    <Row gap={6}><Text style={st.dropP}>{rupee(p.price)}</Text>{p.series ? <Text style={[st.mrp, { textDecorationLine: 'none' }]}>{p.series}</Text> : null}</Row>
+                  </View>
+                </PressScale>
+              ))}
+            </ScrollView>
+          </FadeInUp>
+        )}
 
         {/* Aura Studios — Blossom Collection */}
         {blossom.length > 0 && (
@@ -451,7 +473,7 @@ function GenZHome() {
 const st = StyleSheet.create({
   squad: { borderRadius: 24, borderWidth: BW, borderColor: EDGE, backgroundColor: '#fff', overflow: 'hidden' },
   squadArt: { backgroundColor: '#F3EBFF', paddingTop: 14, paddingHorizontal: 10, borderBottomWidth: BW, borderBottomColor: EDGE },
-  ph: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: '#FFF9F2' },
+  ph: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: pageBg },
   mono: { width: 36, height: 36, borderRadius: 11, backgroundColor: P.grape, borderWidth: BW, borderColor: EDGE, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
   monoT: { fontFamily: fonts.display, fontSize: 19, color: P.sun },
   word: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -1.4, color: INK },

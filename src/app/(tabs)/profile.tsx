@@ -40,6 +40,7 @@ export default function Profile() {
     roles.includes('boutique')
       ? { icon: 'storefront', label: 'Switch to Boutique Studio', go: () => { switchView('boutique'); router.replace('/boutique'); } }
       : { icon: 'storefront', label: 'Become a Boutique Partner (KYC)', go: () => toast('Apply with GSTIN/PAN + bank account — verified in 48h') },
+    { icon: 'palette', label: 'Appearance: Classic or Gen-Z looks', go: () => router.push('/appearance' as never) },
     { icon: 'privacy_tip', label: 'Privacy: delete all my photos & data', go: () => toast('Deletion request sent — completed within 24h') },
   ];
 

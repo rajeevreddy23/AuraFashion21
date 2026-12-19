@@ -20,7 +20,7 @@ import { IMAGES } from '@/data/images';
 
 const hasPhoto = (p: Product) => !!IMAGES[p.image] || /^https:\/\//.test(p.image);
 
-const INK = GENZ ? '#24131F' : colors.onSurface;
+const INK = colors.onSurface;
 const TINTS = [pal.lilac, pal.peach, pal.mint, pal.sky, pal.butter, pal.bubble];
 
 type Atelier = { id: string; name: string; items: Product[]; cats: string[]; crafts: string[]; lo: number; hi: number; rating: number; custom: boolean };
@@ -61,7 +61,7 @@ export default function Ateliers() {
   const cols = width >= 1200 ? 3 : width >= 760 ? 2 : 1;
   const pad = wide ? 32 : 16;
   return (
-    <Screen header={<BackHeader title={GENZ ? 'boutiques' : 'Our Ateliers'} sub={GENZ ? 'real people, real stitching' : 'Verified boutiques on Dressmate'} />} pad={false} bg={GENZ ? '#FFF9F2' : colors.surface} maxW={wide ? 1240 : 640}>
+    <Screen header={<BackHeader title={GENZ ? 'boutiques' : 'Our Ateliers'} sub={GENZ ? 'real people, real stitching' : 'Verified boutiques on Dressmate'} />} pad={false} bg={colors.surface} maxW={wide ? 1240 : 640}>
       <View style={{ paddingHorizontal: pad, paddingBottom: 40 }}>
         <FadeInUp style={{ marginTop: 20 }}>
           <Text style={GENZ ? s.zKick : s.cKick}>{GENZ ? 'MADE BY HAND ✦' : 'THE MAKERS'}</Text>

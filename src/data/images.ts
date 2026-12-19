@@ -158,6 +158,20 @@ export const IMAGES: Record<string, ImageSourcePropType | undefined> = {
   'post-5': undefined,
   'post-6': undefined,
   'creator-ananya': undefined,
+
+  // Gen-Z Y2K Street outfits (original drawings: studio view, detail and tech-pack sheet)
+  'gz-corset-front': require('../../assets/images/collection/gz-corset-front.jpg'),
+  'gz-corset-detail': require('../../assets/images/collection/gz-corset-detail.jpg'),
+  'gz-corset-techpack': require('../../assets/images/collection/gz-corset-techpack.jpg'),
+  'gz-sunset-front': require('../../assets/images/collection/gz-sunset-front.jpg'),
+  'gz-sunset-detail': require('../../assets/images/collection/gz-sunset-detail.jpg'),
+  'gz-sunset-techpack': require('../../assets/images/collection/gz-sunset-techpack.jpg'),
+  'gz-rust-front': require('../../assets/images/collection/gz-rust-front.jpg'),
+  'gz-rust-detail': require('../../assets/images/collection/gz-rust-detail.jpg'),
+  'gz-rust-techpack': require('../../assets/images/collection/gz-rust-techpack.jpg'),
+  'gz-bustier-front': require('../../assets/images/collection/gz-bustier-front.jpg'),
+  'gz-bustier-detail': require('../../assets/images/collection/gz-bustier-detail.jpg'),
+  'gz-bustier-techpack': require('../../assets/images/collection/gz-bustier-techpack.jpg'),
 };
 
 // 1) your own photos dropped in assets/images/slots/ (npm run images) win over everything

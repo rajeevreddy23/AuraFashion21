@@ -12,7 +12,7 @@ import { FadeInUp } from '@/components/anim';
 import { useWide } from '@/components/Nav';
 import { FeatureCarousel, FeatureSuite, PremiumSection, Tile, TrustBand, useBanners } from '@/components/home/Premium';
 
-const INK = GENZ ? '#24131F' : colors.onSurface;
+const INK = colors.onSurface;
 
 const GROUPS: { k: string; t: string; z: string; items: Tile[] }[] = [
   {
@@ -69,7 +69,7 @@ export default function Explore() {
   const pad = wide ? 32 : 16;
   const h1 = wide ? 60 : Math.round(Math.min(44, Math.max(32, width * 0.095)));
   return (
-    <Screen header={<BackHeader title={GENZ ? 'explore' : 'Explore Dressmate'} sub={GENZ ? 'every feature, one place' : 'Every feature in one place'} />} pad={false} bg={GENZ ? '#FFF9F2' : colors.surface} maxW={wide ? 1240 : 640}>
+    <Screen header={<BackHeader title={GENZ ? 'explore' : 'Explore Dressmate'} sub={GENZ ? 'every feature, one place' : 'Every feature in one place'} />} pad={false} bg={colors.surface} maxW={wide ? 1240 : 640}>
       <View style={{ paddingHorizontal: pad, paddingBottom: 40 }}>
         <FadeInUp style={{ marginTop: 20 }}>
           <Text style={GENZ ? s.zKick : s.cKick}>{GENZ ? 'THE WHOLE APP ✦' : 'THE COMPLETE DRESSMATE'}</Text>
