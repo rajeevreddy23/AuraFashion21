@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { CategoryCircles, DealOfTheDay, DealTiles, OfferTicker, PRICE_BANDS, ProductRail, PromoCarousel } from '@/components/home/StoreFront';
@@ -27,6 +27,12 @@ export default function Shop() {
   const [filter, setFilter] = useState<ShopFilter>(NO_FILTER);
   const [showFilter, setShowFilter] = useState(false);
   const [band, setBand] = useState<string>(PRICE_BANDS.some((b) => b.id === params.band) ? String(params.band) : '');
+  // the Shop tab stays mounted, so links from Home (a category, a search or a price band) have to update it too
+  useEffect(() => {
+    if (params.cat && CATS.includes(params.cat)) setCat(params.cat);
+    if (typeof params.q === 'string') setQ(params.q.slice(0, 60));
+    if (params.band && PRICE_BANDS.some((b) => b.id === params.band)) setBand(String(params.band));
+  }, [params.cat, params.q, params.band]);
 
   const list = useMemo(() => {
     const b = PRICE_BANDS.find((x) => x.id === band);
