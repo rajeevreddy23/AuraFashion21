@@ -104,7 +104,7 @@ function usePromos(): Promo[] {
   }, [list, tryFrom]);
 }
 
-function PromoBanner() {
+export function PromoBanner() {
   const promos = usePromos();
   const wide = useWide();
   const { width: winW } = useWindowDimensions();
@@ -186,13 +186,17 @@ function QuickActions() {
     { t: 'Lookbook', s: 'get ideas', i: 'auto_awesome', bg: pal.butter, fg: '#B45309', go: go('/lookbook') },
   ];
   return (
-    <View style={[st.quick, wide && { justifyContent: 'flex-start', gap: 28 }]}>
+    <View style={[st.quick, wide && { justifyContent: 'flex-start', gap: 20, paddingHorizontal: 16 }]}>
       {items.map((x) => (
-        <PressScale key={x.t} onPress={x.go} style={{ alignItems: 'center', width: wide ? 96 : '19%' }} accessibilityRole="button" accessibilityLabel={`${x.t}, ${x.s}`}>
-          <View style={[st.qIc, { backgroundColor: x.bg }]}><Icon name={x.i} size={24} color={x.fg} /></View>
-          <Text style={st.qT} numberOfLines={1}>{x.t}</Text>
-          <Text style={st.qS} numberOfLines={1}>{x.s}</Text>
-        </PressScale>
+        <View key={x.t} style={{ width: wide ? 104 : '20%' }}>
+          <PressScale onPress={x.go} accessibilityRole="button" accessibilityLabel={`${x.t}, ${x.s}`}>
+            <View style={{ alignItems: 'center', width: '100%' }}>
+              <View style={[st.qIc, { backgroundColor: x.bg }]}><Icon name={x.i} size={24} color={x.fg} /></View>
+              <Text style={st.qT} numberOfLines={1}>{x.t}</Text>
+              <Text style={st.qS} numberOfLines={1}>{x.s}</Text>
+            </View>
+          </PressScale>
+        </View>
       ))}
     </View>
   );
@@ -225,8 +229,11 @@ function useCountdown() {
   return [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map((n) => String(n).padStart(2, '0'));
 }
 
-function Deals({ cardW }: { cardW: number }) {
+export function Deals({ cardW: given }: { cardW?: number }) {
   const list = useCatalogue();
+  const wide = useWide();
+  const { width } = useWindowDimensions();
+  const cardW = given ?? (wide ? 200 : Math.round(Math.min(168, Math.max(132, width * 0.38))));
   const [hh, mm, ss] = useCountdown();
   const deals = useMemo(() => [...list].filter((p) => off(p) > 0).sort((a, b) => off(b) - off(a) || b.reviews - a.reviews).slice(0, 10), [list]);
   if (!deals.length) return null;
@@ -261,12 +268,13 @@ function Budget() {
   const bands = PRICE_BANDS.map((b) => ({ ...b, n: list.filter((p) => ('max' in b ? p.price <= b.max : p.price >= b.min)).length })).filter((b) => b.n > 0);
   if (!bands.length) return null;
   const tones = [pal.lilac, pal.bubble, '#F1FBD3', pal.sky];
+  const per = bands.length <= 3 ? bands.length : wide ? 4 : 2;
   return (
     <View style={st.sec}>
       <Heading title="Shop by budget" sub="Fits for every wallet" />
       <View style={st.bandGrid}>
         {bands.map((b, k) => (
-          <View key={b.id} style={{ width: wide ? '25%' : '50%', padding: 5 }}>
+          <View key={b.id} style={{ width: `${100 / per}%`, padding: 5 }}>
             <PressScale onPress={goShop({ band: b.id })}>
               <View style={[st.band, { backgroundColor: tones[k % tones.length] }]} accessibilityRole="link" accessibilityLabel={`${b.label}, ${b.n} styles`}>
                 <Text style={st.bandT}>{b.label}</Text>
@@ -450,7 +458,7 @@ const st = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D3D4DD' },
   dotOn: { width: 20, backgroundColor: VIOLET },
 
-  quick: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 14, paddingHorizontal: 8, borderWidth: 1, borderColor: LINE },
+  quick: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 14, borderWidth: 1, borderColor: LINE },
   qIc: { width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   qT: { fontFamily: fonts.bodySemi, fontSize: 12, color: INK },
   qS: { fontFamily: fonts.body, fontSize: 10.5, color: MUTED, marginTop: 1 },
@@ -469,8 +477,8 @@ const st = StyleSheet.create({
   newTagT: { fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 0.8, color: INK },
 
   bandGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
-  band: { borderRadius: 14, paddingVertical: 16, paddingHorizontal: 14 },
-  bandT: { fontFamily: fonts.headExtra, fontSize: 16, color: INK, letterSpacing: -0.3 },
+  band: { borderRadius: 14, paddingVertical: 16, paddingHorizontal: 12 },
+  bandT: { fontFamily: fonts.headExtra, fontSize: 15, color: INK, letterSpacing: -0.4 },
   bandN: { fontFamily: fonts.bodyMedium, fontSize: 12, color: VIOLET },
 
   studio: { borderRadius: 20, padding: 18, overflow: 'hidden' },

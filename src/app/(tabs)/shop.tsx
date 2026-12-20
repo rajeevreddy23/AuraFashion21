@@ -4,7 +4,8 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { CategoryCircles, DealOfTheDay, DealTiles, OfferTicker, PRICE_BANDS, ProductRail, PromoCarousel } from '@/components/home/StoreFront';
 import { AppliedFilters, FilterPanel, SortFilterBar } from '@/components/ShopFilters';
 import { applyFilter, filterCount, NO_FILTER, ShopFilter } from '@/data/shopFilter';
-import { colors, GENZ } from '@/theme';
+import { colors, FRESH, GENZ } from '@/theme';
+import { Deals, PromoBanner } from '@/components/home/FreshHome';
 import { OfferTags, SplitBanners } from '@/components/home/StoreBanners';
 import { inMode, SHOP_CATS } from '@/data/mock';
 import { Button, Chip, Row, Screen, T, useColumns } from '@/components/ui';
@@ -59,7 +60,7 @@ export default function Shop() {
       </Row>
       {q ? null : (
         <View style={{ marginTop: 14 }}>
-          <PromoCarousel compact />
+          {FRESH ? <PromoBanner /> : <PromoCarousel compact />}
         </View>
       )}
       <View style={{ marginTop: 14, marginHorizontal: -16 }}>
@@ -68,7 +69,7 @@ export default function Shop() {
       <View style={{ marginTop: 12 }}>
         <CategoryCircles active={cat} onPick={setCat} />
       </View>
-      {browsing ? <><DealTiles /><SplitBanners /><OfferTags /><DealOfTheDay /><ProductRail title="Top rated" sub="Loved by shoppers, 4.7★ and above" items={topRated} more={() => setSort('Rating')} /><ProductRail title="Best value under ₹2,999" sub="Great picks that are easy on the wallet" items={value} more={() => setBand('u5')} /></> : null}
+      {browsing ? <><DealTiles /><SplitBanners /><OfferTags />{FRESH ? <View style={{ marginTop: 26 }}><Deals /></View> : <DealOfTheDay />}<ProductRail title="Top rated" sub="Loved by shoppers, 4.7★ and above" items={topRated} more={() => setSort('Rating')} /><ProductRail title="Best value under ₹2,999" sub="Great picks that are easy on the wallet" items={value} more={() => setBand('u5')} /></> : null}
       <SortFilterBar sortLabel={sort} onSort={() => { setShowSort(!showSort); setShowFilter(false); }} filters={nFilters} open={showFilter} onFilter={() => { setShowFilter(!showFilter); setShowSort(false); }} />
       {showFilter ? <FilterPanel base={products} value={filter} onApply={(f) => { setFilter(f); setShowFilter(false); }} onClose={() => setShowFilter(false)} /> : null}
       <AppliedFilters f={filter} onChange={setFilter} />
