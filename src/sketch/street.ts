@@ -112,18 +112,18 @@ function tee(s: GarmentSpec, view: 'front' | 'back'): Part[] {
   const fitx = fitOf(s);
   const cut = cutOf(s);
   const baby = cut === 'baby_tee';
-  const w = baby ? 0.72 : fitx.w;
+  const w = baby ? 1 : fitx.w;
   const hemY = baby ? 318 : fitx.boxy ? 410 : 452;
   const nh = baby ? 30 : 36;
-  const shX = baby ? 100 : 128, shY = baby ? 156 : 178, armX = baby ? 104 : 134, armY = baby ? 226 : 264, hemX = baby ? 98 : 132;
+  const shX = baby ? 76 : 128, shY = baby ? 154 : 178, armX = baby ? 82 : 134, armY = baby ? 222 : 264, hemX = baby ? 78 : 132;
   const vee = cut === 'v_neck' && view === 'front';
   const neck = view === 'back' ? `Q ${P(CX, N + 10)} ${P(CX - nh, N)}` : vee ? `L ${P(CX, N + 70)} L ${P(CX - nh, N)}` : `Q ${P(CX, N + 42)} ${P(CX - nh, N)}`;
   const out: Part[] = [];
   for (const sd of [-1, 1] as const) {
     out.push({ id: `sleeve${sd}`, part: 'sleeves', fill: s.colour, stroke: ST, fabric: true,
-      d: baby ? dropSleeve(sd, 1, shX, shY, armX, armY, 140, 222, 112, 240, 10) : dropSleeve(sd, w, shX, shY, armX, armY, 204, 304, 156, 330, 20) });
+      d: baby ? dropSleeve(sd, 1, shX, shY, armX, armY, 120, 210, 96, 232, 8) : dropSleeve(sd, w, shX, shY, armX, armY, 204, 304, 156, 330, 20) });
     out.push(stitch(`sl-hem${sd}`, 'sleeves', baby
-      ? `M ${P(CX + sd * 136, 226)} L ${P(CX + sd * 112, 238)}`
+      ? `M ${P(CX + sd * 116, 214)} L ${P(CX + sd * 98, 228)}`
       : `M ${P(CX + sd * 200 * w, 296)} L ${P(CX + sd * 154 * w, 320)}`));
   }
   out.push({ id: 'body', part: 'top', fill: s.colour, stroke: ST, fabric: true, d: boxyBody(w, nh, shY, shX, armX, armY, hemX, hemY, neck) });
@@ -135,8 +135,8 @@ function tee(s: GarmentSpec, view: 'front' | 'back'): Part[] {
     : `M ${P(CX - nh - 9, N - 3)} Q ${P(CX, N + 58)} ${P(CX + nh + 9, N - 3)} L ${P(CX + nh, N)} Q ${P(CX, N + 42)} ${P(CX - nh, N)} Z`;
   out.push({ id: 'neckrib', part: 'collar', fill: s.colour2 === s.colour ? s.colour : s.colour, stroke: ST, fabric: true, d: rib });
   // graphic print area (front chest, big back print)
-  const gx = baby ? 46 : 74 * w, gy0 = view === 'front' ? (baby ? 196 : 212) : 190, gy1 = view === 'front' ? (baby ? 270 : 326) : 380;
-  out.push({ id: 'graphic', part: 'border', fill: s.colour, stroke: '#00000033', dash: '6 5', d: `M ${P(CX - gx, gy0)} L ${P(CX + gx, gy0)} L ${P(CX + gx, gy1)} L ${P(CX - gx, gy1)} Z` });
+  const gx = baby ? 40 : 74 * w, gy0 = view === 'front' ? (baby ? 196 : 212) : 190, gy1 = view === 'front' ? (baby ? 270 : 326) : 380;
+  out.push({ id: 'graphic', part: 'border', fill: '#FFFFFF05', stroke: '#00000040', dash: '6 5', d: `M ${P(CX - gx, gy0)} L ${P(CX + gx, gy0)} L ${P(CX + gx, gy1)} L ${P(CX - gx, gy1)} Z` });
   return out;
 }
 
@@ -163,7 +163,7 @@ function jacket(s: GarmentSpec, view: 'front' | 'back'): Part[] {
     if (cut === 'bomber') {
       out.push({ id: 'collar', part: 'collar', fill: s.colour2, stroke: ST, fabric: true, d: `M ${P(CX - 40, N - 6)} Q ${P(CX, N + 44)} ${P(CX + 40, N - 6)} L ${P(CX + 30, N)} Q ${P(CX, N + 30)} ${P(CX - 30, N)} Z` });
       out.push({ id: 'zippull', part: 'border', d: `M ${P(CX - 4, N + 34)} L ${P(CX + 4, N + 34)} L ${P(CX + 3, N + 54)} L ${P(CX - 3, N + 54)} Z`, fill: '#9AA0A6', stroke: ST });
-      out.push({ id: 'sleevepocket', part: 'border', d: `M ${P(CX - 172 * w, 210)} L ${P(CX - 146 * w, 204)} L ${P(CX - 142 * w, 238)} L ${P(CX - 166 * w, 244)} Z`, fill: s.colour, stroke: ST, fabric: true });
+      out.push({ id: 'sleevepocket', part: 'border', d: `M ${P(CX - 152 * w, 284)} L ${P(CX - 132 * w, 280)} L ${P(CX - 131 * w, 312)} L ${P(CX - 151 * w, 316)} Z`, fill: s.colour, stroke: ST, fabric: true });
       out.push(stitch('welt', 'border', [-1, 1].map((sd) => `M ${P(CX + sd * 40, 290)} L ${P(CX + sd * 74 * w, 250)}`).join(' '), 1.4));
     } else if (cut === 'blazer') {
       for (const sd of [-1, 1] as const) {
