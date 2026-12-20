@@ -133,7 +133,7 @@ function geometry(s: DesignSpec, side: Side) {
     case 'Sweetheart': nl = `M${CX - 26} 66 C${CX - 26} 90 ${CX - 8} 92 ${CX} 84 C${CX + 8} 92 ${CX + 26} 90 ${CX + 26} 66`; break;
     case 'Boat neck': nl = `M${CX - 32} 62 Q${CX} 72 ${CX + 32} 62`; break;
     case 'High neck': nl = `M${CX - 13} 58 L${CX + 13} 58`; neckY = 46; break;
-    case 'Halter': nl = `M${CX - 9} 50 L${CX} 80 L${CX + 9} 50`; shoulders = [12, 50]; break;
+    case 'Halter': nl = `M${CX - 7} 46 L${CX} 74 L${CX + 7} 46`; shoulders = [7, 46]; neckY = 46; break;
     case 'Off-shoulder': nl = `M${CX - 50} 84 Q${CX} 96 ${CX + 50} 84`; shoulders = [54, 84]; neckY = 84; break;
     case 'Back': nl = `M${CX - nw} 60 Q${CX} 66 ${CX + nw} 60`; break;
     default: nl = `M${CX - nw} 60 Q${CX} 82 ${CX + nw} 60`;

@@ -73,7 +73,7 @@ export default function Build() {
       <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
         {(['front', 'back'] as const).map((s) => <Pill key={s} look={look} label={s === 'front' ? 'Front' : 'Back'} on={side === s} onPress={() => setSide(s)} />)}
       </View>
-      <View style={[st.prev, { backgroundColor: look.panel, borderRadius: look.rSm }]}><FlatPreview spec={spec} side={side} uid="build-main" /></View>
+      <View style={[st.prev, { backgroundColor: look.panel, borderRadius: look.rSm }, !wide && { aspectRatio: undefined, height: 230 }]}><FlatPreview spec={spec} side={side} uid="build-main" /></View>
       <P look={look} sub={false} style={{ fontSize: 13 }}>{describeSpec(spec)}.</P>
       <P look={look} style={{ fontSize: 11, marginTop: 4 }}>Live design sketch. The AI photo comes next.</P>
     </View>
