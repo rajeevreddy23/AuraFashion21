@@ -73,6 +73,15 @@ const FABRIC_SYN: Record<string, string[]> = {
   Mesh: ['mesh', 'net'], Georgette: ['georgette'], Linen: ['linen'], 'Sequined fabric': ['sequined fabric', 'sequinned', 'all-over sequin'], Leather: ['leather', 'vinyl', 'pu '],
 };
 
+/** the option mentioned first in the text (for fabrics: "silk lehenga with an organza dupatta" is silk) */
+function first(text: string, table: Record<string, string[]>): string | undefined {
+  let best: [string, number] | undefined;
+  for (const [k, words] of Object.entries(table)) for (const w of words) {
+    const m = new RegExp(`(^|[^a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').exec(text);
+    if (m && (!best || m.index < best[1])) best = [k, m.index];
+  }
+  return best?.[0];
+}
 function pick(text: string, table: Record<string, string[]>): string | undefined {
   // longest synonym wins so "one long sleeve" beats "full sleeve"
   let best: [string, number] | undefined;
@@ -81,7 +90,18 @@ function pick(text: string, table: Record<string, string[]>): string | undefined
 }
 const pickAll = (text: string, names: { name: string }[]) => names.map((n) => n.name).filter((n) => (SYN[n] ?? [low(n)]).some((w) => has(text, w)));
 
+/** a colour that describes chains or jewellery is an accent; one on sleeves or trims comes next; the rest is the main colour */
+const HARDWARE_AFTER = /^\s*(?:[a-z-]+\s){0,1}(chain|chains|jewel|jewellery|jewelry|accessor|earring|button|buttons|zip|hardware|piping|studs?)/i;
+const PART_AFTER = /^\s*(?:[a-z-]+\s){0,1}(sleeve|sleeves|trim|trims|bow|bows|ribbon|ribbons|binding|border|straps?)/i;
 function colours(text: string): string[] {
+  const all = coloursRaw(text);
+  const lowT = text.toLowerCase();
+  const after = (c: string) => lowT.slice(lowT.indexOf(c) + c.length);
+  const hw = all.filter((c) => HARDWARE_AFTER.test(after(c)));
+  const part = all.filter((c) => !hw.includes(c) && PART_AFTER.test(after(c)));
+  return [...all.filter((c) => !hw.includes(c) && !part.includes(c)), ...part, ...hw];
+}
+function coloursRaw(text: string): string[] {
   const found: [string, number][] = [];
   for (const c of COLOURS) {
     const i = low(text).indexOf(c.name);
@@ -104,19 +124,23 @@ export function understand(text: string, world: World): { spec: DesignSpec; foun
   let g = pick(t, GARMENT_SYN);
   spec.fusion = world === 'genz' && (has(t, 'fusion') || has(t, 'indo') || (!!g && CLASSIC_ONLY.includes(g)));
   if (g) { spec.garment = g; found.push('garment'); }
-  const neck = pick(t, Object.fromEntries(NECKLINES.map((n) => [n.name, SYN[n.name] ?? [low(n.name)]])));
+  const skirtAsym = /asymmetric(al)? (skirt|hem)/i.test(t) && !/asymmetric(al)? neck/i.test(t);
+  const neck = pick(t, Object.fromEntries(NECKLINES.filter((n) => n.name !== 'Asymmetric' || !skirtAsym).map((n) => [n.name, SYN[n.name] ?? [low(n.name)]])));
   if (neck) { spec.neckline = neck; found.push('neckline'); }
   const sl = pick(t, Object.fromEntries(SLEEVES.map((n) => [n.name, SYN[n.name] ?? [low(n.name)]])));
   if (sl) { spec.sleeves = sl; found.push('sleeves'); }
-  const sil = pick(t, Object.fromEntries(SILHOUETTES.map((n) => [n.name, SYN[n.name] ?? [low(n.name)]])));
-  if (sil && !(sil === 'Asymmetric' && neck === 'Asymmetric' && !has(t, 'asymmetric skirt') && !has(t, 'asymmetric hem'))) { spec.silhouette = sil; found.push('silhouette'); }
-  if (has(t, 'asymmetric skirt') || has(t, 'asymmetric hem')) spec.silhouette = 'Asymmetric';
+  const asymSkirt = has(t, 'asymmetric skirt') || has(t, 'asymmetric hem') || has(t, 'asymmetrical skirt');
+  const sil = pick(t, Object.fromEntries(SILHOUETTES.filter((n) => n.name !== 'Asymmetric' || asymSkirt).map((n) => [n.name, SYN[n.name] ?? [low(n.name)]])));
+  if (sil) { spec.silhouette = asymSkirt ? 'Asymmetric' : sil; found.push('silhouette'); }
   const len = pick(t, Object.fromEntries(LENGTHS.map((n) => [n.name, SYN[n.name] ?? [low(n.name)]])));
   if (len) { spec.length = len; found.push('length'); }
+  else if (/\bshort\b(?! sleeve)/i.test(t)) spec.length = 'Mini';
   if (has(t, 'fitted waist') || has(t, 'tight')) spec.fit = 'fitted waist';
   if (has(t, 'loose') || has(t, 'relaxed')) spec.fit = 'relaxed';
-  const fab = pick(t, FABRIC_SYN);
+  const fabT = t.replace(/\b(mesh|net|lace|sheer)\s+(sleeve|sleeves|panel|panels|trim|trims|inserts?)\b/gi, '');
+  const fab = first(fabT, FABRIC_SYN);
   if (fab) { spec.fabric = fab; found.push('fabric'); }
+  if (has(t, 'corset') && spec.silhouette && spec.silhouette !== 'Corset fit') spec.fit = 'corset-fitted bodice';
   const cs = colours(t);
   if (cs[0]) { spec.colour = cs[0]; found.push('colour'); }
   if (cs[1]) spec.colour2 = cs[1];
@@ -154,7 +178,7 @@ export const titleOf = (s: DesignSpec) => `${s.colour ? s.colour.replace(/^./, (
 /* ------------------------------------------------------------------ conversational edits */
 export interface Edit { spec: DesignSpec; changed: string[]; instruction: string; regenerateAll?: boolean; understood: boolean }
 
-const LEN_ORDER = ['Cropped', 'Mini', 'Above knee', 'Midi', 'Ankle', 'Floor length'];
+const LEN_ORDER = ['Cropped', 'Micro mini', 'Mini', 'Above knee', 'Midi', 'Ankle', 'Floor length'];
 
 /** Apply one change request ("make the skirt shorter") to the spec, touching only what it names. */
 export function applyEdit(spec: DesignSpec, text: string): Edit {
@@ -176,7 +200,8 @@ export function applyEdit(spec: DesignSpec, text: string): Edit {
   const shorter = /(shorter|shorten|less long)/.test(t), longer = /(longer|lengthen)/.test(t);
   if (shorter || longer) {
     const i = Math.max(0, LEN_ORDER.indexOf(spec.length ?? 'Midi'));
-    next.length = LEN_ORDER[Math.min(LEN_ORDER.length - 1, Math.max(0, i + (shorter ? -1 : 1)))];
+    const floor = /top|blouse|shirt|jacket/i.test(spec.garment ?? '') ? 0 : 1; // a dress or skirt is never "cropped"
+    next.length = LEN_ORDER[Math.min(LEN_ORDER.length - 1, Math.max(floor, i + (shorter ? -1 : 1)))];
     changed.push('length');
   }
   if (/(tighter|more fitted|cinch|snatched)/.test(t)) { next.fit = has(t, 'waist') ? 'tightly fitted waist' : 'fitted'; changed.push('fit'); }

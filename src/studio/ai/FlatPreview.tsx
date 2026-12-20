@@ -20,7 +20,7 @@ const light = (hex: string) => {
   return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150;
 };
 
-const HEM: Record<string, number> = { Cropped: 150, Mini: 250, 'Above knee': 272, Midi: 318, Ankle: 368, 'Floor length': 384 };
+const HEM: Record<string, number> = { Cropped: 150, 'Micro mini': 228, Mini: 250, 'Above knee': 272, Midi: 318, Ankle: 368, 'Floor length': 384 };
 
 export function FlatPreview({ spec, side = 'front', uid, bg = 'transparent' }: { spec: DesignSpec; side?: Side; uid: string; bg?: string }) {
   const g = useMemo(() => geometry(spec, side), [spec, side]);
