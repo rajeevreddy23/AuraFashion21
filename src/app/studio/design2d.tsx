@@ -369,7 +369,7 @@ export default function Design2D() {
       {partStrip}
       <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
         <View style={[st.canvasCard, !wide && st.canvasCardPhone]}>
-          <PartCanvas part={part} tool={tool} stamp={stamp} />
+          <PartCanvas part={part} tool={tool} stamp={stamp} inset={wide ? 70 : 60} />
           {toolRail}
           <View style={st.canvasTag} pointerEvents="none"><T style={st.canvasTagText}>{name(part)} · {side === 'front' ? 'Front' : 'Back'}{ed.mirror ? ' · Mirror on' : ''}</T></View>
         </View>
