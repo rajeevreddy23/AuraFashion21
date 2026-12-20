@@ -10,7 +10,7 @@ import { Monogram } from '@/components/Monogram';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { router } from 'expo-router';
-import { BW, colors, EDGE, fonts, GENZ, pal, sticker } from '@/theme';
+import { BW, colors, EDGE, fonts, FRESH, GENZ, pal, sticker } from '@/theme';
 import { Row, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { FadeInUp, Float, Marquee, PressScale, Wiggle } from '@/components/anim';
@@ -23,6 +23,7 @@ import { rupee } from '@/config/pricing';
 import { Image } from 'react-native';
 import { TemplateId } from '@/sketch/types';
 import ClassicHome from '@/components/home/ClassicHome';
+import FreshHome from '@/components/home/FreshHome';
 import { OfferTags, SplitBanners, SpotlightBanner } from '@/components/home/StoreBanners';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { THEMES } from '@/data/groupThemes';
@@ -190,7 +191,7 @@ function Title({ k, title, more }: { k: string; title: string; more?: () => void
 }
 
 export default function Home() {
-  return GENZ ? <GenZHome /> : <ClassicHome />;
+  return GENZ ? (FRESH ? <FreshHome /> : <GenZHome />) : <ClassicHome />;
 }
 
 function GenZHome() {

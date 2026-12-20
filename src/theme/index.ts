@@ -10,6 +10,8 @@ export const GENZ = MODE === 'genz';
 /** Which Gen-Z palette is chosen (only used when GENZ). */
 export const PALETTE = readPalette();
 const STREET = GENZ && PALETTE === 'street';
+/** Gen-Z "Fresh Drop": the clean shopping-app look (flat white cards, thin borders, soft shadows, no stickers). */
+export const FRESH = GENZ && PALETTE === 'fresh';
 
 const classic = {
   // white surfaces
@@ -81,20 +83,31 @@ const street: typeof classic = {
   maroon: '#C9542B', tertiaryContainer: '#A8431F', maroonSoft: '#FBE2D6', blush: '#F6CDB8',
   error: '#C62E3D', errorContainer: '#FCE3E5', success: '#3E7D4F', emerald: '#2F6B42', warning: '#D9881C', charcoal: '#2A1A16', ivory: '#FFFFFF', hairline: '#E5DFD6', white: '#ffffff', black: '#000000',
 };
-export const colors = STREET ? street : GENZ ? genz : classic;
+/** Gen-Z "Fresh Drop": white store pages, electric violet for actions, coral for deals and lime for "new" badges. */
+const fresh: typeof classic = {
+  surface: '#F5F5F8', surfaceDim: '#E6E6EC', surfaceLowest: '#FFFFFF', surfaceLow: '#F0F0F5', surfaceContainer: '#F1EDFF', surfaceHigh: '#E7E1FF', surfaceHighest: '#DAD2FF',
+  onSurface: '#14141F', onSurfaceVariant: '#5D5F6E', outline: '#9194A3', outlineVariant: '#E3E4EB', ghost: 'rgba(20,20,31,0.06)', inputBorder: '#DCDDE5', tag: '#F1EDFF',
+  night: '#14141F', primary: '#5B2EFF', primaryDark: '#3F17D6', onPrimary: '#FFFFFF', primaryFixed: '#E4DCFF', primarySoft: '#F1ECFF', onPrimaryContainer: '#C8F53B',
+  gold: '#F29D0B', goldLight: '#C8F53B', secondary: '#5B2EFF', secondaryContainer: '#EEF9C8', goldSoft: '#F6FCE0',
+  maroon: '#FF3D71', tertiaryContainer: '#E0245A', maroonSoft: '#FFE5EC', blush: '#FFD3E0',
+  error: '#E5243B', errorContainer: '#FFE0E4', success: '#0E9F6E', emerald: '#0B8A5F', warning: '#F59E0B', charcoal: '#14141F', ivory: '#FFFFFF', hairline: '#ECEDF2', white: '#ffffff', black: '#000000',
+};
+export const colors = FRESH ? fresh : STREET ? street : GENZ ? genz : classic;
 
 /** Pastel blocks (Home, tiles, stickers). Classic maps them to soft couture tones. */
-export const pal = STREET
+export const pal = FRESH
+  ? { lilac: '#EFEAFF', butter: '#FFF6D9', mint: '#DFF7EC', peach: '#FFE8DE', bubble: '#FFE3EC', sky: '#E3EEFF', hot: '#FF3D71', sun: '#C8F53B', grape: '#5B2EFF' }
+  : STREET
   ? { lilac: '#DDE9D6', butter: '#EDE3D2', mint: '#CFE3C8', peach: '#F7D2BF', bubble: '#EAC7CB', sky: '#D9DEDC', hot: '#C9542B', sun: '#A9C7A1', grape: '#7A1B27' }
   : GENZ
   ? { lilac: '#E6D6FF', butter: '#FFF0A3', mint: '#C6F1DC', peach: '#FFD5C2', bubble: '#FFC9DF', sky: '#CFE6FF', hot: '#FF4F9A', sun: '#FFD84D', grape: '#6C3BD1' }
   : { lilac: '#F2F1EE', butter: '#F4F5F7', mint: '#EEF1EC', peach: '#F6EFE8', bubble: '#F5EDEC', sky: '#EEF0F2', hot: '#8C1D2C', sun: '#C9CDD4', grape: '#111111' };
 /** Outline colour / width for cards, buttons and chips. */
-export const EDGE = GENZ ? colors.onSurface : '#DAD9D5';
-export const BW = GENZ ? 2 : 1;
+export const EDGE = FRESH ? colors.outlineVariant : GENZ ? colors.onSurface : '#DAD9D5';
+export const BW = FRESH ? 1 : GENZ ? 2 : 1;
 /** Sticker (hard offset) shadow in Gen-Z, soft lift in Classic. */
 export const sticker = (x = 4, c = colors.onSurface): ViewStyle =>
-  GENZ
+  GENZ && !FRESH
     ? (Platform.select({ web: { boxShadow: `${x}px ${x}px 0 ${c}` } as ViewStyle, default: { shadowColor: c, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: x, height: x }, elevation: 4 } }) as ViewStyle)
     : (Platform.select({ web: { boxShadow: `0 ${x + 2}px ${x * 4}px rgba(0,0,0,0.08)` } as ViewStyle, default: { shadowColor: '#000000', shadowOpacity: 0.1, shadowRadius: x * 2, shadowOffset: { width: 0, height: x }, elevation: 3 } }) as ViewStyle);
 
@@ -121,7 +134,14 @@ const gradStreet: typeof gradClassic = {
   rose: ['#C9542B', '#F08A5D'],
   dusk: ['#2A1A16', '#4B5552'],
 };
-export const gradients = STREET ? gradStreet : GENZ ? gradGenz : gradClassic;
+const gradFresh: typeof gradClassic = {
+  hero: ['#2A0FA8', '#5B2EFF', '#FF3D71'],
+  silk: ['#5B2EFF', '#8E6BFF'],
+  champagne: ['#F6FCE0', '#C8F53B'],
+  rose: ['#FF3D71', '#FF7A9C'],
+  dusk: ['#14141F', '#3F17D6'],
+};
+export const gradients = FRESH ? gradFresh : STREET ? gradStreet : GENZ ? gradGenz : gradClassic;
 
 export const fonts = {
   serif: GENZ ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', // display (brand, hero titles): chunky in Gen-Z, couture serif in Classic
@@ -138,13 +158,13 @@ export const fonts = {
 };
 
 export const type = {
-  displayLg: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 38, letterSpacing: -0.3, ...(GENZ ? { textTransform: 'lowercase' as const } : null) },
+  displayLg: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 38, letterSpacing: -0.3, ...(GENZ && !FRESH ? { textTransform: 'lowercase' as const } : null) },
   headlineLg: { fontFamily: fonts.head, fontSize: 24, lineHeight: 30, letterSpacing: -0.4 },
   headlineMd: { fontFamily: fonts.head, fontSize: 20, lineHeight: 26, letterSpacing: -0.3 },
   eyebrow: { fontFamily: fonts.bodySemi, fontSize: 11, lineHeight: 15, letterSpacing: 1.6, textTransform: 'uppercase' },
   headlineSm: { fontFamily: fonts.headSemi, fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
   titleLg: { fontFamily: fonts.headSemi, fontSize: 16, lineHeight: 22 },
-  headlineSmSerif: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 26, ...(GENZ ? { textTransform: 'lowercase' as const, letterSpacing: -0.4 } : null) },
+  headlineSmSerif: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 26, ...(GENZ && !FRESH ? { textTransform: 'lowercase' as const, letterSpacing: -0.4 } : null) },
   titleSm: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20 },
   bodyLg: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24 },
   bodyMd: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
@@ -154,11 +174,11 @@ export const type = {
   labelSm: { fontFamily: fonts.bodyMedium, fontSize: 10, lineHeight: 14, letterSpacing: 0.2 },
 } satisfies Record<string, TextStyle>;
 
-export const radius = GENZ ? { sm: 8, base: 12, md: 14, lg: 18, xl: 24, full: 9999 } : { sm: 6, base: 10, md: 12, lg: 16, xl: 20, full: 9999 };
+export const radius = FRESH ? { sm: 8, base: 12, md: 14, lg: 16, xl: 20, full: 9999 } : GENZ ? { sm: 8, base: 12, md: 14, lg: 18, xl: 24, full: 9999 } : { sm: 6, base: 10, md: 12, lg: 16, xl: 20, full: 9999 };
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, gutter: 12, margin: 16 };
 
 /** Soft warm lift. */
-export const shadow: ViewStyle = GENZ ? sticker(3) : Platform.select({
+export const shadow: ViewStyle = GENZ && !FRESH ? sticker(3) : Platform.select({
   web: { boxShadow: '0 6px 18px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.05)' } as ViewStyle,
   default: { shadowColor: '#000000', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
 }) as ViewStyle;
