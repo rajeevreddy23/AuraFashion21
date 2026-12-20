@@ -197,7 +197,7 @@ export default function TryOnStudio() {
 const st = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
   stage: { marginTop: 10, aspectRatio: 0.75, overflow: 'hidden', maxHeight: 760 },
-  empty: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  empty: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   cmp: { position: 'absolute', right: 10, top: 10, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999 },
   badge: { position: 'absolute', left: 10, bottom: 10, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(20,18,31,0.72)' },
   photo: { marginTop: 10, aspectRatio: 0.8, maxHeight: 360, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

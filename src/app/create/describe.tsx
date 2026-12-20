@@ -27,8 +27,8 @@ export default function Describe() {
     if (text.trim().length < 4) return;
     setBusy(true);
     const local = understand(full(), world);
-    let spec = { ...local.spec, aesthetics: [...new Set([...(mix.length ? mix : []), ...(local.spec.aesthetics ?? [])])] };
-    if (!spec.aesthetics.length) delete (spec as Partial<DesignSpec>).aesthetics;
+    const aes = [...new Set([...mix, ...(local.spec.aesthetics ?? [])])];
+    let spec: DesignSpec = { ...local.spec, aesthetics: aes.length ? aes : undefined };
     let ai = false;
     if (status?.features.assistant) {
       const r = await serverUnderstand(full(), world);

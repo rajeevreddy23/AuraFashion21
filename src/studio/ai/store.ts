@@ -38,7 +38,7 @@ export interface AiDesign {
 
 export const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 /** Same spec = same key, so a view generated for this exact design is reused instead of paid for again. */
-export const specKey = (s: DesignSpec) => JSON.stringify(Object.keys(s).sort().reduce((o, k) => ({ ...o, [k]: (s as Record<string, unknown>)[k] }), {}));
+export const specKey = (s: DesignSpec) => JSON.stringify(Object.keys(s).sort().reduce((o, k) => ({ ...o, [k]: (s as unknown as Record<string, unknown>)[k] }), {}));
 
 const mem = new Map<string, string>();
 const safe: StateStorage = {
