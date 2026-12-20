@@ -214,6 +214,10 @@ def clean_instruction(text: str, limit: int = 300) -> str:
 def build_input(db: Session, j: Job) -> JobInput:
     p = j.params
     get = lambda k: read_asset(db.get(Asset, p[k])) if p.get(k) else None  # noqa: E731
+    from . import studio_ai as SA
+    if j.kind in SA.JOB_KINDS:
+        return JobInput(sketch=get("sketch_asset_id"), garment=get("source_asset_id"), prompt=SA.prompt_for(j.kind, p),
+                        extra={"force_fail": p.get("force_fail")})
     if j.kind == "generate":
         return JobInput(sketch=get("sketch_asset_id"),
                         prompt=GEN_PROMPT.format(fabric=p.get("fabric", "silk"), view=p.get("view", "front").title()),
@@ -249,7 +253,8 @@ async def run_job(job_id: str) -> None:
             for person in [inp.person, inp.person2] if j.kind == "tryon_dual" and inp.person2 else [inp.person]:
                 inp.person = person
                 outputs.append(await asyncio.wait_for(provider.run(inp), settings.job_timeout_seconds))
-            out_kind = "generated" if j.kind in ("generate", "regenerate", "render_photoreal") else "tryon"
+            out_kind = "generated" if j.kind in ("generate", "regenerate", "render_photoreal", "ai_design", "sketch_convert", "redesign",
+                                                 "design_edit", "design_angle", "model_shoot") else "tryon"
             # results expire unless the user saves them
             a = save_asset(db, j.owner_id, out_kind, outputs[-1], j.design_id, settings.result_retention_hours)
             j.output_asset_id, j.status, j.finished_at = a.id, "succeeded", now()

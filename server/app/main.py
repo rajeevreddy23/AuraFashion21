@@ -24,6 +24,7 @@ from .security import (check_media_sig, client_ip, global_limit, hit_or_429, cur
                        rate_limit, require_role, sanitize_image, sign_media, verified_user, verify_app_check, verify_firebase_token)
 from . import services as S
 from . import integrations as AI
+from . import studio_ai as SA
 
 log = logging.getLogger("dressmate")
 sec = logging.getLogger("dressmate.security")  # security events: failed sign-ins, blocks, role changes
@@ -45,6 +46,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Dressmate API", lifespan=lifespan,
               docs_url=None if settings.env == "prod" else "/docs", redoc_url=None, openapi_url=None if settings.env == "prod" else "/openapi.json")
 app.include_router(AI.router)
+app.include_router(SA.router)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST", "PUT", "DELETE"],
                    allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Firebase-AppCheck"], allow_credentials=False)
 
@@ -407,10 +409,13 @@ def media(asset_id: str, u: str, e: int, s: str, db: Session = Depends(get_db)):
 
 # ================================================================== jobs: generation + try-on (Phases 2, 3, 6)
 class JobIn(BaseModel):
-    kind: Literal["generate", "regenerate", "render_photoreal", "tryon_quick", "tryon_normal", "tryon_dual", "tryon_design", "tryon_hd"]
+    kind: Literal["generate", "regenerate", "render_photoreal", "tryon_quick", "tryon_normal", "tryon_dual", "tryon_design", "tryon_hd",
+                  "ai_design", "sketch_convert", "redesign", "design_edit", "design_angle", "model_shoot", "tryon_angle"]
     pay_method: Literal["wallet", "razorpay"] = "wallet"
     design_id: str | None = None
-    view: Literal["front", "back"] = "front"
+    view: Literal["front", "back", "left", "right", "three_quarter_front", "three_quarter_back", "closeup"] = "front"
+    spec: dict | None = None  # AI Fashion Studio design spec (cleaned by studio_ai.clean_spec)
+    model: dict | None = None  # AI model look for model_shoot (allow-listed values only)
     fabric: str = Field(default="silk", max_length=40)
     lighting: Literal["studio softbox", "e-commerce white", "golden hour", "runway spot", "overcast daylight", "editorial dramatic"] = "studio softbox"
     sketch_asset_id: str | None = None
@@ -422,6 +427,13 @@ class JobIn(BaseModel):
     garment_asset_id: str | None = None
     category: Literal["tops", "bottoms", "one-pieces", "auto"] = "auto"
     test_force_fail: bool = False  # honoured only outside prod (lets tests prove refunds work)
+
+    @field_validator("spec", "model")
+    @classmethod
+    def small(cls, v: dict | None):
+        if v is not None and len(json.dumps(v)) > 6000:
+            raise ValueError("Design description too long")
+        return v
 
 
 def job_out(j: Job, user: User) -> dict:
@@ -446,8 +458,34 @@ def create_job(body: JobIn, user: User = Depends(current_user), db: Session = De
             raise HTTPException(429, "Daily limit reached for this option")
         params: dict = {"view": body.view, "fabric": S.clean_instruction(body.fabric, 40)}
         design_id = None
+        if body.kind not in SA.JOB_KINDS and body.view not in ("front", "back"):
+            raise HTTPException(400, "Choose the front or back view")
         # ---- every referenced object must belong to the caller (no IDOR) ----
-        if body.kind in ("generate", "render_photoreal"):
+        if body.kind in SA.JOB_KINDS:
+            params["spec"] = SA.clean_spec(body.spec)
+            if body.kind in ("ai_design", "sketch_convert"):
+                d = S.owned_design(db, user, body.design_id)
+                design_id = d.id
+                if body.kind == "sketch_convert":
+                    sk = S.owned_asset(db, user, body.sketch_asset_id, ("sketch",))
+                    if sk.design_id != d.id:
+                        raise HTTPException(404, "Not found")
+                    params["sketch_asset_id"] = sk.id
+            else:
+                allowed = {"redesign": ("garment", "generated"), "tryon_angle": ("tryon", "generated")}.get(body.kind, ("generated",))
+                src = S.owned_asset(db, user, body.source_asset_id, allowed)
+                params["source_asset_id"] = src.id
+                design_id = src.design_id
+                if body.design_id:
+                    design_id = S.owned_design(db, user, body.design_id).id
+                if body.kind in ("redesign", "design_edit"):
+                    instr = S.clean_instruction(body.instruction)
+                    if body.kind == "design_edit" and len(instr) < 3:
+                        raise HTTPException(400, "Describe the change")
+                    params["instruction"] = instr
+                if body.kind == "model_shoot":
+                    params["model"] = SA.clean_model(body.model)
+        elif body.kind in ("generate", "render_photoreal"):
             if body.kind == "render_photoreal":
                 params["lighting"] = body.lighting
             d = S.owned_design(db, user, body.design_id)

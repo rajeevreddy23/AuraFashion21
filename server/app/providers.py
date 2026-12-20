@@ -62,6 +62,13 @@ class MockProvider(Provider):
         await asyncio.sleep(0.05)
         if inp.extra.get("force_fail"):
             raise ProviderError("The engine could not process this image")
+        if self.behaviour == "text":
+            # Test engine only (PROVIDER_MODE=mock): a plain, clearly labelled card. The studio never shows this as a design.
+            out = Image.new("RGB", (768, 1024), (236, 234, 230))
+            ImageDraw.Draw(out).text((24, 24), "TEST ENGINE - not an AI image", fill=(90, 90, 90))
+            buf = io.BytesIO()
+            out.save(buf, "JPEG", quality=80)
+            return buf.getvalue()
         if self.behaviour in ("generate", "edit"):
             # Keeps the drawing's exact outline (structure-preserving), adds shading + fabric grain.
             src = Image.open(io.BytesIO(inp.sketch or inp.garment)).convert("RGB")
@@ -234,12 +241,17 @@ TRYON_ADVANCED = [
 # Fitroom/PixelAPI adapter) once its contract and response format are confirmed. Until then the router
 # falls back to nothing and the Quick product is reported as unavailable in live mode.
 TRYON_BUDGET: list[Provider] = [HttpTryOnProvider()]
+# Text to image (AI Fashion Studio "Describe my dress"). Same FLUX Kontext family as editing, so one FAL_KEY runs the studio.
+TEXT_TO_IMAGE = [
+    FalProvider("fal-ai/flux-pro/kontext/text-to-image", 0.04, lambda i: {"prompt": i.prompt, "aspect_ratio": "3:4", "num_images": 1}),
+]
 RENDER_PROVIDERS = [
     FalProvider("fal-ai/flux-pro/kontext", 0.04, lambda i: {"prompt": i.prompt, "image_url": data_uri(i.sketch)}),
 ]
 
 SLOTS: dict[str, list[Provider]] = {
     "garment_generation": GEN_PROVIDERS,
+    "text_to_image": TEXT_TO_IMAGE,
     "garment_edit": EDIT_PROVIDERS,
     "tryon_budget": TRYON_BUDGET,
     "tryon_standard": TRYON_STANDARD,
@@ -247,12 +259,13 @@ SLOTS: dict[str, list[Provider]] = {
     "tryon_advanced": TRYON_ADVANCED,
     "photoreal_render": RENDER_PROVIDERS,
 }
-MOCK_BEHAVIOUR = {"garment_generation": "generate", "garment_edit": "edit", "photoreal_render": "generate"}
+MOCK_BEHAVIOUR = {"text_to_image": "text", "garment_generation": "generate", "garment_edit": "edit", "photoreal_render": "generate"}
 
 # What each engine slot is for, and which server env vars switch it on (shown on the app's Connections screen).
 SLOT_INFO = {
     "garment_generation": ("Sketch to realistic garment", ["FAL_KEY"]),
-    "garment_edit": ("Edit one detail of a generated garment", ["FAL_KEY"]),
+    "garment_edit": ("Edit, redesign, extra views and AI model shots", ["FAL_KEY"]),
+    "text_to_image": ("Describe a dress to an AI image", ["FAL_KEY"]),
     "photoreal_render": ("3D studio render to photo", ["FAL_KEY"]),
     "tryon_budget": ("Quick (budget) try-on", ["BUDGET_TRYON_URL", "BUDGET_TRYON_KEY", "BUDGET_TRYON_COST_USD"]),
     "tryon_standard": ("Standard photo try-on", ["FAL_KEY"]),

@@ -43,6 +43,15 @@ JOBS: dict[str, JobProduct] = {p.kind: p for p in [
     JobProduct("tryon_dual", "Dual Try-On", 17, 0.05, 2, "tryon_standard", 45, 20),
     JobProduct("tryon_design", "Design Try-On", 19, 0.075, 1, "tryon_design", 40, 20),
     JobProduct("tryon_hd", "Advanced HD Try-On", 29, 0.15, 1, "tryon_advanced", 60, 10),
+    # AI Fashion Studio (studio_ai.py). Each is one image from an image-capable engine; extra views are separate,
+    # cheaper jobs so a user only pays for the angles they ask for.
+    JobProduct("ai_design", "AI design from your description", 15, 0.06, 1, "text_to_image", 40, 30),
+    JobProduct("sketch_convert", "Sketch to dress", 15, 0.06, 1, "garment_generation", 40, 30),
+    JobProduct("redesign", "Redesign an uploaded photo", 15, 0.06, 1, "garment_edit", 40, 30),
+    JobProduct("design_edit", "Change one part of a design", 9, 0.04, 1, "garment_edit", 30, 60),
+    JobProduct("design_angle", "Extra design view", 9, 0.04, 1, "garment_edit", 30, 60),
+    JobProduct("model_shoot", "Design on an AI model", 15, 0.06, 1, "garment_edit", 40, 30),
+    JobProduct("tryon_angle", "Extra try-on view", 9, 0.04, 1, "garment_edit", 30, 60),
 ]}
 
 # AI lab tools: charged per use from the wallet when the server runs live keys (free in mock/demo mode).
@@ -53,6 +62,7 @@ AI_TOOLS: dict[str, tuple[str, int, float]] = {
     "cutout": ("Background cut-out", 3, 0.01),
     "assistant": ("AI designer brief", 4, 0.02),
     "pattern_photo": ("AI photo-to-pattern read", 6, 0.03),
+    "read_reference": ("AI reading of an uploaded outfit", 6, 0.03),
     "image_to_3d": ("Photo to 3D model", 99, 0.6),
 }
 
