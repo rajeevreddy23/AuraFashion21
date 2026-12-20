@@ -15,7 +15,8 @@ const abs = (u: string) => (u.startsWith('/') ? API_URL + u : u);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export interface PriceList { jobs: Record<string, { label: string; price: number; eta_seconds: number; available: boolean }>; studio_unlock: number }
-export type JobKind = 'generate' | 'regenerate' | 'render_photoreal' | 'tryon_quick' | 'tryon_normal' | 'tryon_dual' | 'tryon_design' | 'tryon_hd';
+export type JobKind = 'generate' | 'regenerate' | 'render_photoreal' | 'tryon_quick' | 'tryon_normal' | 'tryon_dual' | 'tryon_design' | 'tryon_hd'
+  | 'ai_design' | 'sketch_convert' | 'redesign' | 'design_edit' | 'design_angle' | 'model_shoot' | 'tryon_angle';
 export interface Job { id: string; kind: JobKind; status: 'awaiting_payment' | 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'; price: number; eta_seconds: number; error?: string; output_url?: string; output_asset_id?: string; created_at: string }
 
 /** Prices the user sees BEFORE starting a paid operation (mirror of server/app/pricing.py). */
@@ -29,6 +30,14 @@ export const DEMO_PRICES: PriceList = {
     tryon_dual: { label: 'Dual Try-On', price: 17, eta_seconds: 45, available: true },
     tryon_design: { label: 'Design Try-On', price: 19, eta_seconds: 40, available: true },
     tryon_hd: { label: 'Advanced HD Try-On', price: 29, eta_seconds: 60, available: true },
+    // AI Fashion Studio
+    ai_design: { label: 'AI design from your description', price: 15, eta_seconds: 40, available: true },
+    sketch_convert: { label: 'Sketch to dress', price: 15, eta_seconds: 40, available: true },
+    redesign: { label: 'Redesign an uploaded photo', price: 15, eta_seconds: 40, available: true },
+    design_edit: { label: 'Change one part of a design', price: 9, eta_seconds: 30, available: true },
+    design_angle: { label: 'Extra design view', price: 9, eta_seconds: 30, available: true },
+    model_shoot: { label: 'Design on an AI model', price: 15, eta_seconds: 40, available: true },
+    tryon_angle: { label: 'Extra try-on view', price: 9, eta_seconds: 30, available: true },
   },
   studio_unlock: 299,
 };
@@ -79,8 +88,11 @@ export interface JobRequest {
   kind: JobKind;
   pay_method?: 'wallet' | 'razorpay';
   design_id?: string;
-  view?: 'front' | 'back';
+  view?: 'front' | 'back' | 'left' | 'right' | 'three_quarter_front' | 'three_quarter_back' | 'closeup';
   fabric?: string;
+  /** AI Fashion Studio: the design spec and AI model look (the server cleans both) */
+  spec?: Record<string, unknown>;
+  model?: Record<string, unknown>;
   /** render_photoreal only: the Render Studio lighting look */
   lighting?: 'studio softbox' | 'e-commerce white' | 'golden hour' | 'runway spot' | 'overcast daylight' | 'editorial dramatic';
   sketch_asset_id?: string;

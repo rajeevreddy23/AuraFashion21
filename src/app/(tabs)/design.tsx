@@ -77,6 +77,15 @@ export default function DesignHome() {
         </Row>
       </AtelierHero>
 
+      <Pressable onPress={() => router.push('/create')} style={({ pressed }) => [st.ai, pressed && { opacity: 0.9 }]} accessibilityRole="button" testID="open-ai-studio">
+        <View style={{ flex: 1 }}>
+          <T style={st.aiEyebrow}>New · AI Fashion Studio</T>
+          <T style={st.aiTitle}>Create Your Dream Outfit</T>
+          <T style={st.aiSub}>Describe it, build it, sketch it or upload a photo. Then try it on from the front, back and sides.</T>
+        </View>
+        <Icon name="arrow_forward" size={22} color="#FFFFFF" />
+      </Pressable>
+
       <View style={st.steps}>
         {STEPS.map((x) => (
           <View key={x.n} style={st.step}>
@@ -144,6 +153,10 @@ export default function DesignHome() {
 }
 
 const st = StyleSheet.create({
+  ai: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.xl, backgroundColor: GENZ ? '#5B2EFF' : '#7A1B27' },
+  aiEyebrow: { fontFamily: fonts.bodySemi, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase', color: GENZ ? '#C8F53B' : '#EADFCB' },
+  aiTitle: { fontFamily: fonts.head, fontSize: 20, color: '#FFFFFF', marginTop: 4 },
+  aiSub: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.85)', marginTop: 4 },
   steps: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
   step: { flexGrow: 1, flexBasis: '45%', minWidth: 140, padding: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.ghost, backgroundColor: colors.surfaceLowest },
   stepNo: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.onSurface, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
