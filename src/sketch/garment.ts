@@ -4,6 +4,7 @@
  * real geometry, so the drawing stays a garment that a boutique can read — not a random doodle.
  */
 import { ART_W, GarmentSpec, Length, PartKey, TemplateId } from './types';
+import { buildStreet, describeStreet } from './street';
 
 const CX = ART_W / 2;
 const N = 132; // neck base y
@@ -33,7 +34,7 @@ export interface Part {
   shade?: boolean;
 }
 
-interface TemplateInfo { label: string; top: boolean; skirt: boolean; pants: boolean; saree?: boolean; topToHem?: boolean; cropTop?: boolean; modern?: boolean }
+interface TemplateInfo { label: string; top: boolean; skirt: boolean; pants: boolean; saree?: boolean; topToHem?: boolean; cropTop?: boolean; modern?: boolean; street?: boolean }
 export const TEMPLATES: Record<TemplateId, TemplateInfo> = {
   saree: { label: 'Saree & Blouse', top: true, skirt: true, pants: false, saree: true },
   lehenga: { label: 'Lehenga', top: true, skirt: true, pants: false },
@@ -51,6 +52,14 @@ export const TEMPLATES: Record<TemplateId, TemplateInfo> = {
   bodycon: { label: 'Bodycon Dress', top: true, skirt: true, pants: false, modern: true },
   jumpsuit: { label: 'Jumpsuit', top: true, skirt: false, pants: true, modern: true },
   custom: { label: 'Free sketch (blank)', top: false, skirt: false, pants: false },
+  hoodie: { label: 'Hoodie', top: false, skirt: false, pants: false, modern: true, street: true },
+  tee_oversized: { label: 'Oversized tee', top: false, skirt: false, pants: false, modern: true, street: true },
+  cargo: { label: 'Baggy cargos', top: false, skirt: false, pants: false, modern: true, street: true },
+  wide_jeans: { label: 'Wide-leg jeans', top: false, skirt: false, pants: false, modern: true, street: true },
+  corset: { label: 'Corset top', top: false, skirt: false, pants: false, modern: true, street: true },
+  jacket: { label: 'Cropped jacket', top: false, skirt: false, pants: false, modern: true, street: true },
+  mini_skirt: { label: 'Mini skirt', top: false, skirt: false, pants: false, modern: true, street: true },
+  slip_dress: { label: 'Slip dress', top: false, skirt: false, pants: false, modern: true, street: true },
 };
 
 const base: Omit<GarmentSpec, 'template'> = {
@@ -77,9 +86,17 @@ export function templateSpec(t: TemplateId, view: 'front' | 'back' = 'front'): G
     bodycon: { neckline: 'halter', sleeve: 'none', skirt: 'straight', length: 'knee', border: 'none', fabric: 'velvet', colour: '#1A1A1A' },
     jumpsuit: { neckline: 'v', sleeve: 'cap', collar: 'none', pants: 'palazzo', border: 'none', fabric: 'georgette', colour: '#2E8B57', colour2: '#2E8B57' },
     custom: { border: 'none' },
+    hoodie: { sleeve: 'full', border: 'none', fabric: 'cotton', fit: 'oversized', cut: 'pullover', colour: '#1E1E1E', colour2: '#1E1E1E', accent: '#F2EFEA' },
+    tee_oversized: { sleeve: 'short', border: 'none', fabric: 'cotton', fit: 'oversized', cut: 'crew', colour: '#F2EFEA', colour2: '#F2EFEA', accent: '#1E1E1E' },
+    cargo: { sleeve: 'none', border: 'none', fabric: 'cotton', cut: 'baggy', colour: '#5B5F3A', colour2: '#5B5F3A', accent: '#2B2B2B' },
+    wide_jeans: { sleeve: 'none', border: 'none', fabric: 'denim', cut: 'wide_leg', colour: '#6E8FB5', colour2: '#6E8FB5', accent: '#B08D57' },
+    corset: { sleeve: 'none', border: 'none', fabric: 'silk', cut: 'sweetheart', colour: '#1A1A1A', colour2: '#1A1A1A', accent: '#C9A24D' },
+    jacket: { sleeve: 'full', border: 'none', fabric: 'denim', fit: 'boxy', cut: 'denim', colour: '#4F6F96', colour2: '#4F6F96', accent: '#B08D57' },
+    mini_skirt: { sleeve: 'none', border: 'none', fabric: 'cotton', cut: 'pleated', colour: '#F2EFEA', colour2: '#1F4E79', accent: '#1F4E79' },
+    slip_dress: { sleeve: 'none', border: 'none', fabric: 'silk', cut: 'v_neck', colour: '#8A9A5B', colour2: '#F2EFEA', accent: '#F2EFEA' },
   };
   const spec = { ...base, ...s[t], template: t } as GarmentSpec;
-  if (view === 'back') spec.neckline = spec.neckline === 'sweetheart' || spec.neckline === 'v' ? 'deep_u' : spec.neckline === 'closed' ? 'closed' : 'round';
+  if (view === 'back' && !TEMPLATES[t].street) spec.neckline = spec.neckline === 'sweetheart' || spec.neckline === 'v' ? 'deep_u' : spec.neckline === 'closed' ? 'closed' : 'round';
   return spec;
 }
 
@@ -262,7 +279,8 @@ function motifRow(xl: number, xr: number, y: number, n: number, r: number): stri
 
 /* ------------------------------------------------------------------ public */
 export function buildGarment(s: GarmentSpec, view: 'front' | 'back'): Part[] {
-  const t = TEMPLATES[s.template];
+  const t = TEMPLATES[s.template] ?? TEMPLATES.custom;
+  if (t.street) return buildStreet(s, view);
   const parts: Part[] = [];
   const st = '#00000066';
   let g: SkirtGeo | null = null;
@@ -388,6 +406,7 @@ export const PALETTE = ['#0B5D3F', '#7A2E3A', '#B8475A', '#C9A24D', '#795905', '
 /** Short text description used to build the generation prompt (keeps the AI aligned to the drawing). */
 export function describe(s: GarmentSpec): string {
   const t = TEMPLATES[s.template];
+  if (t.street) return [describeStreet(s), s.pattern !== 'solid' ? `${s.pattern} pattern` : ''].filter(Boolean).join(', ');
   const bits = [t.label.toLowerCase()];
   if (t.top) bits.push(`${pretty(s.neckline).toLowerCase()} neckline`, s.sleeve === 'none' ? 'sleeveless' : `${pretty(s.sleeve).toLowerCase()} sleeves`);
   if (s.collar !== 'none') bits.push(`${pretty(s.collar).toLowerCase()} collar`);

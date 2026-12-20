@@ -51,7 +51,7 @@ export default function DesignHome() {
   const remove = useLibrary((s) => s.remove);
   const [cat, setCat] = useState<Category>('traditional');
   const cols = useColumns(150, 5);
-  const list = GARMENTS.filter((g) => g.cat === cat);
+  const list = GARMENTS.filter((g) => g.cat === cat && !g.hidden);
   const mine = useMemo(() => sketches.filter((d) => d.kind), [sketches]);
   const flats = useMemo(() => Object.fromEntries(GARMENTS.map((g) => [g.id, { garment: { ...templateSpec(g.template), ...g.patch, template: g.template }, showGarment: true, layers: [] } as SketchView])), []);
 
@@ -73,7 +73,7 @@ export default function DesignHome() {
       >
         <Row gap={10} style={{ marginTop: 18, flexWrap: 'wrap' }}>
           <HeroBtn title="Start a saree" icon="draw" onPress={() => start('saree')} style={{ flexGrow: 1 }} />
-          <HeroBtn title="Start a T-shirt" icon="draw" ghost onPress={() => start('tee')} style={{ flexGrow: 1 }} />
+          <HeroBtn title="Start a hoodie" icon="draw" ghost onPress={() => start('hoodie')} style={{ flexGrow: 1 }} />
         </Row>
       </AtelierHero>
 

@@ -12,7 +12,8 @@ export type Tool = 'select' | 'pen' | 'brush' | 'eraser' | 'line' | 'curve' | 'r
 
 export type TemplateId =
   | 'saree' | 'lehenga' | 'kurti' | 'salwar' | 'anarkali' | 'gown' | 'western' | 'shirt' | 'trousers' | 'skirt'
-  | 'crop_top' | 'coord' | 'coord_pants' | 'bodycon' | 'jumpsuit' | 'custom';
+  | 'crop_top' | 'coord' | 'coord_pants' | 'bodycon' | 'jumpsuit' | 'custom'
+  | 'hoodie' | 'tee_oversized' | 'cargo' | 'wide_jeans' | 'corset' | 'jacket' | 'mini_skirt' | 'slip_dress';
 
 /** Separately designable pieces of a garment. */
 export type PartKey = 'top' | 'sleeves' | 'collar' | 'bottom' | 'dupatta' | 'border';
@@ -48,6 +49,9 @@ export interface GarmentSpec {
   colour2: string; // border / pants / blouse
   accent: string; // embroidery / motifs
   dupatta: boolean;
+  /** Gen-Z street garments: fit (oversized / regular / boxy) and cut (e.g. zip_up, parachute, barrel) */
+  fit?: 'oversized' | 'regular' | 'boxy';
+  cut?: string;
   /** per-part looks (top, sleeves, bottom, dupatta, border, collar) — falls back to the garment-wide values */
   looks?: Partial<Record<PartKey, PartLook>>;
   /** CLO-style pattern data: numeric adjustments (cm), per-piece looks, piece placement and internal lines */

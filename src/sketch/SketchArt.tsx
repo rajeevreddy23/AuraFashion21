@@ -2,7 +2,8 @@
 import React from 'react';
 import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { motifPath, MotifShape } from '@/studio/motifs';
-import { buildGarment } from './garment';
+import { buildGarment, TEMPLATES } from './garment';
+import { STREET_INK } from './street';
 import { FabricOverlay, FillDefs, fabricOpacity } from './Fills';
 import { ART_H, ART_W, GarmentSpec, PartKey, Shape, SketchView } from './types';
 
@@ -46,6 +47,7 @@ export function SketchArt({ view, uid, width, height, showGuide: _showGuide = tr
   side?: 'front' | 'back';
 }) {
   const g = view.garment;
+  const street = !!TEMPLATES[g.template]?.street;
   const back = side ? side === 'back' : uid.endsWith('back');
   const all = view.showGarment ? buildGarment(g, back ? 'back' : 'front') : [];
   const parts = focus ? all.filter((p) => p.part === focus) : all;
@@ -101,9 +103,9 @@ export function SketchArt({ view, uid, width, height, showGuide: _showGuide = tr
         const hl = highlight && p.part === highlight && p.fill !== 'none';
         return (
           <G key={p.id} opacity={(p.opacity ?? 1) * (fabric ? fabricOpacity(lg) : 1)}>
-            <Path d={p.d} fill={fill} stroke={cad && p.fill !== 'none' ? 'none' : stroke ?? 'none'} strokeWidth={p.width ?? 1.4} strokeLinejoin="round" strokeLinecap="round" />
+            <Path d={p.d} fill={fill} stroke={cad && p.fill !== 'none' ? 'none' : street && p.fill !== 'none' && !p.dash ? STREET_INK : stroke ?? 'none'} strokeWidth={street && p.fill !== 'none' && !p.dash ? 2 : p.width ?? 1.4} strokeDasharray={p.dash} strokeLinejoin="round" strokeLinecap="round" />
             {fabric && <FabricOverlay id={own ? `${uid}-${p.part}` : uid} g={lg} d={p.d} part={cad ? 'border' : p.part} />}
-            {!cad && p.fill !== 'none' && p.id !== 'border' && p.id !== 'border2' && p.id !== 'keyhole' ? <Path d={p.d} fill={`url(#${uid}-round)`} /> : null}
+            {!cad && !street && p.fill !== 'none' && p.id !== 'border' && p.id !== 'border2' && p.id !== 'keyhole' ? <Path d={p.d} fill={`url(#${uid}-round)`} /> : null}
             {hl ? <Path d={p.d} fill="none" stroke="#C0466F" strokeWidth={3.5} strokeDasharray="10 7" strokeLinejoin="round" /> : null}
           </G>
         );

@@ -18,6 +18,7 @@ import { motifPath } from '@/studio/motifs';
 import { OPTIONS, PALETTE, pretty, TEMPLATES } from '@/sketch/garment';
 import { CAD, CadTool, PartCanvas, PartThumb, STAMPS } from '@/sketch/PartCanvas';
 import { garmentById, partName, partsOf } from '@/sketch/partsPlan';
+import { STREET_CUTS, STREET_FITS, STYLE_PACKS, StylePack } from '@/sketch/street';
 import { downloadPng, exportPng } from '@/sketch/exportImage';
 import { ExportHost } from '@/sketch/ExportHost';
 import { newSketch, useEditor, useLibrary } from '@/sketch/store';
@@ -56,6 +57,15 @@ const WIDTHS = [1.5, 3, 5, 8];
 /** Shape choices each part offers (garment geometry the engine redraws). */
 function shapeOptions(g: GarmentSpec, k: PartKey): { key: keyof GarmentSpec; label: string; values: readonly string[] }[] {
   const t = TEMPLATES[g.template];
+  if (t.street) {
+    // Gen-Z garments: the main piece picks the cut and the fit; trims have no shape of their own
+    const main: PartKey = g.template === 'cargo' || g.template === 'wide_jeans' || g.template === 'mini_skirt' ? 'bottom' : 'top';
+    if (k !== main) return [];
+    const o: { key: keyof GarmentSpec; label: string; values: readonly string[] }[] = [];
+    if (STREET_CUTS[g.template]) o.push({ key: 'cut', label: 'Cut', values: STREET_CUTS[g.template]! });
+    if (STREET_FITS[g.template]) o.push({ key: 'fit', label: 'Fit', values: STREET_FITS[g.template]! });
+    return o;
+  }
   if (k === 'top') {
     const o: { key: keyof GarmentSpec; label: string; values: readonly string[] }[] = [{ key: 'neckline', label: 'Neckline', values: OPTIONS.neckline }];
     if (!t.saree) o.push({ key: 'collar', label: 'Collar', values: OPTIONS.collar });
@@ -150,7 +160,8 @@ export default function Design2D() {
   if (!doc || !view) return <View style={[st.root, { paddingTop: insets.top }]} />;
   const g = view.garment;
   const kind = doc.kind;
-  const name = (k: PartKey) => partName(g.template, k, kind);
+  const name = (k: PartKey) => partName(g.template, k, kind, g.cut);
+  const street = !!TEMPLATES[g.template].street;
   const marks = (k: PartKey, v: SketchView = view) => v.layers.reduce((n, l) => n + l.shapes.filter((s) => s.part === k).length, 0);
   const styled = (k: PartKey) => !!g.looks?.[k] && Object.values(g.looks[k]!).some(Boolean);
   const genPrice = DEMO_PRICES.jobs.generate.price;
@@ -164,6 +175,26 @@ export default function Design2D() {
   };
   const look = (k: PartKey): PartLook => g.looks?.[k] ?? {};
   const baseColour = (k: PartKey) => look(k).colour ?? (k === 'border' || (TEMPLATES[g.template].saree && (k === 'top' || k === 'sleeves')) || (k === 'dupatta' && !TEMPLATES[g.template].saree) ? g.colour2 : g.colour);
+  /** a Gen-Z style pack sets the colours, print and fabric of every part, on both sides */
+  const applyPack = (p: StylePack) => both((v) => {
+    Object.assign(v.garment, { colour: p.colour, colour2: p.colour2, accent: p.accent, pattern: p.pattern, fabric: p.fabric, looks: {} });
+  });
+  const packOn = (p: StylePack) => g.colour === p.colour && g.colour2 === p.colour2 && g.pattern === p.pattern && !Object.keys(g.looks ?? {}).length;
+  const packRow = street ? (
+    <View style={{ gap: 8, marginBottom: 14 }}>
+      <T style={st.label}>Style pack</T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {STYLE_PACKS.map((p) => (
+          <Pressable key={p.id} onPress={() => applyPack(p)} style={[st.pack, packOn(p) && st.chipOn]} accessibilityLabel={`${p.name} style pack`}>
+            <View style={{ flexDirection: 'row' }}>
+              {[p.colour, p.colour2, p.accent].map((c, i) => <View key={i} style={[st.packDot, { backgroundColor: c, marginLeft: i ? -6 : 0 }]} />)}
+            </View>
+            <T style={[st.chipText, packOn(p) && { color: UI.onText }]}>{p.name}</T>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  ) : null;
   const clearPart = (k: PartKey) => ed.edit((_d, v) => v.layers.forEach((l) => { l.shapes = l.shapes.filter((s) => s.part !== k); }));
 
   const openPart = (k: PartKey) => { setPart(k); setStage('draw'); };
@@ -220,6 +251,7 @@ export default function Design2D() {
       {!wide ? <Steps stage={stage} onGo={(s) => setStage(s)} /> : null}
       <T style={st.h1}>Draw each part</T>
       <T style={st.sub}>{garmentById(kind)?.name ?? TEMPLATES[g.template].label}: {parts.length} parts. Draw on each one, then combine them into the full outfit.</T>
+      {packRow}
       <View style={st.grid}>
         {parts.map((k, i) => {
           const n = marks(k);
@@ -292,7 +324,7 @@ export default function Design2D() {
           {shapeOpts.map((o) => (
             <View key={String(o.key)} style={{ gap: 6 }}>
               <T style={st.label}>{o.label}{o.key === 'neckline' ? ` (${side})` : ''}</T>
-              <View style={st.wrap}>{o.values.map((val) => chip(pretty(val), String(g[o.key]) === val, () => setShape(o.key, val), `${String(o.key)}-${val}`))}</View>
+              <View style={st.wrap}>{o.values.map((val) => chip(pretty(val), String(g[o.key] ?? o.values[0]) === val, () => setShape(o.key, val), `${String(o.key)}-${val}`))}</View>
             </View>
           ))}
           {part === 'dupatta' && !TEMPLATES[g.template].saree ? (
@@ -390,6 +422,7 @@ export default function Design2D() {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }}>
       {!wide ? <Steps stage={stage} onGo={(s) => setStage(s)} /> : null}
       <T style={st.h1}>Combined outfit</T>
+      {packRow}
       <T style={st.sub}>Your {parts.length} parts joined into one garment. Tap a part below to change it.</T>
       <View style={[st.combineRow, { height: wide ? 620 : 520 }]}>
         {wide ? (<>{combineSide('front', true)}{combineSide('back', true)}</>) : combineSide(side, true)}
@@ -492,6 +525,8 @@ const st = StyleSheet.create({
   h1: { color: UI.text, fontFamily: fonts.serif, fontSize: 28, lineHeight: 32 },
   sub: { color: UI.muted, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, marginTop: 6, maxWidth: 640 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 18 },
+  pack: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, height: 40, borderRadius: 999, borderWidth: BW, borderColor: UI.line, backgroundColor: colors.surfaceLowest },
+  packDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: '#00000022' },
   card: { backgroundColor: colors.surfaceLowest, borderRadius: 22, borderWidth: BW, borderColor: UI.line, overflow: 'hidden', minWidth: 140, padding: 8, ...lift },
   cardArt: { aspectRatio: 1, borderRadius: 16, overflow: 'hidden', backgroundColor: CAD.paper },
   cardNo: { position: 'absolute', left: 10, top: 10, minWidth: 26, height: 26, borderRadius: 13, backgroundColor: UI.on, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
