@@ -184,7 +184,8 @@ const CATS_CLASSIC = [
   { label: 'Kurtis', cat: 'Kurtis' }, { label: 'Salwar', cat: 'Salwar' }, { label: 'Gowns', cat: 'Gowns' }, { label: 'Blouses', cat: 'Blouses' },
 ];
 const CATS_GENZ = [
-  { label: 'All', cat: 'All' }, { label: 'Co-ords', cat: 'Co-ords' }, { label: 'Pant Sets', cat: 'Pant Sets' }, { label: 'Crop Tops', cat: 'Crop Tops' },
+  { label: 'All', cat: 'All' }, { label: 'Co-ords', cat: 'Co-ords' }, { label: 'Festival', cat: 'Festival Sets' }, { label: 'Active', cat: 'Activewear' },
+  { label: 'Academia', cat: 'Dark Academia' }, { label: 'Grunge', cat: 'Grunge Layers' }, { label: 'Pant Sets', cat: 'Pant Sets' }, { label: 'Crop Tops', cat: 'Crop Tops' },
   { label: 'Bodycon', cat: 'Bodycon' }, { label: 'Jumpsuits', cat: 'Jumpsuits' }, { label: 'Dresses', cat: 'Dresses' }, { label: 'Gowns', cat: 'Gowns' },
   { label: 'Lehenga', cat: 'Lehenga' }, { label: 'Sarees', cat: 'Sarees' }, { label: 'Kurtis', cat: 'Kurtis' },
 ];
@@ -295,8 +296,12 @@ export function MiniCard({ p, w }: { p: Product; w: number }) {
             {p.mrp && p.mrp > p.price ? <Text style={s.miniM}>{rupee(p.mrp)}</Text> : null}
           </Row>
           <Row gap={4}>
-            <View style={s.rate}><Text style={s.rateT}>{p.rating.toFixed(1)}</Text><Icon name="star" size={10} color="#fff" /></View>
-            <Text style={s.rateN}>({p.reviews >= 1000 ? `${(p.reviews / 1000).toFixed(1)}k` : p.reviews})</Text>
+            {p.rating ? (
+              <>
+                <View style={s.rate}><Text style={s.rateT}>{p.rating.toFixed(1)}</Text><Icon name="star" size={10} color="#fff" /></View>
+                <Text style={s.rateN}>({p.reviews >= 1000 ? `${(p.reviews / 1000).toFixed(1)}k` : p.reviews})</Text>
+              </>
+            ) : <Text style={s.rateN}>No reviews yet</Text>}
           </Row>
         </View>
       </View>

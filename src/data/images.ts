@@ -1,6 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 import { PLACE_PHOTOS, stylePhoto, unsplash } from './photos';
 import { SLOT_IMAGES } from './images.slots';
+import { DROP_IMAGES } from './images.drop';
 
 /**
  * IMAGE REGISTRY — add your images here.
@@ -175,6 +176,7 @@ export const IMAGES: Record<string, ImageSourcePropType | undefined> = {
 };
 
 // 1) your own photos dropped in assets/images/slots/ (npm run images) win over everything
+Object.assign(IMAGES, DROP_IMAGES);
 for (const [k, src] of Object.entries(SLOT_IMAGES)) if (!k.startsWith('style-')) IMAGES[k] = src;
 // 2) every slot still empty gets a stock photo
 for (const [k, id] of Object.entries(PLACE_PHOTOS)) if (!IMAGES[k]) IMAGES[k] = { uri: unsplash(id, k.startsWith('cat-') ? 400 : 720, k.startsWith('cat-') ? 400 : undefined) };

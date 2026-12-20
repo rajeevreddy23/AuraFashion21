@@ -5,6 +5,7 @@ import type { Product } from './mock';
 const TEMPLATE: Record<string, TemplateId> = {
   Sarees: 'saree', Lehenga: 'lehenga', Kurtis: 'kurti', Blouses: 'crop_top', Gowns: 'gown', Anarkali: 'anarkali', Salwar: 'salwar',
   'Co-ords': 'coord', 'Pant Sets': 'coord_pants', 'Crop Tops': 'crop_top', Bodycon: 'bodycon', Jumpsuits: 'jumpsuit', Dresses: 'western',
+  Activewear: 'coord_pants', 'Festival Sets': 'coord_pants', 'Grunge Layers': 'coord_pants', 'Dark Academia': 'coord',
 };
 const COLOURS: Record<string, [string, string]> = {
   Peach: ['#F2B8A0', '#C0466F'], Emerald: ['#0B5D3F', '#C9A24D'], Ivory: ['#F3EEE2', '#C9A24D'], 'Rani Pink': ['#C2185B', '#F2C94C'],

@@ -190,7 +190,8 @@ export function BoutiqueSpotlight() {
     if (!ok.length) return null;
     const day = Math.floor(Date.now() / 86400000);
     const [name, items] = ok[day % ok.length];
-    const rating = items.reduce((s, p) => s + p.rating, 0) / items.length;
+    const rated = items.filter((p) => p.rating > 0);
+    const rating = rated.length ? rated.reduce((s, p) => s + p.rating, 0) / rated.length : 0;
     return { name, items: items.filter(hasPhoto).slice(0, 6), count: items.length, rating, from: Math.min(...items.map((p) => p.price)), upto: maxOff(items) };
   }, [list]);
   if (!pick) return null;
@@ -205,7 +206,7 @@ export function BoutiqueSpotlight() {
             <View style={st.logo}><Text style={st.logoT}>{initials}</Text></View>
             <View style={{ flex: 1 }}>
               <Text style={st.spotName} numberOfLines={1}>{pick.name}</Text>
-              <Text style={st.spotLine}>{`${pick.count} styles · ★ ${pick.rating.toFixed(1)} · from ${rupee(pick.from)}`}</Text>
+              <Text style={st.spotLine}>{`${pick.count} styles · ${pick.rating ? `★ ${pick.rating.toFixed(1)} · ` : ''}from ${rupee(pick.from)}`}</Text>
             </View>
           </View>
           {pick.upto >= 10 ? <Text style={st.spotOffer}>{`Up to ${pick.upto}% off today`}</Text> : null}

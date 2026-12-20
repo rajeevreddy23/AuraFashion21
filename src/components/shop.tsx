@@ -89,8 +89,12 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
         </Row>
         {!compact ? (
           <Row gap={4} style={{ marginTop: 2 }}>
-            <View style={st.rate}><T v="labelSm" color="#fff" style={{ fontFamily: fonts.bodySemi }}>{p.rating.toFixed(1)}</T><Icon name="star" size={10} color="#fff" /></View>
-            <T v="labelSm" color={colors.outline}>({p.reviews >= 1000 ? `${(p.reviews / 1000).toFixed(1)}k` : p.reviews})</T>
+            {p.rating ? (
+              <>
+                <View style={st.rate}><T v="labelSm" color="#fff" style={{ fontFamily: fonts.bodySemi }}>{p.rating.toFixed(1)}</T><Icon name="star" size={10} color="#fff" /></View>
+                <T v="labelSm" color={colors.outline}>({p.reviews >= 1000 ? `${(p.reviews / 1000).toFixed(1)}k` : p.reviews})</T>
+              </>
+            ) : <T v="labelSm" color={colors.outline}>No reviews yet</T>}
             {off ? <T v="labelSm" color={colors.maroon} style={{ fontFamily: fonts.bodySemi, marginLeft: 'auto' }}>{off}% off</T> : null}
           </Row>
         ) : null}

@@ -19,6 +19,9 @@ const CHART = [
   ['XXL', '42"', '36"', '44"'],
 ];
 
+/** Side-by-side views and close-up sheets are wider than the frame: show all of them instead of cropping. */
+const WIDE_SHOT = /^drop-.*-(views|detail\d)$/;
+
 export default function ProductDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const p = useProduct(id);
@@ -82,7 +85,7 @@ export default function ProductDetail() {
       <View style={wide ? st.wideRow : null}>
       <View style={wide ? st.galleryWide : null}>
         <Pressable onPress={() => setImg((i) => (i + 1) % shots.length)} accessibilityLabel="Next photo">
-          <Photo src={shots[Math.min(img, shots.length - 1)]} label={`${p.title} — ${variant.name}`} style={{ width: '100%', aspectRatio: 4 / 5 }}>
+          <Photo src={shots[Math.min(img, shots.length - 1)]} label={`${p.title} — ${variant.name}`} contentFit={WIDE_SHOT.test(shots[Math.min(img, shots.length - 1)]) ? 'contain' : 'cover'} style={{ width: '100%', aspectRatio: 4 / 5 }}>
             <View style={st.aiTag}>
               <Icon name="auto_awesome" size={14} color={colors.primary} />
               <T v="labelMd" color={colors.primary}>AI Try-On Ready</T>
@@ -111,9 +114,13 @@ export default function ProductDetail() {
         <Row style={{ justifyContent: 'space-between' }}>
           <T v="headlineMd" style={{ flex: 1 }}>{p.title}</T>
           <Row gap={4} style={st.rating}>
-            <Icon name="star" size={14} color={colors.gold} />
-            <T v="labelLg">{p.rating}</T>
-            <T v="labelMd" color={colors.onSurfaceVariant}>({p.reviews >= 1000 ? (p.reviews / 1000).toFixed(1) + 'K' : p.reviews})</T>
+            {p.rating ? (
+              <>
+                <Icon name="star" size={14} color={colors.gold} />
+                <T v="labelLg">{p.rating}</T>
+                <T v="labelMd" color={colors.onSurfaceVariant}>({p.reviews >= 1000 ? (p.reviews / 1000).toFixed(1) + 'K' : p.reviews})</T>
+              </>
+            ) : <T v="labelMd">New</T>}
           </Row>
         </Row>
         <Pressable onPress={() => router.push('/(tabs)/shop')}>

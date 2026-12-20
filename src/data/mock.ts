@@ -1,5 +1,6 @@
 import { IMAGES } from './images';
 import { PRODUCT_PHOTOS, unsplash } from './photos';
+import { GENZ_DROP, GENZ_DROP_SWATCH } from './genzDrop';
 /**
  * Demo data so every screen works before the backend is connected.
  * services/api.ts returns this data when EXPO_PUBLIC_API_URL is not set.
@@ -7,7 +8,8 @@ import { PRODUCT_PHOTOS, unsplash } from './photos';
 
 export type Category =
   | 'Sarees' | 'Lehenga' | 'Kurtis' | 'Blouses' | 'Gowns' | 'Anarkali' | 'Salwar'
-  | 'Co-ords' | 'Pant Sets' | 'Crop Tops' | 'Bodycon' | 'Jumpsuits' | 'Dresses';
+  | 'Co-ords' | 'Pant Sets' | 'Crop Tops' | 'Bodycon' | 'Jumpsuits' | 'Dresses'
+  | 'Activewear' | 'Festival Sets' | 'Grunge Layers' | 'Dark Academia';
 
 /** Which app look a product is shown in: 'genz' = modern mix, 'classic' = regular collection, 'both' = everywhere. */
 export type Collection = 'genz' | 'classic' | 'both';
@@ -98,8 +100,8 @@ export const PRODUCTS: Product[] = ([
   { id: 'rf003', title: 'Ivory Pearl Ruffle Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 3999, mrp: 5499, category: 'Sarees', fabric: 'Georgette', color: 'Ivory', tags: ['Ruffle', 'Minimal', 'Pre-draped'], rating: 4.8, reviews: 0, image: 'ruffle-ivory-front', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'RF-003', gallery: ['ruffle-ivory-side', 'ruffle-ivory-back', 'ruffle-ivory-34', 'ruffle-ivory-pallu'], description: 'Ivory georgette ruffle saree with a single pleated ruffle and a clean hem. Minimal and graceful.' },
   { id: 'rf004', title: 'Dusty Sky Ruffle Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 3999, mrp: 5499, category: 'Sarees', fabric: 'Georgette', color: 'Sky Blue', tags: ['Ruffle', 'Minimal', 'Pre-draped'], rating: 4.8, reviews: 0, image: 'ruffle-blue-front', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'RF-004', gallery: ['ruffle-blue-side', 'ruffle-blue-back', 'ruffle-blue-34', 'ruffle-blue-pallu'], description: 'Dusty sky blue ruffle saree with ivory rolled-edge piping and a V-neck blouse.' },
   // Gen-Z Y2K Street (original designs; colours and details from the streetwear references)
-  { id: 'gz001', title: 'Oxblood Patent Corset & Studded Cargo', boutique: 'Aura Studios', boutiqueId: 'aura', price: 3299, mrp: 4499, category: 'Co-ords', fabric: 'Patent PU & Denim', color: 'Oxblood', tags: ['Y2K Street', 'Corset', 'Cargo', 'Studded'], rating: 4.8, reviews: 0, image: 'gz-corset-front', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, series: 'DM-GZ-01', gallery: ['gz-corset-detail', 'gz-corset-techpack'], description: 'Glossy oxblood patent bustier with a lace-up front, silver eyelets and a rhinestone winged heart, over washed grey baggy cargo jeans with studded front pockets.' },
-  { id: 'gz002', title: 'Sun Halter, Bandana Wrap & Flare Cargo', boutique: 'Aura Studios', boutiqueId: 'aura', price: 3699, mrp: 4999, category: 'Co-ords', fabric: 'Rib Jersey, Mesh & Canvas', color: 'Sage', tags: ['Y2K Street', 'Halter', 'Bandana', 'Festival'], rating: 4.8, reviews: 0, image: 'gz-sunset-front', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, series: 'DM-GZ-02', gallery: ['gz-sunset-detail', 'gz-sunset-techpack'], description: 'Sage keyhole halter with a sunset print and chocolate piping over a sheer oat mesh top with lettuce-edge cuffs, a paisley bandana wrap, glitter belt and chocolate flare cargos with bandana inserts.' },
+  { id: 'gz001', title: 'Oxblood Patent Corset & Studded Cargo', boutique: 'Aura Studios', boutiqueId: 'aura', price: 3299, mrp: 4499, category: 'Co-ords', fabric: 'Patent PU & Denim', color: 'Oxblood', tags: ['Y2K Street', 'Corset', 'Cargo', 'Studded'], rating: 4.8, reviews: 0, image: 'drop-095-front', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, series: 'DM-GZ-01', gallery: ['drop-095-back', 'drop-095-views', 'drop-095-detail1', 'drop-095-detail2'], description: 'Glossy oxblood patent bustier with a lace-up front, silver eyelets and a rhinestone winged heart, over washed grey baggy cargo jeans with studded front pockets.' },
+  { id: 'gz002', title: 'Sun Halter, Bandana Wrap & Flare Cargo', boutique: 'Aura Studios', boutiqueId: 'aura', price: 3699, mrp: 4999, category: 'Co-ords', fabric: 'Rib Jersey, Mesh & Canvas', color: 'Sage', tags: ['Y2K Street', 'Halter', 'Bandana', 'Festival'], rating: 4.8, reviews: 0, image: 'drop-003-front', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, series: 'DM-GZ-02', gallery: ['drop-003-back', 'drop-003-views', 'drop-003-detail1', 'drop-003-detail2'], description: 'Sage keyhole halter with a sunset print and chocolate piping over a sheer oat mesh top with lettuce-edge cuffs, a paisley bandana wrap, glitter belt and chocolate flare cargos with bandana inserts.' },
   { id: 'gz003', title: 'Rust Square-neck Sports Set', boutique: 'Aura Studios', boutiqueId: 'aura', price: 2199, mrp: 2899, category: 'Pant Sets', fabric: 'Recycled Nylon', color: 'Rust', tags: ['Y2K Street', 'Athleisure', 'Matching Set'], rating: 4.7, reviews: 0, image: 'gz-rust-front', sizes: ['XS', 'S', 'M', 'L', 'XL'], tryOnReady: true, series: 'DM-GZ-03', gallery: ['gz-rust-detail', 'gz-rust-techpack'], description: 'Rust square-neck longline sports bra and V-waist high-rise leggings with tonal binding and flatlock seams.' },
   { id: 'gz004', title: 'Oxblood Patent Bustier', boutique: 'Aura Studios', boutiqueId: 'aura', price: 1799, mrp: 2399, category: 'Crop Tops', fabric: 'Patent PU', color: 'Oxblood', tags: ['Y2K Street', 'Corset', 'Night Out'], rating: 4.7, reviews: 0, image: 'gz-bustier-front', sizes: ['XS', 'S', 'M', 'L'], tryOnReady: true, series: 'DM-GZ-04', gallery: ['gz-bustier-detail', 'gz-bustier-techpack'], description: 'Cropped oxblood patent bustier with sweetheart cups, a silver-eyelet lace-up front and a rhinestone winged heart.' },
   // Classic sarees
@@ -107,6 +109,8 @@ export const PRODUCTS: Product[] = ([
   { id: 'sr002', title: 'Black Silver Sequin Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 12499, mrp: 16999, category: 'Sarees', fabric: 'Georgette', color: 'Black', tags: ['Sequin', 'Crystal Border', 'Party Wear'], rating: 4.8, reviews: 0, image: 'black-sequin-front', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'SR-002', gallery: ['black-sequin-side', 'black-sequin-back', 'black-sequin-34', 'black-sequin-pallu'], description: 'Midnight black georgette with silver sequin work, a crystal border and a shimmer pallu.' },
   { id: 'sr003', title: 'Rose Gold Crystal Tissue Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 10999, mrp: 14999, category: 'Sarees', fabric: 'Tissue', color: 'Rose Gold', tags: ['Crystal Work', 'Scalloped Border', 'Party Wear'], rating: 4.8, reviews: 0, image: 'rosegold-crystal-front', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'SR-003', gallery: ['rosegold-crystal-side', 'rosegold-crystal-back', 'rosegold-crystal-34', 'rosegold-crystal-pallu'], description: 'Rose gold tissue saree with champagne crystal vines, a scalloped border and metallic shimmer.' },
   { id: 'sr004', title: 'Royal Purple Zari Silk Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 9999, mrp: 13999, category: 'Sarees', fabric: 'Silk', color: 'Purple', tags: ['Zari', 'Silk', 'Traditional'], rating: 4.8, reviews: 0, image: 'purple-silk-front', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'SR-004', gallery: ['purple-silk-side', 'purple-silk-back', 'purple-silk-34', 'purple-silk-pallu'], description: 'Royal purple silk saree with gold zari buttas, a floral border and a jaal pallu.' },
+  // Gen-Z dress drop: Y2K, sequin minis, festival, activewear, dark academia, grunge and sarees
+  ...GENZ_DROP,
 ] as Omit<Product, 'variants' | 'customizable' | 'collection'>[]) as Product[];
 
 const VARIANTS: Record<string, Variant[]> = {
@@ -118,8 +122,8 @@ const VARIANTS: Record<string, Variant[]> = {
   p10: [v('p10-rose', 'Dusty Rose • Antique Zari', '#C98C8F'), v('p10-red', 'Bridal Red • Antique Zari', '#9E1B32'), v('p10-green', 'Emerald • Gold Zari', '#0B5D3F'), v('p10-peach', 'Peach • Pearl', '#F2B8A0', 1500, 'Pearl buttis'), v('p10-wine', 'Wine • Zardozi', '#6E1E2E', 2200, 'Heavy zardozi')],
 };
 /** Gen-Z look = modern mix (+ a few fusion pieces); Classic look = the regular traditional collection. */
-const SWATCH: Record<string, string> = { gz001: '#7A1B27', gz002: '#A9C7A1', gz003: '#B5582F', gz004: '#7A1B27', aur001: '#7A1430', aur002: '#E8A0B4', aur003: '#1F2B57', aur004: '#9DB48C', aur005: '#A98BC9', aur006: '#141414', aur007: '#EFE6D2', aur008: '#2E8FA3', aur009: '#F2A98A', aur010: '#0F5A47' };
-const GENZ_ONLY = new Set(['p11', 'p12', 'p13', 'p14', 'p15', 'p16', 'p17', 'p18', 'p19', 'p20', 'p21', 'p22', 'rf001', 'rf002', 'rf003', 'rf004', 'gz001', 'gz002', 'gz003', 'gz004']);
+const SWATCH: Record<string, string> = { gz001: '#7A1B27', gz002: '#A9C7A1', gz003: '#B5582F', gz004: '#7A1B27', aur001: '#7A1430', aur002: '#E8A0B4', aur003: '#1F2B57', aur004: '#9DB48C', aur005: '#A98BC9', aur006: '#141414', aur007: '#EFE6D2', aur008: '#2E8FA3', aur009: '#F2A98A', aur010: '#0F5A47', ...GENZ_DROP_SWATCH };
+const GENZ_ONLY = new Set(['p11', 'p12', 'p13', 'p14', 'p15', 'p16', 'p17', 'p18', 'p19', 'p20', 'p21', 'p22', 'rf001', 'rf002', 'rf003', 'rf004', 'gz001', 'gz002', 'gz003', 'gz004', ...GENZ_DROP.map((p) => p.id)]);
 const BOTH = new Set(['p1', 'p3', 'p4', 'p6', 'p8', 'aur002', 'aur005', 'aur008', 'aur009']);
 PRODUCTS.forEach((p) => {
   p.variants = VARIANTS[p.id] ?? [v(p.id + '-base', p.color, SWATCH[p.id] ?? '#C98C8F')];
@@ -143,7 +147,7 @@ export const inMode = (p: Product, genz: boolean) => {
 
 /** Shop filter chips for each look. */
 export const SHOP_CATS: Record<'genz' | 'classic', string[]> = {
-  genz: ['All', 'Co-ords', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Gowns', 'Lehenga', 'Sarees', 'Kurtis'],
+  genz: ['All', 'Co-ords', 'Festival Sets', 'Activewear', 'Dark Academia', 'Grunge Layers', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Gowns', 'Lehenga', 'Sarees', 'Kurtis'],
   classic: ['All', 'Sarees', 'Lehenga', 'Kurtis', 'Anarkali', 'Salwar', 'Gowns', 'Blouses'],
 };
 

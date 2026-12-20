@@ -14,6 +14,8 @@ import { ProductCard, SearchBar, TopBar } from '@/components/shop';
 import { useApp } from '@/store/useApp';
 
 const CATS = SHOP_CATS[GENZ ? 'genz' : 'classic'];
+/** Divides by 2, 3, 4 and 5 columns, so every page ends on a full row. */
+const PAGE = 60;
 const SORTS = ['Popular', 'Price: Low', 'Price: High', 'Rating', 'Discount'] as const;
 
 export default function Shop() {
@@ -53,8 +55,12 @@ export default function Shop() {
 
   // 2 columns on phones, up to 5 on a desktop
   const cols = useColumns(210, 5);
+  // a page at a time: every card loads its own photo
+  const [pages, setPages] = useState(1);
+  useEffect(() => setPages(1), [cat, q, sort, band, filter]);
+  const shown = list.slice(0, pages * PAGE);
   const rows: (typeof list)[] = [];
-  for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
+  for (let i = 0; i < shown.length; i += cols) rows.push(shown.slice(i, i + cols));
 
   return (
     <Screen header={<TopBar title="Shop" />}>
@@ -110,6 +116,7 @@ export default function Shop() {
               {Array.from({ length: cols - r.length }, (_, k) => <View key={`pad${k}`} style={{ flex: 1 }} />)}
             </Row>
           ))}
+          {shown.length < list.length ? <Button title={`Show more (${list.length - shown.length} left)`} kind="outline" style={{ alignSelf: 'center', marginTop: 8 }} onPress={() => setPages(pages + 1)} /> : null}
         </View>
       )}
     </Screen>
