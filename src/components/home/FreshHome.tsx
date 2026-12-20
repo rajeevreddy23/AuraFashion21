@@ -186,7 +186,7 @@ function QuickActions() {
     { t: 'Lookbook', s: 'get ideas', i: 'auto_awesome', bg: pal.butter, fg: '#B45309', go: go('/lookbook') },
   ];
   return (
-    <View style={[st.quick, wide && { justifyContent: 'flex-start', gap: 20, paddingHorizontal: 16 }]}>
+    <View style={[st.quick, wide && { justifyContent: 'space-around', paddingHorizontal: 24 }]}>
       {items.map((x) => (
         <View key={x.t} style={{ width: wide ? 104 : '20%' }}>
           <PressScale onPress={x.go} accessibilityRole="button" accessibilityLabel={`${x.t}, ${x.s}`}>
