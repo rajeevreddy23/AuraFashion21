@@ -61,7 +61,10 @@ export default function SketchScreen() {
       const read = understand(about || `${GARMENT_FOR[outline] ?? 'outfit'}`, world).spec;
       const spec: DesignSpec = {
         ...read,
-        garment: mode === 'beginner' ? GARMENT_FOR[outline] : read.garment,
+        garment: mode !== 'beginner' ? read.garment
+          : outline !== 'dress' ? GARMENT_FOR[outline]
+          : about && /dress|gown/i.test(read.garment ?? '') ? read.garment
+          : world === 'genz' ? 'Mini dress' : 'Midi dress',
         colour: read.colour ?? (used[0] ? nearest(used[0]) : undefined),
         colour2: read.colour2 ?? (used[1] ? nearest(used[1]) : undefined),
         notes: `Follow my sketch exactly. ${about}`.trim().slice(0, 160),
