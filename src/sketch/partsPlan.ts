@@ -93,7 +93,7 @@ export const PART_ICON: Record<PartKey, string> = {
 export function partsOf(g: GarmentSpec, side: 'front' | 'back'): PartKey[] {
   const have = new Set(buildGarment(g, side).filter((p) => p.part && !p.shade && p.fill !== 'none').map((p) => p.part!));
   const t = TEMPLATES[g.template];
-  if (t.street) return ORDER.filter((k) => have.has(k));
+  if (t.street) return (['top', 'bottom', 'sleeves', 'collar', 'border'] as PartKey[]).filter((k) => have.has(k));
   if (t.top && g.neckline !== 'halter') have.add('sleeves');
   if (t.skirt) have.add('border');
   if (t.top && g.template !== 'shirt' && g.template !== 'crop_top' && g.template !== 'bodycon' && g.template !== 'jumpsuit' && t.skirt) have.add('dupatta');
