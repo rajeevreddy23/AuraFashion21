@@ -20,7 +20,7 @@ import { applyEdit, describeSpec } from '@/studio/ai/spec';
 import { specKey, useDesign, useStudio } from '@/studio/ai/store';
 import { Btn, card, CostConfirm, Eyebrow, H, LOOKS, Look, P, Pill, SetupNote, Shot, ViewTabs, Zoom } from '@/studio/ai/ui';
 import { PendingRows } from '@/studio/ai/PendingRows';
-import { downloadPng } from '@/sketch/exportImage';
+import { downloadPng, downloadUri } from '@/sketch/exportImage';
 
 const QUICK = ['Make the skirt shorter', 'Change the sleeve design', 'Add a backless design', 'Make it more fashionable', 'Change the material to satin',
   'Add lace around the neckline', 'Make the waist tighter', 'Add silver accessories', 'Make it more unique', 'Create another version'];
@@ -140,14 +140,15 @@ export default function DesignWorkspace() {
       toast(ids.length ? 'Saved to My Designs (kept after 24 hours)' : 'Design saved on this device');
     } catch { toast('Could not save — try again'); }
   };
+  const sketchSide = view === 'back' || view === 'three_quarter_back' ? 'back' : 'front';
   const download = async () => {
     try {
       if (current && !showSketch) await downloadView(d, view);
+      else if (d.source === 'sketch' && d.reference?.uri) await downloadUri(sketchSide === 'back' && d.reference.backUri ? d.reference.backUri : d.reference.uri, `${d.name}-my-sketch`);
       else await downloadPng(await svgHostToPng(`flat-${d.id}`, 900, 1200, look.bg), `${d.name}-${view === 'back' ? 'back' : 'front'}-sketch`);
     } catch (e) { toast((e as Error).message || 'Download failed'); }
   };
 
-  const sketchSide = view === 'back' || view === 'three_quarter_back' ? 'back' : 'front';
   const viewer = (
     <View>
       <ViewTabs look={look} views={[...ALL_VIEWS, 'closeup']} value={view} onChange={(v) => { setView(v); setShowSketch(false); }} have={d.renders} />
