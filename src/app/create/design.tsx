@@ -127,7 +127,7 @@ export default function DesignWorkspace() {
     }
     st8.setSpec(d.id, e.spec);
     const what = e.changed.filter((c) => c !== 'notes' && c !== 'variation').join(', ');
-    st8.say(d.id, { who: 'ai', text: e.regenerateAll ? 'I will make a fresh version of the same idea.' : e.understood ? `Changed ${what || 'the design'} and kept everything else. ${describeSpec(e.spec)}.` : `Noted: “${t}”. I will follow it when the image is made.` });
+    st8.say(d.id, { who: 'ai', text: e.regenerateAll ? 'I will make a fresh version of the same idea.' : e.understood ? `Changed the ${what.replace(/, ([^,]*)$/, ' and $1') || 'design'} and kept everything else. ${describeSpec(e.spec)}.` : `Noted: “${t}”. I will follow it when the image is made.` });
     if (front) setOffer({ instruction: e.instruction, all: e.regenerateAll });
   };
 
@@ -172,7 +172,7 @@ export default function DesignWorkspace() {
         <Tool look={look} icon="undo" label="Undo" disabled={!d.past.length} onPress={() => st8.undo(d.id)} />
         <Tool look={look} icon="redo" label="Redo" disabled={!d.future.length} onPress={() => st8.redo(d.id)} />
         <Tool look={look} icon="bookmark_border" label="Save" onPress={save} />
-        <Tool look={look} icon="content_copy" label="Duplicate" onPress={() => { const c = st8.duplicate(d.id); if (c) { toast('Copy made'); router.replace({ pathname: '/create/design', params: { id: c.id } }); } }} />
+        <Tool look={look} icon="content_copy" label="Duplicate" onPress={() => { const c = st8.duplicate(d.id); if (c) { toast('Copy made'); router.push({ pathname: '/create/design', params: { id: c.id } }); } }} />
         <Tool look={look} icon="file_download" label="Download" onPress={download} />
         <Tool look={look} icon="tune" label="Edit parts" onPress={() => router.push({ pathname: '/create/build', params: { w: d.world, id: d.id } })} />
       </View>

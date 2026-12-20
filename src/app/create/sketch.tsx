@@ -71,7 +71,7 @@ export default function SketchScreen() {
         reference: { uri: `data:image/png;base64,${front}`, keep: true, backUri: back ? `data:image/png;base64,${back}` : undefined },
         chat: [{ who: 'me', text: about ? `My sketch: ${about}` : 'My sketch', at: Date.now() }],
       });
-      router.replace({ pathname: '/create/design', params: { id: d.id, gen: '1' } });
+      router.push({ pathname: '/create/design', params: { id: d.id, gen: '1' } });
     } catch (e) { toast((e as Error).message || 'Could not read the drawing'); } finally { setBusy(false); }
   };
 

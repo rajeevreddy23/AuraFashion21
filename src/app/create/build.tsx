@@ -64,7 +64,7 @@ export default function Build() {
   const finish = () => {
     if (editing) { saveSpec(editing.id, spec); router.back(); return; }
     const d = create(world, 'build', spec);
-    router.replace({ pathname: '/create/design', params: { id: d.id, gen: '1' } });
+    router.push({ pathname: '/create/design', params: { id: d.id, gen: '1' } });
   };
   const idx = STEPS.findIndex((x) => x.key === step);
 

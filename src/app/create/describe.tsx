@@ -40,7 +40,7 @@ export default function Describe() {
   const make = () => {
     if (!read) return;
     const d = create(world, p.src === 'trend' ? 'trend' : 'describe', read.spec, { chat: [{ who: 'me', text: full(), at: Date.now() }, { who: 'ai', text: `Got it: ${describeSpec(read.spec)}.`, at: Date.now() }] });
-    router.replace({ pathname: '/create/design', params: { id: d.id, gen: '1' } });
+    router.push({ pathname: '/create/design', params: { id: d.id, gen: '1' } });
   };
 
   return (

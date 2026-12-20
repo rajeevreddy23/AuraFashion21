@@ -109,7 +109,7 @@ export default function TryOnStudio() {
         <View style={[card(look), { marginTop: 12 }]}>
           <H look={look} size={20}>Make the design photo first</H>
           <P look={look} style={{ marginTop: 4 }}>Try-on uses the AI photo of your design, so the person wears exactly what you designed.</P>
-          <Btn look={look} title="Back to my design" style={{ marginTop: 12 }} onPress={() => router.replace({ pathname: '/create/design', params: { id: d.id } })} />
+          <Btn look={look} title="Back to my design" style={{ marginTop: 12 }} onPress={() => router.push({ pathname: '/create/design', params: { id: d.id } })} />
         </View>
       ) : (
         <>

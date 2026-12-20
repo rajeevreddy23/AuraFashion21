@@ -82,7 +82,7 @@ export default function UploadTransform() {
     spec = { ...spec, world: target, colour: to.colour ?? spec.colour, fabric: to.fabric ?? spec.fabric, sleeves: to.sleeves ?? spec.sleeves, neckline: to.neckline ?? spec.neckline, silhouette: to.skirt ?? spec.silhouette, notes: instruction().slice(0, 160) };
     if (garment) spec.garment = garment;
     const d = create(target, 'upload', spec, { reference: { uri, assetId, keep }, chat: [{ who: 'me', text: instruction(), at: Date.now() }] });
-    router.replace({ pathname: '/create/design', params: { id: d.id, gen: '1' } });
+    router.push({ pathname: '/create/design', params: { id: d.id, gen: '1' } });
   };
 
   const box = (k: keyof typeof to, opts: string[]) => (
