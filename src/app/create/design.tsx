@@ -154,12 +154,14 @@ export default function DesignWorkspace() {
       <View style={[st.stage, { backgroundColor: look.panel, borderRadius: look.r }]}>
         {current && !showSketch ? <Shot uri={current.uri} assetId={current.assetId} style={StyleSheet.absoluteFill} onZoom={setZoom} /> : showSketch && d.source === 'upload' && d.reference?.uri ? (
           <Shot uri={d.reference.uri} style={StyleSheet.absoluteFill} onZoom={setZoom} />
+        ) : d.source === 'sketch' && (sketchSide === 'front' ? d.reference?.uri : d.reference?.backUri) ? (
+          <Shot uri={(sketchSide === 'front' ? d.reference!.uri : d.reference!.backUri)!} style={StyleSheet.absoluteFill} onZoom={setZoom} />
         ) : (
           <View nativeID={`flat-${d.id}`} style={StyleSheet.absoluteFill}><FlatPreview spec={d.spec} side={sketchSide} uid={`ws-${d.id}`} /></View>
         )}
         <View style={[st.badge, { backgroundColor: 'rgba(20,18,31,0.72)' }]}>
           <T style={{ color: '#fff', fontSize: 11, fontFamily: look.bodySemi }}>
-            {current && !showSketch ? (fresh(view) ? 'AI image' : 'AI image of an earlier version') : current && d.source === 'upload' ? 'Your original photo' : current ? 'Design sketch' : `Design sketch${view !== 'front' && view !== 'back' ? ' (front shown)' : ''} — not generated yet`}
+            {current && !showSketch ? (fresh(view) ? 'AI image' : 'AI image of an earlier version') : current && d.source === 'upload' ? 'Your original photo' : d.source === 'sketch' && d.reference ? 'Your sketch' : current ? 'Design sketch' : `Design sketch${view !== 'front' && view !== 'back' ? ' (front shown)' : ''} — not generated yet`}
           </T>
         </View>
         {current ? (
