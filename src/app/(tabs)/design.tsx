@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { colors, fonts, radius } from '@/theme';
+import { BW, colors, EDGE, fonts, GENZ, radius, sticker } from '@/theme';
 import { AtelierHero, AtelierSection, HeroBtn } from '@/components/atelier';
 import { Row, Screen, Segmented, T, toast, useColumns } from '@/components/ui';
 import { Icon } from '@/components/Icon';
@@ -32,7 +32,7 @@ function FlatArt({ view, uid }: { view: SketchView; uid: string }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <GridPaper frame={f} uid={`${uid}-gp`} />
-      <View style={StyleSheet.absoluteFill}><SketchArt view={view} uid={uid} side="front" cad background="none" viewBox={vb} /></View>
+      <View style={StyleSheet.absoluteFill}><SketchArt view={view} uid={uid} side="front" background="none" viewBox={vb} /></View>
     </View>
   );
 }
@@ -151,8 +151,8 @@ const st = StyleSheet.create({
   stepT: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.onSurface },
   stepS: { fontFamily: fonts.body, fontSize: 12, color: colors.onSurfaceVariant, marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { minWidth: 140, flexGrow: 0, backgroundColor: colors.surfaceLowest, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.ghost, overflow: 'hidden' },
-  art: { aspectRatio: 0.8, backgroundColor: '#F6F7F9' },
+  card: { minWidth: 140, flexGrow: 0, backgroundColor: colors.surfaceLowest, borderRadius: radius.xl, borderWidth: BW, borderColor: GENZ ? EDGE : colors.hairline, overflow: 'hidden', ...sticker(3) },
+  art: { aspectRatio: 0.8, backgroundColor: '#FBFAF8', margin: 8, marginBottom: 0, borderRadius: 14, overflow: 'hidden' },
   name: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.onSurface },
   btns: { flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' },
   btn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: colors.outlineVariant },

@@ -37,9 +37,11 @@ export const partShapes = (parts: ReturnType<typeof buildGarment>, k: PartKey) =
  * A shape drawn for one part (shape.part) is clipped to that part's outline, so parts drawn one by one combine into
  * the whole outfit. `focus` shows one part alone (others as faint dashed guides); `cad` draws a flat technical style.
  */
-export function SketchArt({ view, uid, width, height, showGuide: _showGuide = true, background = '#FBF9F6', children, svgRef, highlight, focus, cad, viewBox, side }: {
+export function SketchArt({ view, uid, width, height, showGuide: _showGuide = true, background = '#FBF9F6', children, svgRef, highlight, focus, cad, viewBox, side, soft }: {
   view: SketchView; uid: string; width?: number | string; height?: number | string; showGuide?: boolean; background?: string;
   children?: React.ReactNode; svgRef?: React.Ref<any>; highlight?: PartKey | null; focus?: PartKey | null; cad?: boolean; viewBox?: string;
+  /** hide the faint outlines of the other parts (thumbnails) */
+  soft?: boolean;
   /** which side this view is (defaults to the uid ending in "back") */
   side?: 'front' | 'back';
 }) {
@@ -47,7 +49,7 @@ export function SketchArt({ view, uid, width, height, showGuide: _showGuide = tr
   const back = side ? side === 'back' : uid.endsWith('back');
   const all = view.showGarment ? buildGarment(g, back ? 'back' : 'front') : [];
   const parts = focus ? all.filter((p) => p.part === focus) : all;
-  const ghosts = focus ? all.filter((p) => p.part !== focus && !p.shade && p.fill !== 'none') : [];
+  const ghosts = focus && !soft ? all.filter((p) => p.part !== focus && !p.shade && p.fill !== 'none') : [];
   const clipKeys = Array.from(new Set(view.layers.flatMap((l) => l.shapes.map((x) => x.part)).filter(Boolean))) as PartKey[];
   const styled = (Object.keys(g.looks ?? {}) as PartKey[]).filter((k) => g.looks?.[k] && Object.values(g.looks[k]!).some(Boolean));
   return (
@@ -86,7 +88,7 @@ export function SketchArt({ view, uid, width, height, showGuide: _showGuide = tr
         ))}
       </Defs>
       <Rect x={0} y={0} width={ART_W} height={ART_H} fill={background} />
-      {ghosts.map((p) => <Path key={`gh-${p.id}`} d={p.d} fill="none" stroke="#8C96A5" strokeWidth={1.2} strokeDasharray="6 5" opacity={0.7} />)}
+      {ghosts.map((p) => <Path key={`gh-${p.id}`} d={p.d} fill="none" stroke="#A8A29A" strokeWidth={1.1} strokeDasharray="5 6" opacity={0.45} />)}
       <G>
       {parts.map((p) => {
         if (p.shade) return <Path key={p.id} d={p.d} fill={p.fill} opacity={p.opacity ?? 1} stroke={p.stroke ?? 'none'} strokeWidth={p.width ?? 1} strokeLinecap="round" />;

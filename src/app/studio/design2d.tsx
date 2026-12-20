@@ -9,7 +9,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimens
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { fonts } from '@/theme';
+import { BW, colors, EDGE, fonts, GENZ, sticker } from '@/theme';
 import { Icon } from '@/components/Icon';
 import { T, toast } from '@/components/ui';
 import { rupee } from '@/config/pricing';
@@ -28,16 +28,17 @@ type Stage = 'parts' | 'draw' | 'combine';
 type Tab = 'shape' | 'colour' | 'print' | 'fabric' | 'pen';
 
 const UI = {
-  bg: '#0F1216',
-  bar: '#15191F',
-  panel: '#171B21',
-  line: '#262C35',
-  chip: '#1E232B',
-  text: '#E9EDF2',
-  muted: '#8D97A6',
-  on: '#F4F6F8',
-  onText: '#11151A',
-  blue: '#5B8DEF',
+  bg: colors.surface,
+  bar: colors.surfaceLowest,
+  panel: colors.surfaceLowest,
+  line: GENZ ? EDGE : colors.hairline,
+  chip: colors.surfaceLow,
+  text: colors.onSurface,
+  muted: colors.onSurfaceVariant,
+  on: colors.primary,
+  onText: colors.onPrimary,
+  blue: colors.primary,
+  done: colors.success,
 };
 
 const TOOLS: { t: CadTool; icon: string; label: string }[] = [
@@ -233,7 +234,7 @@ export default function Design2D() {
                 <View style={[st.swatch, { backgroundColor: baseColour(k) }]} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <T style={st.cardName} numberOfLines={1}>{name(k)}</T>
-                  <T style={[st.cardMeta, done && { color: '#7FD3A0' }]}>{done ? `Drawn${n ? ` · ${n} mark${n === 1 ? '' : 's'}` : ''}` : 'Not started'}</T>
+                  <T style={[st.cardMeta, done && { color: UI.done }]}>{done ? `Drawn${n ? ` · ${n} mark${n === 1 ? '' : 's'}` : ''}` : 'Not started'}</T>
                 </View>
               </View>
             </Pressable>
@@ -344,7 +345,7 @@ export default function Design2D() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.tabs} style={{ flexGrow: 0, flexShrink: 0, height: 44 }}>
         {tabs.map((x) => (
           <Pressable key={x.k} onPress={() => setTab(x.k)} style={[st.tab, curTab === x.k && st.tabOn]}>
-            <T style={[st.tabText, curTab === x.k && { color: UI.text }]}>{x.label}</T>
+            <T style={[st.tabText, curTab === x.k && { color: colors.surfaceLowest }]}>{x.label}</T>
           </Pressable>
         ))}
       </ScrollView>
@@ -367,12 +368,10 @@ export default function Design2D() {
     <View style={{ flex: 1 }}>
       {partStrip}
       <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
-        <View style={{ flex: 1, flexDirection: 'row' }}>
+        <View style={[st.canvasCard, !wide && st.canvasCardPhone]}>
+          <PartCanvas part={part} tool={tool} stamp={stamp} />
           {toolRail}
-          <View style={{ flex: 1 }}>
-            <PartCanvas part={part} tool={tool} stamp={stamp} />
-            <View style={st.canvasTag} pointerEvents="none"><T style={st.canvasTagText}>{name(part)} · {side} · {TOOLS.find((x) => x.t === tool)?.label}{ed.mirror ? ' · mirror' : ''}</T></View>
-          </View>
+          <View style={st.canvasTag} pointerEvents="none"><T style={st.canvasTagText}>{name(part)} · {side === 'front' ? 'Front' : 'Back'}{ed.mirror ? ' · Mirror on' : ''}</T></View>
         </View>
         {panel}
       </View>
@@ -470,71 +469,76 @@ function Steps({ stage, onGo }: { stage: Stage; onGo: (s: Stage) => void }) {
   );
 }
 
+const lift = sticker(3);
+const softLift = GENZ ? sticker(2) : sticker(2);
+
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: UI.bg },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingBottom: 8, backgroundColor: UI.bar, borderBottomWidth: 1, borderBottomColor: UI.line },
-  iconBtn: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { color: UI.muted, fontFamily: fonts.bodySemi, fontSize: 10, letterSpacing: 1.2 },
-  title: { color: UI.text, fontFamily: fonts.head, fontSize: 16, padding: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}) },
-  seg: { flexDirection: 'row', backgroundColor: UI.chip, borderRadius: 10, padding: 3, borderWidth: 1, borderColor: UI.line },
-  segItem: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingBottom: 10, backgroundColor: UI.bar, borderBottomWidth: BW, borderBottomColor: UI.line },
+  iconBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: UI.chip },
+  eyebrow: { color: UI.on, fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.6 },
+  title: { color: UI.text, fontFamily: fonts.head, fontSize: 17, padding: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}) },
+  seg: { flexDirection: 'row', backgroundColor: UI.chip, borderRadius: 999, padding: 3, borderWidth: GENZ ? BW : 0, borderColor: UI.line },
+  segItem: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   segOn: { backgroundColor: UI.on },
   segText: { color: UI.muted, fontFamily: fonts.bodySemi, fontSize: 12 },
   saved: { color: UI.muted, fontFamily: fonts.bodyMedium, fontSize: 12, marginLeft: 6 },
-  steps: { flexDirection: 'row', alignItems: 'center', marginBottom: 14, marginHorizontal: 8 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  stepNo: { width: 20, height: 20, borderRadius: 10, backgroundColor: UI.chip, borderWidth: 1, borderColor: UI.line, alignItems: 'center', justifyContent: 'center' },
+  steps: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginBottom: 16, backgroundColor: UI.chip, borderRadius: 999, padding: 4, gap: 2 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 4 },
+  stepNo: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.surfaceLowest, alignItems: 'center', justifyContent: 'center' },
   stepNoText: { color: UI.muted, fontFamily: fonts.bodyBold, fontSize: 11 },
   stepText: { color: UI.muted, fontFamily: fonts.bodySemi, fontSize: 12 },
-  stepLine: { width: 22, height: 1, backgroundColor: UI.line, marginHorizontal: 6 },
-  h1: { color: UI.text, fontFamily: fonts.head, fontSize: 22 },
-  sub: { color: UI.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 19, marginTop: 4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
-  card: { backgroundColor: UI.panel, borderRadius: 14, borderWidth: 1, borderColor: UI.line, overflow: 'hidden', minWidth: 140 },
-  cardArt: { aspectRatio: 1, backgroundColor: CAD.paper },
-  cardNo: { position: 'absolute', left: 8, top: 8, width: 22, height: 22, borderRadius: 11, backgroundColor: UI.bg, alignItems: 'center', justifyContent: 'center' },
-  cardNoText: { color: UI.text, fontFamily: fonts.bodyBold, fontSize: 11 },
-  cardFoot: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10 },
-  swatch: { width: 18, height: 18, borderRadius: 5, borderWidth: 1, borderColor: '#ffffff33' },
-  swatchSm: { width: 12, height: 12, borderRadius: 3, borderWidth: 1, borderColor: '#ffffff33' },
-  cardName: { color: UI.text, fontFamily: fonts.bodySemi, fontSize: 14 },
-  cardMeta: { color: UI.muted, fontFamily: fonts.body, fontSize: 12 },
-  strip: { flexGrow: 0, height: 46, backgroundColor: UI.bar, borderBottomWidth: 1, borderBottomColor: UI.line },
-  stripItem: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, backgroundColor: UI.chip, borderWidth: 1, borderColor: UI.line },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#7FD3A0' },
-  rail: { width: 54, backgroundColor: UI.bar, borderRightWidth: 1, borderRightColor: UI.line, alignItems: 'center', paddingVertical: 8, gap: 4 },
-  railPhone: { width: 48 },
-  railSep: { width: 26, height: 1, backgroundColor: UI.line, marginVertical: 4 },
-  tool: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  stepLine: { width: 14, height: 2, borderRadius: 1, backgroundColor: colors.outlineVariant, marginHorizontal: 4 },
+  h1: { color: UI.text, fontFamily: fonts.serif, fontSize: 28, lineHeight: 32 },
+  sub: { color: UI.muted, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, marginTop: 6, maxWidth: 640 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 18 },
+  card: { backgroundColor: colors.surfaceLowest, borderRadius: 22, borderWidth: BW, borderColor: UI.line, overflow: 'hidden', minWidth: 140, padding: 8, ...lift },
+  cardArt: { aspectRatio: 1, borderRadius: 16, overflow: 'hidden', backgroundColor: CAD.paper },
+  cardNo: { position: 'absolute', left: 10, top: 10, minWidth: 26, height: 26, borderRadius: 13, backgroundColor: UI.on, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  cardNoText: { color: UI.onText, fontFamily: fonts.bodyBold, fontSize: 12 },
+  cardFoot: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 4 },
+  swatch: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.surfaceLowest, ...softLift },
+  swatchSm: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: colors.outlineVariant },
+  cardName: { color: UI.text, fontFamily: fonts.bodyBold, fontSize: 15 },
+  cardMeta: { color: UI.muted, fontFamily: fonts.bodyMedium, fontSize: 12, marginTop: 1 },
+  strip: { flexGrow: 0, flexShrink: 0, height: 54, backgroundColor: UI.bg },
+  stripItem: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.surfaceLowest, borderWidth: BW, borderColor: UI.line },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: UI.done },
+  canvasCard: { flex: 1, margin: 12, marginTop: 0, borderRadius: 24, overflow: 'hidden', borderWidth: BW, borderColor: UI.line, backgroundColor: CAD.paper, ...lift },
+  canvasCardPhone: { marginHorizontal: 10, marginBottom: 10 },
+  rail: { position: 'absolute', left: 10, top: 10, backgroundColor: colors.surfaceLowest, borderRadius: 18, padding: 5, gap: 2, alignItems: 'center', borderWidth: BW, borderColor: UI.line, ...softLift },
+  railPhone: { left: 8, top: 8, padding: 4 },
+  railSep: { width: 22, height: 1, backgroundColor: colors.outlineVariant, marginVertical: 3 },
+  tool: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   toolOn: { backgroundColor: UI.on },
-  canvasTag: { position: 'absolute', left: 10, bottom: 10, backgroundColor: '#15191FCC', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  canvasTagText: { color: '#E9EDF2', fontFamily: fonts.bodyMedium, fontSize: 11 },
+  canvasTag: { position: 'absolute', right: 10, bottom: 10, backgroundColor: colors.surfaceLowest, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: BW, borderColor: UI.line },
+  canvasTagText: { color: UI.text, fontFamily: fonts.bodySemi, fontSize: 11 },
   panel: { backgroundColor: UI.panel },
-  panelWide: { width: 320, borderLeftWidth: 1, borderLeftColor: UI.line },
-  panelPhone: { height: 230, borderTopWidth: 1, borderTopColor: UI.line },
-  tabs: { paddingHorizontal: 10, gap: 4, borderBottomWidth: 1, borderBottomColor: UI.line },
-  tab: { paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabOn: { borderBottomColor: UI.on },
+  panelWide: { width: 340, margin: 12, marginTop: 0, marginLeft: 0, borderRadius: 24, borderWidth: BW, borderColor: UI.line, overflow: 'hidden', ...lift },
+  panelPhone: { height: 240, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: BW, borderBottomWidth: 0, borderColor: UI.line, overflow: 'hidden', ...lift },
+  tabs: { paddingHorizontal: 10, paddingVertical: 8, gap: 6, alignItems: 'center' },
+  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: UI.chip },
+  tabOn: { backgroundColor: UI.text },
   tabText: { color: UI.muted, fontFamily: fonts.bodySemi, fontSize: 13 },
-  label: { color: UI.muted, fontFamily: fonts.bodySemi, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 16, backgroundColor: UI.chip, borderWidth: 1, borderColor: UI.line },
+  label: { color: UI.muted, fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, backgroundColor: UI.chip, borderWidth: GENZ ? BW : 1, borderColor: GENZ ? UI.line : 'transparent' },
   chipOn: { backgroundColor: UI.on, borderColor: UI.on },
-  chipText: { color: UI.text, fontFamily: fonts.bodyMedium, fontSize: 12.5 },
-  swRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  sw: { width: 28, height: 28, borderRadius: 7, borderWidth: 1, borderColor: '#ffffff26' },
-  swOn: { borderWidth: 2.5, borderColor: UI.blue },
-  stampBtn: { width: 42, height: 42, borderRadius: 10, backgroundColor: UI.chip, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: UI.line },
-  combineRow: { flexDirection: 'row', gap: 12, marginTop: 16 },
-  sheet: { borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: UI.line, backgroundColor: CAD.paper },
-  sheetTag: { position: 'absolute', left: 10, top: 10, backgroundColor: '#15191FCC', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  partPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, backgroundColor: UI.chip, borderWidth: 1, borderColor: UI.line },
-  actions: { gap: 10, marginTop: 16 },
-  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: UI.on, borderRadius: 12, paddingVertical: 14 },
-  primaryText: { color: UI.onText, fontFamily: fonts.bodyBold, fontSize: 14 },
-  ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 12, paddingVertical: 13, borderWidth: 1, borderColor: UI.line, backgroundColor: UI.chip },
+  chipText: { color: UI.text, fontFamily: fonts.bodySemi, fontSize: 12.5 },
+  swRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  sw: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: colors.surfaceLowest, ...softLift },
+  swOn: { borderWidth: 3, borderColor: UI.on },
+  stampBtn: { width: 46, height: 46, borderRadius: 14, backgroundColor: UI.chip, alignItems: 'center', justifyContent: 'center' },
+  combineRow: { flexDirection: 'row', gap: 14, marginTop: 18 },
+  sheet: { borderRadius: 24, overflow: 'hidden', borderWidth: BW, borderColor: UI.line, backgroundColor: CAD.paper, ...lift },
+  sheetTag: { position: 'absolute', left: 12, top: 12, backgroundColor: colors.surfaceLowest, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: BW, borderColor: UI.line },
+  partPill: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.surfaceLowest, borderWidth: BW, borderColor: UI.line },
+  actions: { gap: 10, marginTop: 18 },
+  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: UI.on, borderRadius: 999, paddingVertical: 15, ...lift },
+  primaryText: { color: UI.onText, fontFamily: fonts.bodyBold, fontSize: 15 },
+  ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, paddingVertical: 14, borderWidth: BW, borderColor: GENZ ? UI.line : colors.outlineVariant, backgroundColor: colors.surfaceLowest },
   ghostText: { color: UI.text, fontFamily: fonts.bodySemi, fontSize: 14 },
-  footer: { flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingTop: 10, backgroundColor: UI.bar, borderTopWidth: 1, borderTopColor: UI.line },
-  footGhost: { paddingHorizontal: 16, paddingVertical: 13, borderRadius: 12, borderWidth: 1, borderColor: UI.line, backgroundColor: UI.chip, alignItems: 'center', justifyContent: 'center' },
-  footPrimary: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: UI.on, borderRadius: 12, paddingVertical: 13 },
+  footer: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingTop: 10, backgroundColor: UI.bar, borderTopWidth: BW, borderTopColor: UI.line },
+  footGhost: { paddingHorizontal: 18, paddingVertical: 14, borderRadius: 999, borderWidth: BW, borderColor: GENZ ? UI.line : colors.outlineVariant, backgroundColor: colors.surfaceLowest, alignItems: 'center', justifyContent: 'center' },
+  footPrimary: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: UI.on, borderRadius: 999, paddingVertical: 14 },
 });

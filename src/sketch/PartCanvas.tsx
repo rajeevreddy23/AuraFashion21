@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GestureResponderEvent, LayoutChangeEvent, PanResponder, Platform, StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, G, Line, Path, Pattern, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Line, Path, Pattern, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { motifPath, MotifShape } from '@/studio/motifs';
 import { SketchArt } from './SketchArt';
 import { activeLayer, useEditor } from './store';
@@ -21,11 +21,11 @@ type Pt = { x: number; y: number };
 export const UNITS_PER_CM = 800 / 170;
 
 export const CAD = {
-  paper: '#F6F7F9',
-  minor: '#E4E8EE',
-  major: '#CCD3DD',
+  paper: '#FBFAF8',
+  minor: '#E9E6E0',
+  major: '#D9D4CC',
   ink: '#1E2530',
-  dim: '#2F6FEB',
+  dim: '#8A8F98',
 };
 
 function smooth(pts: Pt[]): string {
@@ -45,22 +45,23 @@ const bounds = (pts: Pt[]) => {
   return { x, y, w: Math.max(1, Math.max(...xs) - x), h: Math.max(1, Math.max(...ys) - y) };
 };
 
-/** Grid paper (5 cm squares with 1 cm lines) for any viewBox; drawn behind the part. */
+/** Drawing paper: a soft warm sheet with a faint dot every 5 cm and a light pool in the middle. */
 export function GridPaper({ frame, uid }: { frame: Box; uid: string }) {
-  const cm = UNITS_PER_CM;
+  const g = UNITS_PER_CM * 5;
+  const r = Math.max(0.6, frame.w / 420);
   return (
     <Svg width="100%" height="100%" viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`} preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
       <Defs>
-        <Pattern id={`${uid}-g1`} x={0} y={0} width={cm} height={cm} patternUnits="userSpaceOnUse">
-          <Path d={`M ${cm} 0 L 0 0 0 ${cm}`} fill="none" stroke={CAD.minor} strokeWidth={0.35} />
-        </Pattern>
-        <Pattern id={`${uid}-g5`} x={0} y={0} width={cm * 5} height={cm * 5} patternUnits="userSpaceOnUse">
-          <Rect width={cm * 5} height={cm * 5} fill={`url(#${uid}-g1)`} />
-          <Path d={`M ${cm * 5} 0 L 0 0 0 ${cm * 5}`} fill="none" stroke={CAD.major} strokeWidth={0.7} />
+        <RadialGradient id={`${uid}-glow`} cx="50%" cy="42%" r="70%">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={1} />
+          <Stop offset="1" stopColor="#EFEBE4" stopOpacity={1} />
+        </RadialGradient>
+        <Pattern id={`${uid}-dots`} x={0} y={0} width={g} height={g} patternUnits="userSpaceOnUse">
+          <Circle cx={g / 2} cy={g / 2} r={r} fill="#CFC8BD" />
         </Pattern>
       </Defs>
-      <Rect x={frame.x - frame.w} y={frame.y - frame.h} width={frame.w * 3} height={frame.h * 3} fill={CAD.paper} />
-      <Rect x={frame.x - frame.w} y={frame.y - frame.h} width={frame.w * 3} height={frame.h * 3} fill={`url(#${uid}-g5)`} />
+      <Rect x={frame.x - frame.w} y={frame.y - frame.h} width={frame.w * 3} height={frame.h * 3} fill={`url(#${uid}-glow)`} />
+      <Rect x={frame.x - frame.w} y={frame.y - frame.h} width={frame.w * 3} height={frame.h * 3} fill={`url(#${uid}-dots)`} opacity={0.8} />
     </Svg>
   );
 }
@@ -219,7 +220,7 @@ export function PartCanvas({ part, tool, stamp }: { part: PartKey; tool: CadTool
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <GridPaper frame={frame} uid={`pc-${side}-${part}`} />
         <View style={StyleSheet.absoluteFill}>
-        <SketchArt view={v} uid={`pc-${side}-${part}`} side={side} focus={part} cad background="none" viewBox={vb}>
+        <SketchArt view={v} uid={`pc-${side}-${part}`} side={side} focus={part} background="none" viewBox={vb}>
           {box ? <Dimensions box={box} scale={scale} /> : null}
           {mirror ? <Line x1={ART_W / 2} y1={frame.y} x2={ART_W / 2} y2={frame.y + frame.h} stroke={CAD.dim} strokeWidth={1 / scale} strokeDasharray={`${6 / scale} ${5 / scale}`} opacity={0.6} /> : null}
           {preview}
@@ -243,7 +244,7 @@ export function PartThumb({ part, side, uid }: { part: PartKey | null; side: 'fr
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; if (w > 0 && h > 0) setAspect(w / h); }}>
       <GridPaper frame={frame} uid={`${uid}-gp`} />
       <View style={StyleSheet.absoluteFill}>
-        <SketchArt view={doc.views[side]} uid={uid} side={side} focus={part} cad background="none" viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`} />
+        <SketchArt view={doc.views[side]} uid={uid} side={side} focus={part} soft background="none" viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`} />
       </View>
     </View>
   );
