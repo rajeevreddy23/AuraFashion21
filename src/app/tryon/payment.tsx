@@ -5,6 +5,7 @@ import { colors, radius } from '@/theme';
 import { BackHeader, Button, Divider, Notice, Num, Radio, Row, Screen, StepBar, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { GarmentSummary, useGarment } from '@/components/tryon/GarmentSummary';
+import { TestNote } from '@/components/TestNote';
 import { useApp } from '@/store/useApp';
 import { rupee, WALLET_PACKS, PLANS } from '@/config/pricing';
 import { DEMO, payments, tryOn } from '@/services/api';
@@ -181,8 +182,9 @@ export default function Payment() {
         <Method k="netbanking" icon="account_balance" title="Net Banking" sub="All Major Indian Banks" />
       </View>
 
+      <TestNote about="pay" style={{ marginTop: 16 }} />
       <Notice
-        style={{ marginTop: 16 }}
+        style={{ marginTop: 10 }}
         icon="shield"
         title="Zero-Loss Guarantee"
         text={`Your ${rupee(price)} is held and charged only when your image is generated. If it fails or takes longer than 60 seconds, it goes back to your wallet automatically.`}

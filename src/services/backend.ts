@@ -6,6 +6,7 @@
  *   - each paid action sends ONE Idempotency-Key per user action, so retries / double taps never charge twice
  *   - designs, photos and results are private to their owner; media comes back as short-lived signed links
  */
+import { PRODUCTS } from '@/data/mock';
 import { Platform } from 'react-native';
 import { API_URL, DEMO, http } from './api';
 import { newIdempotencyKey } from './security';
@@ -195,9 +196,9 @@ export interface RealDressRequest {
   material?: { status: 'not_set' | 'at_boutique' | 'needed' | 'sent' | 'received'; note: string; method?: 'pickup' | 'self_drop' | null };
 }
 export const realDressApi = {
-  boutiques: async (): Promise<{ id: string; name: string }[]> => (DEMO ? [
-    { id: 'b1', name: 'Shree Boutique Studio' }, { id: 'b2', name: 'Kalamkari House' }, { id: 'b3', name: 'Nila Couture' },
-  ] : http('/boutiques')),
+  boutiques: async (): Promise<{ id: string; name: string }[]> => (DEMO
+    ? [...new Map(PRODUCTS.map((p) => [p.boutiqueId, { id: p.boutiqueId, name: p.boutique }])).values()]
+    : http('/boutiques')),
   create: (body: { design_id: string; boutique_id: string; preview_asset_id?: string; measurements: Measurements; notes: string }, key: string) =>
     http<RealDressRequest>('/custom-requests', { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }),
   mine: () => http<RealDressRequest[]>('/custom-requests'),

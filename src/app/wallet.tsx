@@ -8,6 +8,7 @@ import { useApp } from '@/store/useApp';
 import { MIN_TOPUP, PLANS, PREMIUM_FREE, rupee, STUDIO_UNLOCK_PRICE, WALLET_PACKS } from '@/config/pricing';
 import { payOnce, walletApi } from '@/services/backend';
 import { DEMO, payments } from '@/services/api';
+import { TestNote } from '@/components/TestNote';
 import { ensureVerified } from '@/services/verify';
 
 export default function Wallet() {
@@ -58,6 +59,7 @@ export default function Wallet() {
         </T>
       </LinearGradient>
 
+      <TestNote about="pay" style={{ marginTop: 14 }} />
       <SectionHeader title="Add Money" sub="UPI • Cards • Net banking via Razorpay" />
       <Row gap={10}>
         {WALLET_PACKS.map((p) => (

@@ -8,6 +8,7 @@ import { adviseSize } from '../src/smart/size';
 import { goesWith, pairingFor } from '../src/smart/pairing';
 import { addDays, countdown, daysUntil, EMPTY_PLAN, fromPreset, parseDay, planTotal, PRESETS, suggestFor, toIcs } from '../src/smart/planner';
 import { cleanSaved, mergeSaved } from '../src/smart/saved';
+import { boutiqueNotices, changed, CustomOrder, earnings, milestones, noticesFor } from '../src/smart/orders';
 
 const mk = (id: string, category: string, color: string, price: number, tags: string[] = [], fabric = 'Silk'): Product => ({ id, title: `${color} ${category}`, boutique: 'Aura', boutiqueId: 'a', price, category, fabric, color, tags, rating: 4.5, reviews: 10, image: '', sizes: ['S', 'M'], tryOnReady: true, description: '', variants: [], customizable: true } as unknown as Product);
 const LIST = [
@@ -90,4 +91,46 @@ test('saved data is checked before use', () => {
   assert.deepEqual([s.cart.length, s.wishlist, s.plan.budget, s.plan.events.length], [1, ['a'], 0, 1]);
   const m = mergeSaved(s, { ...cleanSaved(null), wishlist: ['b'], cart: s.cart });
   assert.deepEqual([m.wishlist, m.cart.length, m.plan.events.length], [['b', 'a'], 1, 1]);
+});
+
+/* ---- orders ---- */
+const order = (p: Partial<CustomOrder> = {}): CustomOrder => ({ id: 'REQ-1', source: 'bid', title: 'Silk lehenga', boutiqueId: '', boutiqueName: 'Naina Luxe', customer: 'A', status: 'requested', material: { status: 'not_set', note: '' }, createdAt: 1000, log: [{ at: 1000, kind: 'requested' }], ...p });
+const STAGES = [{ key: 'cut', label: 'Cut', pct: 20 }, { key: 'trial', label: 'Trial', pct: 40 }, { key: 'delivery', label: 'Delivery', pct: 40 }] as const;
+const states = (o: CustomOrder) => milestones(o, STAGES).map((m) => m.state).join(' ');
+
+test('a payment can only be approved once the boutique has reached that stage, in order', () => {
+  const paid = order({ status: 'paid', quote: 10000 });
+  assert.equal(states(paid), 'waiting waiting waiting');
+  assert.equal(states({ ...paid, status: 'in_production' }), 'ready waiting waiting');
+  assert.equal(states({ ...paid, status: 'delivered' }), 'ready waiting waiting');
+  assert.equal(states({ ...paid, status: 'delivered', released: ['cut', 'trial'] }), 'approved approved ready');
+  assert.equal(states({ ...paid, status: 'trial', released: ['cut'], issue: { at: 1, category: 'Fit', details: 'x', open: true } }), 'approved waiting waiting');
+  assert.deepEqual(earnings([{ ...paid, status: 'trial', released: ['cut'] }, order()], STAGES, 10), { released: 1800, held: 7200 });
+});
+test('changes to an order are written down once and become notifications', () => {
+  let o = changed(order(), { status: 'quoted', quote: 8000 }, 2000);
+  o = changed(o, { status: 'quoted' }, 3000);
+  o = changed(o, { status: 'paid' }, 4000);
+  o = changed(o, { material: { status: 'needed', note: '3 m silk' } }, 5000);
+  assert.deepEqual(o.log!.map((e) => e.kind), ['requested', 'quoted', 'paid', 'material_needed']);
+  const n = noticesFor({ custom: [o], bought: [], txns: [{ id: 't', at: 4500, amount: -9, label: 'Try-on', status: 'refunded' }, { id: 'u', at: 4600, amount: -9, label: 'Try-on', status: 'charged' }] }, 6000);
+  assert.deepEqual(n.map((x) => x.title), ['The boutique needs your fabric', 'Money back in your wallet', 'Payment held in escrow', 'You have a quote']);
+  assert.equal(n[0].body, '3 m silk');
+  assert.deepEqual(noticesFor({ custom: [], bought: [], txns: [] }), []);
+  assert.deepEqual(boutiqueNotices([o]).map((x) => x.id), ['REQ-1-paid']);
+});
+test('an occasion shows up a week before and leaves after the day', () => {
+  const plan = { title: '', budget: 0, events: [{ id: 'e', name: 'Sangeet', kind: 'sangeet' as const, date: '2027-02-10' }] };
+  const on = (d: string) => noticesFor({ custom: [], bought: [], txns: [], plan }, parseDay(d)!.getTime() + 36e5).length;
+  assert.deepEqual([on('2027-02-01'), on('2027-02-03'), on('2027-02-10'), on('2027-02-12')], [0, 1, 1, 0]);
+});
+test('saved orders are checked, and join the account on sign-in', () => {
+  const bought = { id: 'DM-1', at: 5, items: [{ productId: 'p1', variantId: 'v', title: 'Saree', image: 'x', size: 'M', qty: 1, price: 900 }], shipping: 0, total: 900, test: true, to: { name: 'A', line: 'Street 1', pin: '500001' } };
+  const good = cleanSaved(JSON.stringify({ custom: [order({ quote: 9000, status: 'paid', released: ['cut'] }), { ...order(), id: 'bad', status: 'free' }, { ...order(), id: 'n', quote: -5 }], bought: [bought, { ...bought, id: 'x', total: 'free' }], body: { bust: 92, evil: 1, waist: 'a' }, readAt: 7 }));
+  assert.deepEqual(good.custom.map((o) => [o.id, o.quote]), [['REQ-1', 9000], ['n', undefined]]);
+  assert.deepEqual(good.bought, [bought]);
+  assert.deepEqual([good.body, good.readAt], [{ bust: 92 }, 7]);
+  const old = cleanSaved('{"cart":[]}'); // saved by the version before orders were kept
+  assert.deepEqual([old.custom, old.bought, old.body, old.readAt], [[], [], null, 0]);
+  assert.equal(mergeSaved(good, cleanSaved(JSON.stringify({ custom: [order({ id: 'REQ-2' }), order()] }))).custom.length, 3);
 });

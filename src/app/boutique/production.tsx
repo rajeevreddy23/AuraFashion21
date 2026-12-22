@@ -2,65 +2,78 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors, radius } from '@/theme';
-import { BackHeader, Button, Chip, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
+import { BackHeader, Button, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { KANBAN } from '@/data/mock';
-import { rupee } from '@/config/pricing';
+import { TestNote } from '@/components/TestNote';
+import { Empty } from '@/components/next/kit';
+import { COMMERCE, rupee } from '@/config/pricing';
+import { CustomOrder, isPaid, materialReady, moveOn, OrderStatus, useOrderList } from '@/services/customOrders';
+import { daysUntil } from '@/smart/planner';
+import { earnings } from '@/smart/orders';
 
-type Job = (typeof KANBAN)[number]['jobs'][number];
+const COLS: { key: OrderStatus; label: string; icon: string; next?: string }[] = [
+  { key: 'paid', label: 'To start', icon: 'inventory_2', next: 'Start stitching' },
+  { key: 'in_production', label: 'Stitching', icon: 'content_cut', next: 'Ready for trial' },
+  { key: 'trial', label: 'Trial', icon: 'checkroom', next: 'Mark delivered' },
+  { key: 'delivered', label: 'Delivered', icon: 'local_shipping' },
+];
+const due = (o: CustomOrder) => (o.ready_by && o.status !== 'delivered' ? daysUntil(o.ready_by) : null);
 
-/** Atelier production floor — kanban by production stage. */
+/** Every paid order by stage. */
 export default function Production() {
-  const [cols, setCols] = useState(KANBAN.map((c) => ({ ...c, jobs: [...c.jobs] })));
-  const [filter, setFilter] = useState<'all' | 'urgent'>('all');
-  const total = cols.reduce((s, c) => s + c.jobs.length, 0);
+  const { list, state, refresh } = useOrderList('boutique');
+  const [busy, setBusy] = useState('');
+  const jobs = list.filter((o) => isPaid(o.status));
+  const soon = jobs.filter((o) => (due(o) ?? 99) <= 3).length;
+  const { held } = earnings(jobs, COMMERCE.escrowMilestones, COMMERCE.customCommissionPct);
 
-  const advance = (ci: number, job: Job) => {
-    if (ci >= cols.length - 1) { toast(`${job.id} dispatched`); setCols((cs) => cs.map((c, i) => (i === ci ? { ...c, jobs: c.jobs.filter((j) => j.id !== job.id) } : c))); return; }
-    setCols((cs) => cs.map((c, i) => (i === ci ? { ...c, jobs: c.jobs.filter((j) => j.id !== job.id) } : i === ci + 1 ? { ...c, jobs: [job, ...c.jobs] } : c)));
-    toast(`${job.id} → ${cols[ci + 1].label}`);
+  const move = async (o: CustomOrder) => {
+    setBusy(o.id);
+    try { await moveOn(o); await refresh(); toast('Moved. The customer can see it'); } catch (e) { toast(e instanceof Error ? e.message : 'Could not update'); } finally { setBusy(''); }
   };
 
+  if (!jobs.length) return (
+    <Screen header={<BackHeader title="Production" />}>
+      {state === 'loading' ? <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 24, textAlign: 'center' }}>Loading your orders…</T> : (
+        <Empty icon="view_kanban" title="Nothing on the floor yet" text="When a customer accepts your quote and pays, the order shows up here and you move it from cutting to delivery.">
+          <Button title="See waiting requests" icon="inbox" onPress={() => router.push('/boutique/leads')} />
+        </Empty>
+      )}
+    </Screen>
+  );
+
   return (
-    <Screen pad={false} header={<BackHeader title="Production" sub="Shree Boutique • 4 active cutters" right={<Tag label="82%" color={colors.secondary} bg={colors.goldSoft} />} />}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, padding: 16, paddingBottom: 4 }}>
-        {[
-          ['Active Jobs', String(total)],
-          ['In Escrow', rupee(342000)],
-          ['Urgent Trials', '03'],
-          ['Dispatch SLA', '98.4%'],
-        ].map(([l, v]) => (
+    <Screen pad={false} header={<BackHeader title="Production" />}>
+      <TestNote about="boutique" style={{ marginTop: 12, marginHorizontal: 16 }} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, padding: 16, paddingBottom: 14 }}>
+        {[['Being made', String(jobs.filter((o) => o.status !== 'delivered').length)], ['Due in 3 days', String(soon)], ['Held for you', rupee(held)]].map(([l, v]) => (
           <View key={l} style={st.kpi}><T v="labelSm" color={colors.onSurfaceVariant}>{l}</T><Num v="titleLg">{v}</Num></View>
         ))}
       </ScrollView>
-      <Row gap={8} style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
-        <Chip label={`All Active ${total}`} active={filter === 'all'} onPress={() => setFilter('all')} />
-        <Chip label="Urgent" icon="bolt" active={filter === 'urgent'} onPress={() => setFilter('urgent')} />
-        <View style={{ flex: 1 }} />
-        <Button title="Scan" icon="qr_code_scanner" small kind="tonal" onPress={() => toast('Scan a job tag')} />
-      </Row>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16, paddingBottom: 24 }}>
-        {cols.map((c, ci) => (
-          <View key={c.key} style={st.col}>
-            <Row gap={6} style={{ marginBottom: 10 }}>
-              <Icon name={c.icon} size={18} color={colors.primary} />
-              <T v="titleSm" style={{ flex: 1 }}>{ci + 1}. {c.label}</T>
-              <Tag label={String(c.jobs.length)} />
-            </Row>
-            {c.jobs.filter((j) => filter === 'all' || j.urgent).map((j) => (
-              <Pressable key={j.id} style={[st.job, j.urgent && { borderLeftColor: colors.maroon }]} onPress={() => router.push('/boutique/techpack')}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <T v="labelMd" color={colors.onSurfaceVariant}>#{j.id}</T>
-                  {j.urgent ? <Tag label="Urgent" icon="local_fire_department" color="#fff" bg={colors.maroon} /> : null}
-                </Row>
-                <T v="titleSm" style={{ marginTop: 4 }}>{j.title}</T>
-                <T v="bodySm" color={colors.onSurfaceVariant}>{j.who} • due {j.due}</T>
-                <Button title={ci === cols.length - 1 ? 'Dispatch' : 'Move →'} small kind="outline" style={{ marginTop: 8 }} onPress={() => advance(ci, j)} />
-              </Pressable>
-            ))}
-            {c.jobs.length === 0 ? <T v="bodySm" color={colors.outline}>No jobs</T> : null}
-          </View>
-        ))}
+        {COLS.map((c) => {
+          const here = jobs.filter((o) => o.status === c.key);
+          return (
+            <View key={c.key} style={st.col}>
+              <Row gap={6} style={{ marginBottom: 10 }}><Icon name={c.icon} size={18} color={colors.primary} /><T v="titleSm" style={{ flex: 1 }}>{c.label}</T><Tag label={String(here.length)} /></Row>
+              {here.map((o) => {
+                const d = due(o);
+                const late = d !== null && d <= 3;
+                return (
+                  <Pressable key={o.id} style={[st.job, late && { borderLeftColor: colors.maroon }]} onPress={() => router.push('/boutique/orders')}>
+                    <T v="labelMd" color={colors.onSurfaceVariant}>#{o.id}</T>
+                    <T v="titleSm" style={{ marginTop: 4 }}>{o.title}</T>
+                    <T v="bodySm" color={late ? colors.maroon : colors.onSurfaceVariant}>{o.customer}{d === null ? '' : d < 0 ? ` • ${-d} days late` : d === 0 ? ' • due today' : ` • due in ${d} days`}</T>
+                    {c.next ? (c.key === 'paid' && !materialReady(o.material)
+                      ? <Button title="Update the fabric first" small kind="outline" style={{ marginTop: 8 }} onPress={() => router.push('/boutique/orders')} />
+                      : <Button title={c.next} small kind="outline" style={{ marginTop: 8 }} loading={busy === o.id} onPress={() => move(o)} />) : null}
+                  </Pressable>
+                );
+              })}
+              {here.length === 0 ? <T v="bodySm" color={colors.outline}>Empty</T> : null}
+            </View>
+          );
+        })}
       </ScrollView>
     </Screen>
   );

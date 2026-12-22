@@ -4,6 +4,7 @@
  * Built for every visitor (all ages); Gen-Z is one tap away in the header.
  * Responsive: type and layout scale with the window; laptop gets a two-column hero.
  */
+import { byRank } from '@/smart/rank';
 import React, { useMemo, useState } from 'react';
 import { Monogram } from '@/components/Monogram';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -155,7 +156,7 @@ export default function ClassicHome() {
   const products = useMemo(() => all.filter((p) => inMode(p, false)), [all]);
   const festive = useMemo(() => products.filter((p) => p.series?.startsWith('SR-')), [products]);
   const blossom = useMemo(() => products.filter((p) => p.tags.includes('Blossom Collection')), [products]);
-  const bestsellers = useMemo(() => [...products].sort((a, b) => b.reviews - a.reviews).slice(0, 10), [products]);
+  const picks = useMemo(() => [...products].sort(byRank).slice(0, 10), [products]);
   const pad = wide ? 32 : 18;
   const cols = width >= 1200 ? 4 : wide ? 3 : 2;
   const railW = wide ? 220 : fit(width, 0.42, 140, 190);
@@ -178,7 +179,7 @@ export default function ClassicHome() {
         <SplitBanners />
         <DealOfTheDay />
         <SpotlightBanner />
-        <EditorialRail kicker="MOST LOVED" title="Trending this week" items={bestsellers} more={shop()} />
+        <EditorialRail kicker="HANDPICKED" title="Pieces to start with" items={picks} more={shop()} />
         <BoutiqueSpotlight />
         <OfferTags />
         {festive.length > 0 ? <EditorialRail kicker="NEW IN · AURA STUDIOS" title="The Festive Edit" items={festive} more={shop('Sarees')} /> : null}

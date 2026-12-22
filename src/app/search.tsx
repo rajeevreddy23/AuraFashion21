@@ -1,4 +1,5 @@
 /** Search in plain words: "red saree under 5000 for a wedding". Shows what it understood, and says so when it had to loosen the request. */
+import { byRank } from '@/smart/rank';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -38,7 +39,7 @@ export default function Search() {
   const hits = useMemo(() => {
     if (!res) return [];
     if (sort === 'Best match') return res.hits;
-    return [...res.hits].sort((a, b) => (sort === 'Price: low' ? a.price - b.price : sort === 'Price: high' ? b.price - a.price : b.rating - a.rating));
+    return [...res.hits].sort((a, b) => (sort === 'Price: low' ? a.price - b.price : sort === 'Price: high' ? b.price - a.price : b.rating - a.rating || byRank(a, b)));
   }, [res, sort]);
   const suggestions = useMemo(() => {
     const t = text.trim().toLowerCase();
@@ -125,7 +126,7 @@ export default function Search() {
             <>
               <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 12 }}>
                 <Text style={s.count} accessibilityLiveRegion="polite">{hits.length} {hits.length === 1 ? 'piece' : 'pieces'}</Text>
-                <Row gap={6} style={{ flexWrap: 'wrap' }}>{SORTS.map((x) => <Chip key={x} label={x} active={sort === x} onPress={() => setSort(x)} />)}</Row>
+                <Row gap={6} style={{ flexWrap: 'wrap' }}>{SORTS.filter((x) => x !== 'Rating' || res.hits.some((p) => p.reviews)).map((x) => <Chip key={x} label={x} active={sort === x} onPress={() => setSort(x)} />)}</Row>
               </Row>
               <Grid items={hits.slice(0, n)} />
               {hits.length > n ? <Button title={`Show more (${hits.length - n} left)`} kind="outline" style={{ alignSelf: 'center', marginTop: 16 }} onPress={() => setN(n + PAGE)} /> : null}

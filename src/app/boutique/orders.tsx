@@ -4,19 +4,18 @@
  * available here or needed from the customer → confirm when it arrives → production steps.
  * A boutique only ever sees orders sent to its own boutique (enforced by the server).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { colors, radius } from '@/theme';
 import { BackHeader, Button, Chip, Notice, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { DEMO } from '@/services/api';
-import { boutiqueOrdersApi, RealDressRequest } from '@/services/backend';
-import { canSetMaterial, CustomOrder, Material, materialReady, OrderStatus, useCustomOrders } from '@/services/customOrders';
-
-type Item = { id: string; title: string; customer: string; status: OrderStatus; quote?: number | null; ready_by?: string | null; notes?: string; measurements?: Record<string, number>; material: Material; preference?: 'boutique' | 'own' };
-const fromLive = (r: RealDressRequest): Item => ({ id: r.id, title: r.design?.name ?? 'Custom design', customer: 'Customer', status: r.status as OrderStatus, quote: r.quote, ready_by: r.ready_by, notes: r.notes, measurements: r.measurements, material: r.material ?? { status: 'not_set', note: '' } });
-const fromDemo = (o: CustomOrder): Item => ({ id: o.id, title: o.title, customer: o.customer, status: o.status, quote: o.quote, ready_by: o.ready_by, notes: o.notes, measurements: o.measurements, material: o.material, preference: o.preference });
+import { boutiqueOrdersApi } from '@/services/backend';
+import { canSetMaterial, niceDay, CustomOrder, materialReady, moveOn, nextStep, sendQuote, useCustomOrders, useOrderList } from '@/services/customOrders';
+import { TestNote } from '@/components/TestNote';
+import { Empty } from '@/components/next/kit';
+import { useApp } from '@/store/useApp';
 
 const STATUS: Record<string, string> = {
   requested: 'New request', quoted: 'Quote sent', accepted: 'Accepted — awaiting payment', paid: 'Paid', in_production: 'In production',
@@ -31,13 +30,9 @@ const MAT: Record<string, { label: string; color: string }> = {
 };
 
 export default function BoutiqueOrders() {
-  const demo = useCustomOrders();
-  const [live, setLive] = useState<RealDressRequest[]>([]);
+  const { list: items, state, refresh } = useOrderList('boutique');
   const [filter, setFilter] = useState<'action' | 'all'>('action');
-  const refresh = async () => { if (!DEMO) setLive(await boutiqueOrdersApi.list().catch(() => [])); };
-  useEffect(() => { refresh(); }, []);
-  const items: Item[] = DEMO ? demo.list.map(fromDemo) : live.map(fromLive);
-  const needsAction = (i: Item) => i.status === 'requested' || (canSetMaterial(i.status) && (i.material.status === 'not_set' || i.material.status === 'sent')) || (i.status === 'paid' && materialReady(i.material));
+  const needsAction = (i: CustomOrder) => i.status === 'requested' || (canSetMaterial(i.status) && (i.material.status === 'not_set' || i.material.status === 'sent')) || (i.status === 'paid' && materialReady(i.material));
   const shown = filter === 'action' ? items.filter(needsAction) : items;
 
   return (
@@ -46,7 +41,9 @@ export default function BoutiqueOrders() {
         <Chip label="Needs action" active={filter === 'action'} count={items.filter(needsAction).length} onPress={() => setFilter('action')} />
         <Chip label="All orders" active={filter === 'all'} count={items.length} onPress={() => setFilter('all')} />
       </Row>
-      {!shown.length ? <Notice tone="grey" style={{ marginTop: 14 }} text="Nothing needs your action right now." /> : null}
+      <TestNote about="boutique" style={{ marginTop: 12 }} />
+      {state === 'failed' ? <Notice tone="maroon" icon="cloud_off" style={{ marginTop: 14 }} text="Orders could not be loaded. Check your connection and open this page again." /> : null}
+      {!shown.length && state === 'ready' ? <Empty icon="content_cut" title={items.length ? 'Nothing needs you right now' : 'No custom orders yet'} text={items.length ? 'Everything is waiting on a customer. See all orders for the full list.' : 'Quotes, fabric and stitching steps for each customer will be handled here.'} /> : null}
       <View style={{ gap: 12, marginTop: 14 }}>
         {shown.map((i) => <OrderCard key={i.id} item={i} onChanged={refresh} />)}
       </View>
@@ -54,8 +51,9 @@ export default function BoutiqueOrders() {
   );
 }
 
-function OrderCard({ item, onChanged }: { item: Item; onChanged: () => Promise<void> }) {
+function OrderCard({ item, onChanged }: { item: CustomOrder; onChanged: () => Promise<void> }) {
   const demo = useCustomOrders();
+  const me = useApp((s) => s.user?.name) || 'Boutique';
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(item.material.note || '');
   const [mode, setMode] = useState<'have' | 'need'>(item.preference === 'own' ? 'need' : 'have');
@@ -75,20 +73,14 @@ function OrderCard({ item, onChanged }: { item: Item; onChanged: () => Promise<v
       mode === 'have' ? 'Customer sees: material available' : 'Customer asked to send material');
   };
   const received = () => run(() => (DEMO ? demo.setMaterial(item.id, { status: 'received' }) : boutiqueOrdersApi.material(item.id, 'received')), 'Material received — you can start');
-  const sendQuote = (feasible: boolean) => {
+  const answer = (feasible: boolean) => {
     const amt = Number(amount);
     if (feasible && (!Number.isFinite(amt) || amt < COMMERCE.minCustomQuote)) return toast(`Minimum quote ${rupee(COMMERCE.minCustomQuote)}`);
     if (feasible && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Ready-by date as YYYY-MM-DD');
-    return run(() => (DEMO
-      ? demo.patch(item.id, feasible ? { status: 'quoted', feasible: true, quote: amt, ready_by: date, boutique_notes: qNotes.trim() } : { status: 'rejected', feasible: false, boutique_notes: qNotes.trim() })
-      : boutiqueOrdersApi.quote(item.id, { feasible, amount: feasible ? amt : undefined, ready_by: feasible ? date : undefined, notes: qNotes.trim() })), feasible ? 'Quote sent' : 'Request declined');
+    return run(() => sendQuote(item.id, feasible ? { feasible, amount: amt, ready_by: date, notes: qNotes.trim() } : { feasible, notes: qNotes.trim() }, me), feasible ? 'Quote sent' : 'Request declined');
   };
-  const next: Partial<Record<OrderStatus, 'in_production' | 'trial' | 'delivered'>> = { paid: 'in_production', in_production: 'trial', trial: 'delivered' };
-  const step = next[item.status];
-  const advance = () => {
-    if (step === 'in_production' && !materialReady(item.material)) return toast('Material must be available before stitching starts');
-    return run(() => (DEMO ? demo.patch(item.id, { status: step! }) : boutiqueOrdersApi.status(item.id, step!)), 'Status updated for the customer');
-  };
+  const step = nextStep(item.status);
+  const advance = () => run(() => moveOn(item), 'Status updated for the customer');
   const m = MAT[item.material.status];
 
   return (
@@ -97,7 +89,7 @@ function OrderCard({ item, onChanged }: { item: Item; onChanged: () => Promise<v
         <View style={{ flex: 1 }}>
           <T v="eyebrow" color={colors.onSurfaceVariant}>#{item.id}</T>
           <T v="titleLg" numberOfLines={1}>{item.title}</T>
-          <T v="bodySm" color={colors.onSurfaceVariant}>{item.customer}{item.quote ? ` • ${rupee(item.quote)}` : ''}{item.ready_by ? ` • ready ${item.ready_by}` : ''}</T>
+          <T v="bodySm" color={colors.onSurfaceVariant}>{item.customer}{item.quote ? ` • ${rupee(item.quote)}` : ''}{item.ready_by ? ` • ready ${niceDay(item.ready_by)}` : ''}</T>
         </View>
         <Tag label={STATUS[item.status] ?? item.status} color={colors.charcoal} bg={colors.surfaceLow} />
       </Row>
@@ -107,6 +99,7 @@ function OrderCard({ item, onChanged }: { item: Item; onChanged: () => Promise<v
           {Object.entries(item.measurements).filter(([k]) => k !== 'unit').map(([k, v]) => <Tag key={k} label={`${k} ${v}`} />)}
         </Row>
       ) : null}
+      {item.issue?.open ? <Notice tone="maroon" icon="flag" style={{ marginTop: 10 }} title={item.issue.category} text={item.issue.details} /> : null}
       {item.notes ? <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>“{item.notes}”</T> : null}
 
       {item.status === 'requested' ? (
@@ -118,8 +111,8 @@ function OrderCard({ item, onChanged }: { item: Item; onChanged: () => Promise<v
           </Row>
           <TextInput value={qNotes} onChangeText={setQNotes} maxLength={300} placeholder="What is feasible, changes, trial…" placeholderTextColor={colors.outline} style={[st.input, { marginTop: 8 }]} />
           <Row gap={8} style={{ marginTop: 10 }}>
-            <Button title="Not feasible" kind="outline" small style={{ flex: 1 }} onPress={() => sendQuote(false)} disabled={busy} />
-            <Button title="Send quote" small style={{ flex: 1.3 }} onPress={() => sendQuote(true)} loading={busy} />
+            <Button title="Not feasible" kind="outline" small style={{ flex: 1 }} onPress={() => answer(false)} disabled={busy} />
+            <Button title="Send quote" small style={{ flex: 1.3 }} onPress={() => answer(true)} loading={busy} />
           </Row>
         </View>
       ) : null}

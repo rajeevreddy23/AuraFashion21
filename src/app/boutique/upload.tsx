@@ -21,6 +21,7 @@ const SWATCH = ['#9E1B32', '#0B5D3F', '#C98C8F', '#0F5E6B', '#B08A3E', '#6E1E2E'
 
 export default function BoutiqueUpload() {
   const add = useApp((s) => s.addProduct);
+  const me = useApp((s) => s.user?.name) || 'My boutique';
   const [photos, setPhotos] = useState<(string | undefined)[]>([undefined, undefined, undefined]);
   const [title, setTitle] = useState('');
   const [cat, setCat] = useState<Category>('Lehenga');
@@ -62,8 +63,8 @@ export default function BoutiqueUpload() {
     }
     setBusy(true);
     const created = await catalog.create({
-      title: t, boutique: 'Shree Boutique Studio', boutiqueId: 'b1', price: p, category: cat, fabric, color: variants[0].name, tags: [fabric, cat], rating: 0, reviews: 0,
-      image: photos[0]!, sizes, tryOnReady: vis !== 'private', approvalRequired: vis === 'approval', description: `${fabric} ${cat.toLowerCase()} by Shree Boutique Studio.`,
+      title: t, boutique: me, boutiqueId: `own-${me.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, price: p, category: cat, fabric, color: variants[0].name, tags: [fabric, cat], rating: 0, reviews: 0,
+      image: photos[0]!, sizes, tryOnReady: vis !== 'private', approvalRequired: vis === 'approval', description: `${fabric} ${cat.toLowerCase()} by ${me}.`,
       customizable: true,
       variants: variants.map((v, i) => ({ id: `new-${Date.now()}-${i}`, name: cleanText(v.name, 40), color: v.color, image: v.image ?? photos[0]!, extra: +v.extra || 0, stock: Math.max(0, +v.stock || 0) })),
     });
@@ -79,13 +80,13 @@ export default function BoutiqueUpload() {
     >
       <Row gap={10} style={{ marginTop: 12 }}>
         <Icon name="storefront" color={colors.primary} />
-        <View><T v="titleSm">Shree Boutique Studio</T><T v="bodySm" color={colors.onSurfaceVariant}>Add a new piece to your AI Try-On catalog</T></View>
+        <View><T v="titleSm">{me}</T><T v="bodySm" color={colors.onSurfaceVariant}>Add a new piece to your AI Try-On catalog</T></View>
       </Row>
 
       {done ? (
         <View style={st.done}>
           <Icon name="check_circle" size={22} color={colors.primary} />
-          <T v="titleSm" style={{ flex: 1 }}>Design published to Shree Boutique!</T>
+          <T v="titleSm" style={{ flex: 1 }}>Design added to your catalogue</T>
           <Button title="Dismiss" small kind="ghost" onPress={() => router.back()} />
         </View>
       ) : null}

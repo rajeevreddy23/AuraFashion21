@@ -1,127 +1,97 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import { colors, radius } from '@/theme';
 import { BackHeader, Button, Card, Chip, Field, Notice, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
-import { Icon } from '@/components/Icon';
-import { Photo } from '@/components/Photo';
+import { OrderThumb, TestTag, useChosenOrder } from '@/components/OrderBits';
+import { TestNote } from '@/components/TestNote';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { orders } from '@/services/api';
+import { cleanText } from '@/services/security';
+import { ago, CustomOrder, milestones, useCustomOrders } from '@/services/customOrders';
 
-const CATS = ['Bodice & Armhole Tightness', 'Hemline / Heel Offset', 'Embroidery Motif Shift', 'Fabric Flaw', 'Wrong Colour', 'Other'];
-const METRICS = [
-  { n: 'Armhole Girth', spec: 42.6, got: 39.8 },
-  { n: 'Waistband Girth', spec: 74.5, got: 74.2 },
-];
-const OPTIONS = [
-  { k: 'A', t: 'Boutique alteration & express courier', d: 'Boutique lets out the seam allowance to restore the spec. Pickup tomorrow.', cost: 'Free (boutique pays)', rec: true },
-  { k: 'B', t: 'Local tailor credit', d: `${rupee(2500)} from escrow paid to a verified tailor near you; the rest stays held.`, cost: rupee(2500) },
-  { k: 'C', t: 'Full remake', d: 'Boutique re-cuts the piece from the 3D pattern. All escrow stays held until it passes your try-on.', cost: '7 days' },
+const CATS = ['Too tight or too loose', 'Length is off', 'Embroidery is different', 'Fabric flaw', 'Wrong colour', 'Late', 'Something else'];
+const FIXES = [
+  { t: 'Alter it', d: 'The boutique takes it back and corrects it.' },
+  { t: 'Pay for a local tailor', d: 'Part of the money held goes to a tailor near you.' },
+  { t: 'Make it again', d: 'The boutique cuts a new piece.' },
 ];
 
+/** Ask for an alteration or report a problem on one order. Payments still held stay on hold meanwhile. */
 export default function Dispute() {
-  const [cat, setCat] = useState(CATS[0]);
-  const [details, setDetails] = useState('');
-  const [opt, setOpt] = useState('A');
-  const [busy, setBusy] = useState(false);
-  const [left, setLeft] = useState('');
-  const [filed, setFiled] = useState<string | null>(null);
-  const deadline = useState(() => Date.now() + COMMERCE.disputeResponseHours * 3600e3 - 44 * 3600e3)[0];
+  const { id, details } = useLocalSearchParams<{ id?: string; details?: string }>();
+  const got = useChosenOrder(id, '/orders/dispute', 'Changes and problems', 'If a stitched outfit needs a change, you tell the boutique here and the payment waits.');
+  return got.order ? <Claim key={got.order.id} o={got.order} first={typeof details === 'string' ? details.slice(0, 600) : ''} /> : got.screen;
+}
 
-  useEffect(() => {
-    const t = () => { const ms = deadline - Date.now(); setLeft(`${Math.floor(ms / 3600e3)}h ${Math.floor((ms % 3600e3) / 60e3)}m`); };
-    t();
-    const iv = setInterval(t, 30e3);
-    return () => clearInterval(iv);
-  }, [deadline]);
+function Claim({ o, first }: { o: CustomOrder; first: string }) {
+  const patch = useCustomOrders((s) => s.patch);
+  const [cat, setCat] = useState(CATS[0]);
+  const [details, setDetails] = useState(first);
+  const [fix, setFix] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const held = milestones(o, COMMERCE.escrowMilestones).filter((s) => s.state !== 'approved').reduce((n, s) => n + s.amount, 0);
+  const open = o.issue?.open;
 
   const submit = async () => {
-    if (details.trim().length < 10) return toast('Describe the issue in a sentence or two');
+    const text = cleanText(details, 800);
+    if (text.length < 10) return toast('Describe the problem in a sentence or two');
     setBusy(true);
-    const r = await orders.raiseDispute('AF-8942', cat, details);
-    setBusy(false);
-    setFiled(r.id);
-    toast('Dispute filed — pending payment frozen');
+    try {
+      const full = `${text}\nI would like: ${FIXES[fix].t.toLowerCase()}.`;
+      await orders.raiseDispute(o.id, cat, full);
+      patch(o.id, { issue: { at: Date.now(), category: cat, details: full, open: true } });
+      toast('Reported. Payments still held stay on hold');
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not send it'); } finally { setBusy(false); }
   };
 
   return (
     <Screen
-      header={<BackHeader title="Alterations & Disputes" sub="Order #AF-8942" />}
-      footer={filed ? <Button title="Back to Order" onPress={() => router.replace('/orders/AF-8942')} /> : <Button title={`Submit • Option ${opt}`} icon="gavel" loading={busy} onPress={submit} />}
+      header={<BackHeader title="Changes and problems" sub={`#${o.id}`} />}
+      footer={open ? (
+        <View style={{ gap: 8 }}>
+          <Button title="It is sorted out" icon="check" onPress={() => { patch(o.id, { issue: { ...o.issue!, open: false } }); toast('Marked as sorted'); router.replace(`/orders/${o.id}`); }} />
+          <Button title="Back to the order" kind="outline" onPress={() => router.replace(`/orders/${o.id}`)} />
+        </View>
+      ) : <Button title="Send to the boutique" icon="send" loading={busy} onPress={submit} />}
     >
       <Card style={{ marginTop: 12 }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Tag label={filed ? `Under Review • ${filed}` : 'New claim'} icon="person" color={colors.secondary} bg={colors.goldSoft} />
-          <Row gap={4}><Icon name="lock_clock" size={16} color={colors.maroon} /><T v="labelLg" color={colors.maroon}>{left} left</T></Row>
-        </Row>
-        <T v="titleSm" style={{ marginTop: 8 }}>Royal Zari Bridal Lehenga Set</T>
-        <T v="bodySm" color={colors.onSurfaceVariant}>You vs. Shree Boutique Studio</T>
-        <Row gap={8} style={st.frozen}>
-          <Icon name="shield" size={18} color={colors.primary} />
-          <Num v="labelLg" style={{ flex: 1 }}>{rupee(5400)} final milestone frozen in escrow</Num>
-        </Row>
-      </Card>
-
-      <T v="titleSm" style={{ marginTop: 18, marginBottom: 8 }}>What's the issue?</T>
-      <Row gap={8} style={{ flexWrap: 'wrap' }}>
-        {CATS.map((c) => <Chip key={c} label={c} active={cat === c} onPress={() => setCat(c)} />)}
-      </Row>
-      <Field style={{ marginTop: 12 }} placeholder="e.g. Armhole pinches when I lift my arm, about 3 cm tight" value={details} onChangeText={setDetails} multiline />
-
-      <Card style={{ marginTop: 14 }}>
-        <Row gap={8}><Icon name="view_in_ar" color={colors.primary} /><T v="titleSm">3D Spec vs. Delivered Garment</T></Row>
-        {METRICS.map((m) => {
-          const diff = m.got - m.spec;
-          const bad = Math.abs(diff) > 0.5;
-          return (
-            <View key={m.n} style={{ marginTop: 12 }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <T v="labelLg">{m.n}</T>
-                <Tag label={bad ? `${diff.toFixed(1)} cm • out of spec` : 'In tolerance'} icon={bad ? 'warning' : 'check'} color={bad ? colors.maroon : colors.primary} bg={bad ? colors.maroonSoft : colors.primarySoft} />
-              </Row>
-              <Row gap={10} style={{ marginTop: 6 }}>
-                <View style={st.metric}><T v="labelSm" color={colors.onSurfaceVariant}>Pattern spec</T><Num v="titleSm">{m.spec} cm</Num></View>
-                <View style={st.metric}><T v="labelSm" color={colors.onSurfaceVariant}>Measured</T><Num v="titleSm" color={bad ? colors.maroon : colors.onSurface}>{m.got} cm</Num></View>
-              </Row>
-            </View>
-          );
-        })}
-        <T v="labelSm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>Tolerance ±0.5 cm</T>
-      </Card>
-
-      <Row style={{ justifyContent: 'space-between', marginTop: 16, marginBottom: 8 }}>
-        <T v="titleSm">Proof (photos / video)</T>
-        <Button title="Add Proof" icon="add" small kind="ghost" onPress={() => toast('Opens camera / gallery')} />
-      </Row>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-        {['Pinch point', 'Tape measure', 'Arm lift (0:12)'].map((x, i) => (
-          <View key={x}>
-            <Photo src={`proof-${i}`} label="" icon={i === 2 ? 'play_circle' : 'photo_camera'} rounded={radius.md} style={{ width: 110, height: 120 }} />
-            <T v="labelSm" color={colors.onSurfaceVariant}>{x}</T>
+        <Row gap={12}>
+          <OrderThumb o={o} w={64} h={80} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <T v="titleSm">{o.title}</T>
+            <T v="bodySm" color={colors.onSurfaceVariant}>{o.boutiqueName}</T>
+            <Row gap={6} style={{ flexWrap: 'wrap' }}><Num v="labelLg" color={colors.primary}>{rupee(held)} still held</Num><TestTag /></Row>
           </View>
-        ))}
-      </ScrollView>
+        </Row>
+      </Card>
 
-      <T v="titleSm" style={{ marginTop: 18, marginBottom: 8 }}>Choose a resolution</T>
-      <View style={{ gap: 10 }}>
-        {OPTIONS.map((o) => (
-          <Pressable key={o.k} onPress={() => setOpt(o.k)} style={[st.opt, opt === o.k && { borderColor: colors.primary, borderWidth: 1.5, backgroundColor: colors.primarySoft }]}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Row gap={6}><T v="labelLg" color={colors.primary}>Option {o.k}</T>{o.rec ? <Tag label="Recommended" icon="verified" color="#fff" bg={colors.primary} /> : null}</Row>
-              <T v="labelLg">{o.cost}</T>
-            </Row>
-            <T v="titleSm" style={{ marginTop: 4 }}>{o.t}</T>
-            <T v="bodySm" color={colors.onSurfaceVariant}>{o.d}</T>
-          </Pressable>
-        ))}
-      </View>
-      <Notice style={{ marginTop: 14 }} icon="forum" title="Dressmate Concierge" text={`An independent tailor reviews your proof and the boutique's reply within ${COMMERCE.disputeResponseHours} hours. Money stays locked until resolved.`} />
+      {open ? (
+        <Card style={{ marginTop: 14 }}>
+          <Row style={{ justifyContent: 'space-between' }}><Tag label="Open" icon="flag" color={colors.maroon} bg={colors.maroonSoft} /><T v="labelMd" color={colors.onSurfaceVariant}>{ago(o.issue!.at)}</T></Row>
+          <T v="titleLg" style={{ marginTop: 10 }}>{o.issue!.category}</T>
+          <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>{o.issue!.details}</T>
+        </Card>
+      ) : (
+        <>
+          <T v="titleSm" style={{ marginTop: 18, marginBottom: 8 }}>What is wrong?</T>
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>{CATS.map((c) => <Chip key={c} label={c} active={cat === c} onPress={() => setCat(c)} />)}</Row>
+          <Field style={{ marginTop: 12 }} label="Tell the boutique more" placeholder="e.g. The armhole pinches when I lift my arm, about 3 cm tight" value={details} onChangeText={setDetails} multiline maxLength={800} />
+          <T v="titleSm" style={{ marginTop: 18, marginBottom: 8 }}>What would you like?</T>
+          <View style={{ gap: 10 }}>
+            {FIXES.map((f, i) => (
+              <Pressable key={f.t} accessibilityRole="radio" accessibilityState={{ checked: fix === i }} onPress={() => setFix(i)} style={[st.opt, fix === i && { borderColor: colors.primary, borderWidth: 1.5, backgroundColor: colors.primarySoft }]}>
+                <T v="titleSm">{f.t}</T>
+                <T v="bodySm" color={colors.onSurfaceVariant}>{f.d}</T>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
+      <Notice style={{ marginTop: 14 }} icon="forum" title="If you cannot agree" text={`An independent tailor looks at both sides within ${COMMERCE.disputeResponseHours} hours. Money still held is not released until then.`} />
+      <TestNote about="order" style={{ marginTop: 10 }} />
     </Screen>
   );
 }
 
-const st = StyleSheet.create({
-  frozen: { marginTop: 10, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 10 },
-  metric: { flex: 1, backgroundColor: colors.surfaceLow, borderRadius: radius.md, padding: 10 },
-  opt: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 12, borderWidth: 1, borderColor: colors.ghost },
-});
+const st = StyleSheet.create({ opt: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 12, borderWidth: 1, borderColor: colors.ghost } });

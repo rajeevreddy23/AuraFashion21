@@ -1,3 +1,4 @@
+import { useNotices } from '@/services/notices';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -22,13 +23,14 @@ export function TopBar({ title, onSearch }: { title: string; onSearch?: () => vo
   const cart = useApp((s) => s.cart.reduce((n, c) => n + c.qty, 0));
   const name = useApp((s) => s.user?.name.trim());
   const wide = useWide();
+  const { unread } = useNotices();
   return (
     <View style={st.top}>
       <Monogram size={36} />
       <T v="headlineSmSerif" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, marginLeft: 10, fontSize: 28, lineHeight: 32 }}>{title}</T>
       <ThemeSwitch compact />
       <IconBtn name="search" onPress={onSearch ?? (() => router.push('/search'))} />
-      <IconBtn name="notifications_none" onPress={() => router.push('/notifications')} badge={2} />
+      <IconBtn name="notifications_none" onPress={() => router.push('/notifications')} badge={unread || undefined} />
       <IconBtn name="shopping_bag" onPress={() => router.push('/cart')} badge={cart || undefined} />
       {wide ? (
         <Pressable onPress={() => router.push('/(tabs)/profile')} accessibilityRole="link" accessibilityLabel="Your account" style={st.me}>
@@ -100,7 +102,7 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
                 <View style={st.rate}><T v="labelSm" color="#fff" style={{ fontFamily: fonts.bodySemi }}>{p.rating.toFixed(1)}</T><Icon name="star" size={10} color="#fff" /></View>
                 <T v="labelSm" color={colors.outline}>({p.reviews >= 1000 ? `${(p.reviews / 1000).toFixed(1)}k` : p.reviews})</T>
               </>
-            ) : <T v="labelSm" color={colors.outline}>No reviews yet</T>}
+            ) : null}
             {off ? <T v="labelSm" color={colors.maroon} style={{ fontFamily: fonts.bodySemi, marginLeft: 'auto' }}>{off}% off</T> : null}
           </Row>
         ) : null}

@@ -1,153 +1,220 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { colors, radius, shadow } from '@/theme';
-import { BackHeader, Button, Card, Notice, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
+import { BackHeader, Button, Card, Divider, Notice, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
-import { ORDERS, Order } from '@/data/mock';
-import { useApp } from '@/store/useApp';
+import { MaterialCard } from '@/components/MaterialCard';
+import { OrderThumb, TestTag } from '@/components/OrderBits';
+import { TestNote } from '@/components/TestNote';
+import { Empty } from '@/components/next/kit';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { orders } from '@/services/api';
-import { payOnce } from '@/services/backend';
-import { materialReady, useCustomOrders } from '@/services/customOrders';
-import { MaterialCard } from '@/components/MaterialCard';
+import { payOnce, realDressApi } from '@/services/backend';
+import { BoughtOrder, CustomOrder, happenedAt, isPaid, niceDay, materialReady, milestones, STATUS_LABEL, TEST_MODE, useCustomOrders, useOrderList } from '@/services/customOrders';
+import { useApp } from '@/store/useApp';
 
-/** Escrow & Milestone Tracker (customer view of a custom-stitching order). */
-export default function EscrowTracker() {
+const day = (at?: number) => (at ? new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+export default function OrderPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const reqs = useApp((st) => st.customRequests);
-  const fromReq = reqs.find((r) => r.orderId === id);
-  const bid = fromReq?.bids.find((b) => b.id === fromReq.acceptedBidId);
-  const o: Order =
-    ORDERS.find((x) => x.id === id) ??
-    (fromReq && bid
-      ? { id: id!, title: fromReq.title, boutique: bid.boutique, customer: 'You', total: bid.total, kind: 'custom', stage: 0, image: fromReq.productId ? (fromReq.variantId ?? 'royal-zari-lehenga') : 'royal-zari-lehenga', targetDispatch: `in ${bid.days} days` }
-      : ORDERS[0]);
-  const co = useCustomOrders((x) => x.list.find((c) => c.id === id));
-  const setMaterial = useCustomOrders((x) => x.setMaterial);
-  const matOk = co ? materialReady(co.material) : true;
-  const [stage, setStage] = useState(o.stage); // index of the milestone awaiting approval (0 = intake done)
-  const [busy, setBusy] = useState(false);
+  const { list, state, refresh } = useOrderList('customer');
+  const custom = list.find((o) => o.id === id);
+  const bought = useCustomOrders((s) => s.bought.find((o) => o.id === id));
+  if (bought) return <Bought o={bought} />;
+  if (custom) return <Stitching o={custom} refresh={refresh} />;
+  return (
+    <Screen header={<BackHeader title="Order" />}>
+      {state === 'loading' ? <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 24, textAlign: 'center' }}>Loading your order…</T> : (
+        <Empty icon="receipt_long" title="This order is not on your account" text="It may belong to another sign-in, or the link may be old.">
+          <Button title="My orders" icon="receipt_long" onPress={() => router.replace('/orders')} />
+        </Empty>
+      )}
+    </Screen>
+  );
+}
 
-  const steps = [
-    { key: 'intake', label: matOk ? 'Material Ready & Inspected' : 'Waiting for Material', pct: 0, icon: 'inventory_2', desc: matOk ? 'Fabric available at the boutique or received from you, and checked.' : 'The boutique needs material before cutting can start — see Material above.', go: '/orders/logistics' },
-    ...COMMERCE.escrowMilestones.map((m) => ({
-      key: m.key,
-      label: m.label,
-      pct: m.pct,
-      icon: m.key === 'cut' ? 'content_cut' : m.key === 'trial' ? 'checkroom' : 'local_shipping',
-      desc: m.key === 'cut' ? 'Kali panels cut to your saved measurements. Video proof from the boutique.' : m.key === 'trial' ? 'Embroidery + trial fitting against your 3D avatar spec.' : `Paid only after you approve, or automatically ${COMMERCE.acceptanceWindowHours}h after delivery if no dispute.`,
-      go: m.key === 'trial' ? '/orders/trial' : m.key === 'delivery' ? '/orders/delivery' : undefined,
-    })),
-  ];
-  const amt = (pct: number) => Math.round((o.total * pct) / 100);
-  const released = steps.slice(1, stage + 1).reduce((s, x) => s + amt(x.pct), 0);
-  const current = steps[stage + 1];
-
-  const release = async () => {
-    if (!current) return;
-    setBusy(true);
-    await orders.approveMilestone(o.id, current.key);
-    setBusy(false);
-    setStage(stage + 1);
-    toast(`${rupee(amt(current.pct))} released to ${o.boutique}`);
+/** A piece bought from the shop. */
+function Bought({ o }: { o: BoughtOrder }) {
+  const products = useApp((s) => s.products);
+  const add = useApp((s) => s.addToCart);
+  const again = () => {
+    const still = o.items.filter((i) => products.some((p) => p.id === i.productId));
+    if (!still.length) return toast('These pieces are no longer sold');
+    still.forEach((i) => add({ productId: i.productId, variantId: i.variantId, size: i.size, qty: i.qty }));
+    router.push('/cart');
   };
+  const sub = o.total - o.shipping;
+  return (
+    <Screen header={<BackHeader title="Order" sub={`#${o.id}`} />} footer={<Button title="Buy these again" icon="shopping_bag" kind="outline" onPress={again} />}>
+      <Card style={{ marginTop: 12 }}>
+        <Row gap={10}>
+          <View style={[st.node, { backgroundColor: o.test ? colors.goldSoft : colors.primarySoft }]}><Icon name={o.test ? 'science' : 'check'} size={18} color={o.test ? colors.secondary : colors.primary} /></View>
+          <View style={{ flex: 1 }}>
+            <T v="titleLg">{o.test ? 'Test order saved' : 'Order placed'}</T>
+            <T v="bodySm" color={colors.onSurfaceVariant}>{day(o.at)}</T>
+          </View>
+        </Row>
+        {o.test ? <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 10 }}>Payments were not switched on when you placed this, so nothing was charged and nothing will be delivered.</T> : null}
+      </Card>
+      <View style={{ gap: 10, marginTop: 14 }}>
+        {o.items.map((i) => (
+          <Card key={`${i.productId}${i.variantId}${i.size}`} onPress={() => router.push(`/product/${i.productId}`)}>
+            <Row gap={12}>
+              <Photo src={i.image} label="" rounded={radius.base} style={{ width: 64, height: 82 }} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <T v="titleSm">{i.title}</T>
+                <Row gap={6}><Tag label={`Size ${i.size}`} /><Tag label={`Qty ${i.qty}`} /></Row>
+                <Num v="titleSm">{rupee(i.price * i.qty)}</Num>
+              </View>
+            </Row>
+          </Card>
+        ))}
+      </View>
+      <Card style={{ marginTop: 14 }}>
+        <Line k="Pieces" v={rupee(sub)} />
+        <Line k="Delivery" v={o.shipping ? rupee(o.shipping) : 'Free'} />
+        <Divider style={{ marginVertical: 8 }} />
+        <Line k="Total" v={rupee(o.total)} strong />
+      </Card>
+      {o.to.line ? (
+        <Card style={{ marginTop: 14 }}>
+          <T v="titleSm">Deliver to</T>
+          <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>{o.to.name}{'\n'}{o.to.line}{'\n'}{o.to.pin}</T>
+        </Card>
+      ) : null}
+    </Screen>
+  );
+}
+const Line = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (
+  <Row style={{ justifyContent: 'space-between', paddingVertical: 3 }}><T v={strong ? 'titleLg' : 'bodyMd'} color={strong ? undefined : colors.onSurfaceVariant}>{k}</T><Num v={strong ? 'titleLg' : 'bodyMd'}>{v}</Num></Row>
+);
+
+const ABOUT: Record<string, { icon: string; wait: string; ready: string }> = {
+  cut: { icon: 'content_cut', wait: 'Opens when the boutique starts cutting your fabric.', ready: 'The boutique has started. Approve to release the first part.' },
+  trial: { icon: 'checkroom', wait: 'Opens when the piece is ready to try.', ready: 'Try it on and check the fit before you approve.' },
+  delivery: { icon: 'local_shipping', wait: 'Opens when the boutique marks it as delivered.', ready: 'Check the finished piece, then approve the last part.' },
+};
+
+/** A custom-stitched order: material, stages and what each payment waits for. */
+function Stitching({ o, refresh }: { o: CustomOrder; refresh: () => Promise<void> }) {
+  const patch = useCustomOrders((s) => s.patch);
+  const setMaterial = useCustomOrders((s) => s.setMaterial);
+  const [busy, setBusy] = useState(false);
+  const steps = milestones(o, COMMERCE.escrowMilestones);
+  const total = o.quote ?? 0;
+  const released = steps.filter((s) => s.state === 'approved').reduce((n, s) => n + s.amount, 0);
+  const ready = steps.find((s) => s.state === 'ready');
+  const paid = isPaid(o.status);
+  const done = steps.every((s) => s.state === 'approved');
+
+  const act = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } catch (e) { toast(e instanceof Error ? e.message : 'Could not update'); } finally { setBusy(false); } };
+  const approve = () => act(async () => {
+    if (!ready) return;
+    if (ready.key === 'delivery') return router.push({ pathname: '/orders/delivery', params: { id: o.id } });
+    await orders.approveMilestone(o.id, ready.key);
+    patch(o.id, { released: [...(o.released ?? []), ready.key] });
+    await refresh();
+    toast(TEST_MODE ? 'Stage approved (test order)' : `${rupee(ready.amount)} released to ${o.boutiqueName}`);
+  });
+  const material = (how: 'pickup' | 'self_drop') => act(async () => {
+    if (how === 'pickup' && !(await payOnce('fabric_pickup', o.id, 'Fabric pickup'))) return toast('Pickup not booked, nothing was charged');
+    if (TEST_MODE) setMaterial(o.id, { status: 'sent', method: how });
+    else if (how === 'self_drop') await realDressApi.materialSent(o.id);
+    await refresh();
+    toast(how === 'pickup' ? 'Pickup saved' : 'Marked as drop-off');
+  });
+
+  if (!paid) return (
+    <Screen header={<BackHeader title="Order" sub={`#${o.id}`} />}>
+      <Empty icon="request_quote" title={STATUS_LABEL[o.status]} text="Tracking starts once you accept a quote and pay.">
+        <Button title="See the request" onPress={() => router.replace({ pathname: '/custom/bids', params: { id: o.id } })} />
+      </Empty>
+    </Screen>
+  );
 
   return (
     <Screen
-      header={<BackHeader title="Order Tracker" right={<Tag label="Escrow" icon="verified_user" color={colors.primary} bg={colors.primarySoft} />} />}
-      footer={
-        current && !matOk ? (
-          <Notice tone="gold" icon="inventory_2" text="Milestones unlock once the material is ready at the boutique." />
-        ) : current ? (
-          <View style={{ gap: 8 }}>
-            <Button title={`Release ${rupee(amt(current.pct))}`} icon="lock_open" loading={busy} onPress={release} />
-            <Row gap={8}>
-              <Button title="Request Revision" icon="build" kind="outline" small style={{ flex: 1 }} onPress={() => toast('Revision request sent to boutique')} />
-              <Button title="Raise Dispute" icon="flag" kind="danger" small style={{ flex: 1 }} onPress={() => router.push('/orders/dispute')} />
-            </Row>
-          </View>
-        ) : (
-          <Button title="Leave a Review" icon="star" kind="gold" onPress={() => toast('Thanks for your review!')} />
-        )
-      }
+      header={<BackHeader title="Order Tracker" sub={`#${o.id}`} right={<Tag label="Escrow" icon="verified_user" color={colors.primary} bg={colors.primarySoft} />} />}
+      footer={o.issue?.open ? (
+        <Button title="See the problem you reported" icon="flag" kind="outline" onPress={() => router.push({ pathname: '/orders/dispute', params: { id: o.id } })} />
+      ) : (
+        <View style={{ gap: 8 }}>
+          {ready ? <Button title={ready.key === 'delivery' ? 'Check and accept delivery' : `Approve and release ${rupee(ready.amount)}`} icon="lock_open" loading={busy} onPress={approve} /> : null}
+          <Button title="Ask for a change or report a problem" icon="flag" kind="outline" onPress={() => router.push({ pathname: '/orders/dispute', params: { id: o.id } })} />
+        </View>
+      )}
     >
-      <LinearGradient colors={[colors.primary, colors.primary]} style={[st.hero, shadow]}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T v="labelMd" color="rgba(255,255,255,0.8)">Order #{o.id}</T>
-          <Tag label="100% Protected" icon="shield_lock" color={colors.primaryDark} bg={colors.primaryFixed} />
-        </Row>
-        <T v="labelMd" color="rgba(255,255,255,0.8)" style={{ marginTop: 10 }}>Total Escrow Value</T>
-        <Num style={{ fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 34, color: '#fff' }}>{rupee(o.total)}</Num>
+      <View style={[st.hero, shadow]}>
+        <Row style={{ justifyContent: 'space-between' }}><T v="labelMd" color="rgba(255,255,255,0.8)">Order total</T><TestTag /></Row>
+        <Num style={{ fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 34, color: '#fff' }}>{rupee(total)}</Num>
         <Row gap={10} style={{ marginTop: 10 }}>
-          <View style={st.stat}><T v="labelSm" color="rgba(255,255,255,0.75)">Released</T><Num v="titleSm" color="#fff">{rupee(released)}</Num></View>
-          <View style={st.stat}><T v="labelSm" color="rgba(255,255,255,0.75)">Held safely</T><Num v="titleSm" color="#fff">{rupee(o.total - released)}</Num></View>
-          <View style={st.stat}><T v="labelSm" color="rgba(255,255,255,0.75)">Stage</T><Num v="titleSm" color="#fff">{Math.min(stage + 2, 4)} of 4</Num></View>
+          {[['Released', rupee(released)], ['Held', rupee(total - released)], ['Approved', `${steps.filter((s) => s.state === 'approved').length} of ${steps.length}`]].map(([k, v]) => (
+            <View key={k} style={st.stat}><T v="labelSm" color="rgba(255,255,255,0.75)">{k}</T><Num v="titleSm" color="#fff">{v}</Num></View>
+          ))}
         </Row>
-      </LinearGradient>
+      </View>
 
       <Card style={{ marginTop: 14 }}>
         <Row gap={12}>
-          <Photo src={o.image} label="" rounded={radius.base} style={{ width: 64, height: 80 }} />
-          <View style={{ flex: 1 }}>
-            <Tag label="Bespoke" color={colors.secondary} bg={colors.goldSoft} />
-            <T v="titleSm" style={{ marginTop: 4 }}>{o.title}</T>
-            <Row gap={4}><Icon name="storefront" size={14} color={colors.onSurfaceVariant} /><T v="bodySm" color={colors.onSurfaceVariant}>{o.boutique}</T></Row>
-            <Row gap={4}><Icon name="event" size={14} color={colors.onSurfaceVariant} /><T v="bodySm" color={colors.onSurfaceVariant}>Target dispatch: {o.targetDispatch}</T></Row>
+          <OrderThumb o={o} w={64} h={80} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <T v="titleSm">{o.title}</T>
+            <T v="bodySm" color={colors.onSurfaceVariant}>{o.boutiqueName}</T>
+            <T v="bodySm" color={colors.onSurfaceVariant}>{STATUS_LABEL[o.status]}{o.ready_by ? ` • ready by ${niceDay(o.ready_by)}` : ''}</T>
           </View>
         </Row>
       </Card>
+      {o.issue?.open ? <Notice tone="maroon" icon="flag" style={{ marginTop: 14 }} title="You reported a problem" text={`${o.issue.category}. Remaining payments stay on hold until it is settled.`} /> : null}
+      <View style={{ marginTop: 14 }}>
+        <MaterialCard material={o.material} status={o.status} busy={busy} onPickup={() => material('pickup')} onSelfDrop={() => material('self_drop')} />
+      </View>
 
-      {co ? (
-        <View style={{ marginTop: 14 }}>
-          <MaterialCard material={co.material} status={co.status} busy={busy}
-            onPickup={async () => { setBusy(true); try { if (await payOnce('fabric_pickup', co.id, 'Fabric pickup')) { setMaterial(co.id, { status: 'sent', method: 'pickup' }); toast('Pickup booked'); } } finally { setBusy(false); } }}
-            onSelfDrop={() => { setMaterial(co.id, { status: 'sent', method: 'self_drop' }); toast('Marked as drop-off'); }} />
-        </View>
-      ) : null}
-
-      <Notice style={{ marginTop: 14 }} icon="account_balance" title="Milestone escrow" text="Your money is held by our payment partner and paid to the boutique only when you approve each stage." />
-
-      <Row style={{ justifyContent: 'space-between', marginTop: 20, marginBottom: 10 }}>
-        <T v="headlineSm">Escrow Milestones</T>
-        <T v="labelMd" color={colors.onSurfaceVariant}>4 Stages</T>
-      </Row>
+      <T v="headlineSm" style={{ marginTop: 20, marginBottom: 10 }}>Stages and payments</T>
       {steps.map((s, i) => {
-        const done = i <= stage;
-        const active = i === stage + 1;
+        const a = ABOUT[s.key];
+        const ok = s.state === 'approved', now = s.state === 'ready';
         return (
           <Row key={s.key} gap={12} style={{ alignItems: 'stretch' }}>
             <View style={{ alignItems: 'center', width: 32 }}>
-              <View style={[st.node, done && { backgroundColor: colors.primary }, active && { backgroundColor: colors.goldSoft, borderColor: colors.gold, borderWidth: 2 }]}>
-                <Icon name={done ? 'check' : active ? s.icon : 'lock'} size={16} color={done ? '#fff' : active ? colors.secondary : colors.outline} />
+              <View style={[st.node, ok && { backgroundColor: colors.primary }, now && { backgroundColor: colors.goldSoft, borderColor: colors.gold, borderWidth: 2 }]}>
+                <Icon name={ok ? 'check' : now ? a.icon : 'lock'} size={16} color={ok ? '#fff' : now ? colors.secondary : colors.outline} />
               </View>
-              {i < steps.length - 1 ? <View style={[st.rail, done && { backgroundColor: colors.primary }]} /> : null}
+              {i < steps.length - 1 ? <View style={[st.rail, ok && { backgroundColor: colors.primary }]} /> : null}
             </View>
-            <View style={[st.ms, active && { borderColor: colors.gold, borderWidth: 1.5, ...shadow }]}>
+            <View style={[st.ms, now && { borderColor: colors.gold, borderWidth: 1.5, ...shadow }]}>
               <Row style={{ justifyContent: 'space-between' }}>
-                <T v="labelMd" color={done ? colors.primary : active ? colors.secondary : colors.outline}>
-                  Milestone {i + 1} • {done ? 'Approved' : active ? 'Action Required' : 'Locked'}
-                </T>
-                <Num v="labelLg">{s.pct ? `${s.pct}% (${rupee(amt(s.pct))})` : '₹0 (Intake)'}</Num>
+                <T v="labelMd" color={ok ? colors.primary : now ? colors.secondary : colors.outline}>{ok ? 'Approved' : now ? 'Ready for you' : 'Waiting'}</T>
+                <Num v="labelLg">{rupee(s.amount)} ({s.pct}%)</Num>
               </Row>
               <T v="titleSm" style={{ marginTop: 4 }}>{s.label}</T>
-              <T v="bodySm" color={colors.onSurfaceVariant}>{s.desc}</T>
-              {(done || active) && s.go ? (
-                <Button title="View proof" icon="photo_library" small kind="ghost" style={{ alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 0 }} onPress={() => router.push(s.go!)} />
-              ) : null}
+              <T v="bodySm" color={colors.onSurfaceVariant}>{ok ? 'Released to the boutique.' : now ? a.ready : s.key === 'cut' && !materialReady(o.material) ? 'Opens once the fabric is at the boutique and cutting starts.' : a.wait}</T>
+              {now && s.key === 'trial' ? <Button title="Open the trial checklist" icon="straighten" small kind="outline" style={{ alignSelf: 'flex-start', marginTop: 8 }} onPress={() => router.push({ pathname: '/orders/trial', params: { id: o.id } })} /> : null}
             </View>
           </Row>
         );
       })}
-      <Notice style={{ marginTop: 6 }} tone="gold" icon="gavel" title="Dressmate Mediation" text={`If anything doesn't match the agreed spec, money stays locked while an independent tailor reviews within ${COMMERCE.disputeResponseHours} hours.`} />
+      {done ? <Notice icon="celebration" title="All done" text="Every stage is approved. Enjoy wearing it." /> : null}
+
+      {o.log?.length ? (
+        <>
+          <T v="headlineSm" style={{ marginTop: 14, marginBottom: 8 }}>What happened</T>
+          <Card>
+            {[['requested', 'Request sent'], ['quoted', 'Quote received'], ['paid', 'Quote accepted and paid'], ['in_production', 'Stitching started'], ['trial', 'Ready for trial'], ['delivered', 'Delivered']].flatMap(([k, l]) => {
+              const at = happenedAt(o, k as 'paid');
+              return at ? [<Row key={k} style={{ justifyContent: 'space-between', paddingVertical: 6 }}><T v="bodyMd">{l}</T><T v="bodySm" color={colors.onSurfaceVariant}>{day(at)}</T></Row>] : [];
+            })}
+          </Card>
+        </>
+      ) : null}
+      <TestNote about="order" style={{ marginTop: 14 }} />
     </Screen>
   );
 }
 
 const st = StyleSheet.create({
-  hero: { marginTop: 12, borderRadius: radius.xl, padding: 18 },
+  hero: { marginTop: 12, borderRadius: radius.xl, padding: 18, backgroundColor: colors.primary },
   stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: radius.md, padding: 8 },
   node: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceContainer, alignItems: 'center', justifyContent: 'center' },
   rail: { flex: 1, width: 2, backgroundColor: colors.surfaceHigh, marginVertical: 2 },

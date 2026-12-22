@@ -2,6 +2,7 @@
  * Plain-language shop search: "red saree under 5000 for a wedding" becomes a category, a colour family, a top price
  * and an occasion, and whatever words are left must appear in the piece itself. Runs on the device; pure and unit-tested.
  */
+import { standing } from './rank';
 import type { Product } from '@/data/mock';
 import { Family, FAMILY_INFO, familyOf, SHADES } from './colour';
 
@@ -96,7 +97,7 @@ function run(list: Product[], q: Query): Hit[] {
     if (q.cats.length && !q.cats.includes(p.category)) continue;
     if (q.families.length && !q.families.includes(familyOf(p.color))) continue;
     if (q.occasion && !suits(p, q.occasion)) continue;
-    let score = p.rating + Math.min(2, p.reviews / 400);
+    let score = p.rating + Math.min(2, standing(p) / 400);
     if (q.shades.some((s) => p.color.toLowerCase().includes(s))) score += 5;
     let ok = true;
     for (const w of q.words) { const s = wordScore(p, w); if (!s) { ok = false; break; } score += s; }

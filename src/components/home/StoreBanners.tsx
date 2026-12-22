@@ -39,8 +39,8 @@ function useHalves(): Half[] {
     const out: Half[] = [];
     const cheap = list.filter((p) => p.price <= 1999);
     if (cheap.length) out.push({ id: 'budget', kicker: GENZ ? 'pocket-friendly' : 'THE BUDGET EDIT', title: GENZ ? 'under ₹1,999' : 'Under ₹1,999', tag: `${cheap.length} styles`, img: firstPhoto(cheap), tone: ['#1B1B1D', '#3A3A3E'], sticker: pal.butter, go: goShop({ band: 'u2' }) });
-    const top = [...list].filter((p) => p.rating >= 4.8).sort((a, b) => b.reviews - a.reviews);
-    if (top.length) out.push({ id: 'top', kicker: GENZ ? 'everyone loves' : 'TOP RATED', title: GENZ ? 'rated 4.8★ +' : 'Rated 4.8★ and above', tag: `${top.length} styles`, img: firstPhoto(top, 1), tone: ['#2A0A10', '#5E1A26'], sticker: pal.bubble, go: goShop() });
+    const yours = list.filter((p) => p.customizable);
+    if (yours.length) out.push({ id: 'yours', kicker: GENZ ? 'make it yours' : 'MADE YOUR WAY', title: GENZ ? 'tweak any detail' : 'Change the colour, sleeves or border', tag: `${yours.length} styles`, img: firstPhoto(yours, 1), tone: ['#2A0A10', '#5E1A26'], sticker: pal.bubble, go: goShop() });
     const drops = [...list].filter((p) => off(p) >= 25);
     if (drops.length) out.push({ id: 'drop', kicker: GENZ ? 'price drop alert' : 'PRICE DROP', title: GENZ ? `up to ${bestOff(drops)}% off` : `Up to ${bestOff(drops)}% off`, tag: `From ${rupee(lowest(drops))}`, img: firstPhoto(drops, 2), tone: ['#0B2A22', '#184A3B'], sticker: pal.mint, go: goShop() });
     return out.slice(0, 2);

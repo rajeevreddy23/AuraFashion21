@@ -56,7 +56,7 @@ export default function ProductDetail() {
   const outOfStock = variant.stock <= 0;
 
   const tryOn = (mode: 'normal' | 'dual' | 'hd') => {
-    if (p.approvalRequired) toast('This boutique approves try-ons — request sent automatically');
+    if (p.approvalRequired) toast('This boutique likes to approve try-ons of this piece');
     start({ mode, productId: p.id, variantId: variant.id });
     router.push('/tryon/upload');
   };

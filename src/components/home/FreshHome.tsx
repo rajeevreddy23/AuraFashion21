@@ -5,6 +5,7 @@
  * Flat white cards, thin borders and soft shadows, with electric violet for actions, coral for deals and lime for "new".
  * Every offer line comes from the real catalogue or from what the app really does (try-on price, group discount, escrow).
  */
+import { byRank } from '@/smart/rank';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
@@ -238,7 +239,7 @@ export function Deals({ cardW: given }: { cardW?: number }) {
   const { width } = useWindowDimensions();
   const cardW = given ?? (wide ? 200 : Math.round(Math.min(168, Math.max(132, width * 0.38))));
   const [hh, mm, ss] = useCountdown();
-  const deals = useMemo(() => [...list].filter((p) => off(p) > 0).sort((a, b) => off(b) - off(a) || b.reviews - a.reviews).slice(0, 10), [list]);
+  const deals = useMemo(() => [...list].filter((p) => off(p) > 0).sort((a, b) => off(b) - off(a) || byRank(a, b)).slice(0, 10), [list]);
   if (!deals.length) return null;
   return (
     <View style={st.dealBox}>
@@ -369,7 +370,7 @@ export default function FreshHome() {
   const list = useCatalogue();
   const user = useApp((s) => s.user);
   const street = useMemo(() => list.filter((p) => p.tags.includes('Y2K Street')), [list]);
-  const trending = useMemo(() => [...list].sort((a, b) => b.reviews - a.reviews), [list]);
+  const trending = useMemo(() => [...list].sort(byRank), [list]);
   const pad = wide ? 32 : 14;
   const cols = width >= 1200 ? 5 : wide ? 4 : width >= 700 ? 3 : 2;
   const cardW = wide ? 200 : Math.round(Math.min(168, Math.max(132, width * 0.38)));
@@ -409,7 +410,7 @@ export default function FreshHome() {
         <StudioCard />
 
         <FadeInUp delay={200} style={st.sec}>
-          <Heading title={user ? `Trending for ${user.name.split(' ')[0]}` : 'Trending now'} sub="Most loved by shoppers this week" more={goShop()} />
+          <Heading title={user ? `Handpicked for ${user.name.split(' ')[0]}` : 'Handpicked'} sub="Good places to start" more={goShop()} />
           <View style={st.grid}>
             {trending.slice(0, cols * 2).map((p) => (
               <View key={p.id} style={{ width: `${100 / cols}%`, padding: 5 }}><ProductCard p={p} /></View>

@@ -17,7 +17,8 @@ import { Row } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { FadeInUp, Float, Marquee, PressScale, Wiggle } from '@/components/anim';
 import { useWide } from '@/components/Nav';
-import { useApp } from '@/store/useApp';
+import { isSample, useApp } from '@/store/useApp';
+import { useCustomOrders } from '@/services/customOrders';
 import { rupee } from '@/config/pricing';
 import { IMAGES, styleSource } from '@/data/images';
 
@@ -499,8 +500,8 @@ export function MemberCard({ planName }: { planName: string }) {
   const user = useApp((s) => s.user);
   const wallet = useApp((s) => s.wallet);
   const saved = useApp((s) => s.wishlist.length);
-  const designs = useApp((s) => s.designs.length);
-  const requests = useApp((s) => s.customRequests.length);
+  const designs = useApp((s) => s.designs.filter((d) => !isSample(d)).length);
+  const requests = useCustomOrders((s) => s.list.length);
   const name = user?.name ?? (GENZ ? 'guest' : 'Guest');
   const initials = name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const stats = [
@@ -522,7 +523,7 @@ export function MemberCard({ planName }: { planName: string }) {
           <View style={GENZ ? mc.zAvatar : mc.cAvatar}><Text style={GENZ ? mc.zAvatarT : mc.cAvatarT}>{initials || 'D'}</Text></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={GENZ ? mc.zName : mc.cName} numberOfLines={1}>{GENZ ? name.toLowerCase() : name}</Text>
-            <Text style={GENZ ? mc.zSub : mc.cSub} numberOfLines={1}>{user?.phone || (GENZ ? 'not signed in' : 'Not signed in')}</Text>
+            <Text style={GENZ ? mc.zSub : mc.cSub} numberOfLines={1}>{user?.email || user?.phone || (user ? (GENZ ? 'signed in' : 'Signed in') : GENZ ? 'not signed in' : 'Not signed in')}</Text>
           </View>
         </Row>
         <View style={GENZ ? [mc.zPlan, sticker(2)] : mc.cPlan}>

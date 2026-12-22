@@ -2,7 +2,7 @@ import React from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors, radius } from '@/theme';
-import { BackHeader, Button, Card, Divider, IconBtn, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
+import { BackHeader, Button, Card, Divider, Num, Row, Screen, T, Tag } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import PatternCanvas from '@/studio/PatternCanvas';
 import { useApp } from '@/store/useApp';
@@ -28,7 +28,7 @@ export default function TechPack() {
 
   return (
     <Screen
-      header={<BackHeader title="Tech Pack" sub={`Synced v1.${d.version} • Live Studio Link`} right={<IconBtn name="share" onPress={() => toast('Shared with boutique')} />} />}
+      header={<BackHeader title="Tech Pack" sub={`Version 1.${d.version}`} />}
       footer={
         <Row gap={10}>
           <Button title="Export PDF" icon="picture_as_pdf" kind="outline" style={{ flex: 1 }} onPress={exportPdf} />
@@ -37,13 +37,7 @@ export default function TechPack() {
       }
     >
       <Card style={{ marginTop: 12 }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Row gap={6}><Icon name="verified" color={colors.primary} /><T v="titleSm">Meera Sengupta</T></Row>
-          <Tag label="Bride" icon="workspace_premium" color={colors.secondary} bg={colors.goldSoft} />
-        </Row>
-        <T v="bodySm" color={colors.onSurfaceVariant}>Mumbai, Maharashtra • Sangeet & Reception</T>
-        <Divider style={{ marginVertical: 10 }} />
-        <Row gap={6}><Icon name="layers" size={18} color={colors.primary} /><T v="titleSm">Linked 3D Master Pattern</T></Row>
+        <Row gap={6}><Icon name="layers" size={18} color={colors.primary} /><T v="titleSm">Made from this design</T></Row>
         <T v="bodyMd">{d.name} v1.{d.version}</T>
       </Card>
 
@@ -78,7 +72,7 @@ export default function TechPack() {
 
       <Card style={{ marginTop: 12 }}>
         <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-          <Row gap={6}><Icon name="straighten" size={18} color={colors.primary} /><T v="titleSm">Client Measurements (cm)</T></Row>
+          <Row gap={6}><Icon name="straighten" size={18} color={colors.primary} /><T v="titleSm">Measurements in this design (cm)</T></Row>
           <Tag label={`Fit score ${score}%`} icon="verified" color={colors.primary} bg={colors.primarySoft} />
         </Row>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>

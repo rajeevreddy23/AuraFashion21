@@ -78,7 +78,7 @@ export function FilterPanel({ base, value, onApply, onClose }: { base: Product[]
       </Row>
       <View style={{ flexDirection: 'row', minHeight: 250 }}>
         <View style={st.side}>
-          {SECTIONS.map((s) => {
+          {SECTIONS.filter((s) => s !== 'Customer rating' || base.some((p) => p.reviews)).map((s) => {
             const on = s === sec;
             const n = s === 'Fabric' ? f.fabrics.length : s === 'Colour' ? f.colors.length : s === 'Boutique' ? f.boutiques.length : s === 'Customer rating' ? +!!f.rating : s === 'Discount' ? +!!f.discount : +f.tryOn + +f.custom;
             return (

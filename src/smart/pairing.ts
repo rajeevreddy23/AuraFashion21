@@ -1,4 +1,5 @@
 /** "Complete the look": a stylist's advice for a piece, from its colour family and kind, and other pieces that go with it. */
+import { byRank } from './rank';
 import type { Product } from '@/data/mock';
 import { Family, familyOf, GOES_WITH } from './colour';
 
@@ -34,5 +35,5 @@ export function goesWith(p: Product, list: Product[], n = 10): Product[] {
     const g = familyOf(x.color);
     const colour = ok.includes(g) ? 3 - ok.indexOf(g) * 0.5 : g === f ? 1 : 0;
     return { x, s: colour ? colour + (x.category === p.category ? 1 : 0) + x.tags.filter((t) => p.tags.includes(t)).length * 0.6 : 0 };
-  }).filter((a) => a.s > 0).sort((a, b) => b.s - a.s || b.x.reviews - a.x.reviews).slice(0, n).map((a) => a.x);
+  }).filter((a) => a.s > 0).sort((a, b) => b.s - a.s || byRank(a.x, b.x)).slice(0, n).map((a) => a.x);
 }
