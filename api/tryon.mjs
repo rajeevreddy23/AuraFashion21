@@ -7,7 +7,7 @@
 //
 // Settings (Vercel > Project > Settings > Environment Variables):
 //   HF_TOKEN              optional, a Hugging Face read token: the Space's free daily GPU time then counts on your account.
-//   TRYON_HF_SPACES       optional, default levihsu-ootdiffusion,yisol-idm-vton (hf.space host names, tried in order).
+//   TRYON_HF_SPACES       optional, default yisol-idm-vton (hf.space host names, tried in order; levihsu-ootdiffusion also works but copies the model's hair and arms from our product photos).
 //   GEMINI_API_KEY        optional second engine.
 //   TRYON_INVITE_CODES    optional, comma separated. When set, only links with ?invite=<code> can try on.
 //   TRYON_DAILY_CAP       optional, try-ons per person per day (default 5).
@@ -44,7 +44,7 @@ async function samplePhoto(id) {
   return { mime_type: 'image/jpeg', data: Buffer.from(await r.arrayBuffer()).toString('base64') };
 }
 
-const HF_SPACES = (process.env.TRYON_HF_SPACES || 'levihsu-ootdiffusion,yisol-idm-vton').split(',').map((s) => s.trim()).filter(Boolean);
+const HF_SPACES = (process.env.TRYON_HF_SPACES || 'yisol-idm-vton').split(',').map((s) => s.trim()).filter(Boolean);
 
 /** Calls a Gradio Space over its public HTTP API. Returns a data URL, or throws with a short reason. */
 // OOTDiffusion dresses the whole body for 'Dress', so long garments keep the person's own build.
