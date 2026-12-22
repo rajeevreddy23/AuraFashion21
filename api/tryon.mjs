@@ -7,7 +7,7 @@
 //
 // Settings (Vercel > Project > Settings > Environment Variables):
 //   HF_TOKEN              optional, a Hugging Face read token: the Space's free daily GPU time then counts on your account.
-//   TRYON_HF_SPACES       optional, default yisol-idm-vton (the hf.space host name, without .hf.space).
+//   TRYON_HF_SPACES       optional, default levihsu-ootdiffusion,yisol-idm-vton (hf.space host names, tried in order).
 //   GEMINI_API_KEY        optional second engine.
 //   TRYON_INVITE_CODES    optional, comma separated. When set, only links with ?invite=<code> can try on.
 //   TRYON_DAILY_CAP       optional, try-ons per person per day (default 5).
@@ -44,9 +44,17 @@ async function samplePhoto(id) {
   return { mime_type: 'image/jpeg', data: Buffer.from(await r.arrayBuffer()).toString('base64') };
 }
 
-const HF_SPACES = (process.env.TRYON_HF_SPACES || 'yisol-idm-vton').split(',').map((s) => s.trim()).filter(Boolean);
+const HF_SPACES = (process.env.TRYON_HF_SPACES || 'levihsu-ootdiffusion,yisol-idm-vton').split(',').map((s) => s.trim()).filter(Boolean);
 
 /** Calls a Gradio Space over its public HTTP API. Returns a data URL, or throws with a short reason. */
+// OOTDiffusion dresses the whole body for 'Dress', so long garments keep the person's own build.
+function ootdCategory(c) {
+  const t = String(c).toLowerCase();
+  if (/crop|top|blouse|kurti|shirt|jacket|tee/.test(t)) return 'Upper-body';
+  if (/pant|skirt|jeans|trouser|short/.test(t) && !/set|co-?ord/.test(t)) return 'Lower-body';
+  return 'Dress';
+}
+
 async function hfTryOn(space, person, garment, category, deadline) {
   const base = `https://${space}.hf.space`;
   const auth = process.env.HF_TOKEN ? { authorization: `Bearer ${process.env.HF_TOKEN}` } : {};
@@ -70,21 +78,25 @@ async function hfTryOn(space, person, garment, category, deadline) {
   };
   const personFile = await upload(person, 'person.jpg');
   const garmentFile = await upload(garment, 'garment.jpg');
-  const data = [
-    { background: personFile, layers: [], composite: null },
-    garmentFile,
-    `${category}`.slice(0, 60),
-    true,   // auto mask
-    true,   // auto crop and resize
-    30,     // denoise steps
-    42,     // seed
-  ];
-  const start = await fetch(`${base}${prefix}/call/tryon`, {
+  const ootd = space.includes('ootd');
+  const api = ootd ? 'process_dc' : 'tryon';
+  const data = ootd
+    ? [personFile, garmentFile, ootdCategory(category), 1, 20, 2.0, 42]
+    : [
+      { background: personFile, layers: [], composite: null },
+      garmentFile,
+      `${category}`.slice(0, 60),
+      true,   // auto mask
+      true,   // auto crop and resize
+      30,     // denoise steps
+      42,     // seed
+    ];
+  const start = await fetch(`${base}${prefix}/call/${api}`, {
     method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ data }), signal: AbortSignal.timeout(left()),
   });
   if (!start.ok) throw new Error(`call ${start.status}`);
   const { event_id } = await start.json();
-  const stream = await fetch(`${base}${prefix}/call/tryon/${event_id}`, { headers: auth, signal: AbortSignal.timeout(left()) });
+  const stream = await fetch(`${base}${prefix}/call/${api}/${event_id}`, { headers: auth, signal: AbortSignal.timeout(left()) });
   const text = await stream.text();
   const blocks = text.split('\n\n');
   for (const b of blocks) {
@@ -92,7 +104,8 @@ async function hfTryOn(space, person, garment, category, deadline) {
     const raw = /data:\s*(.*)/s.exec(b)?.[1];
     if (ev === 'error') throw new Error(`space error ${String(raw || '').slice(0, 200)}`);
     if (ev === 'complete' && raw) {
-      const out = JSON.parse(raw)[0];
+      let out = JSON.parse(raw)[0];
+      if (Array.isArray(out)) out = out[0]?.image ?? out[0];   // OOTDiffusion returns a gallery
       const url = out?.url || (out?.path ? `${base}${prefix}/file=${out.path}` : null);
       if (!url) throw new Error('no picture');
       const img = await fetch(url, { headers: auth, signal: AbortSignal.timeout(left()) });
@@ -105,7 +118,7 @@ async function hfTryOn(space, person, garment, category, deadline) {
 }
 
 export async function GET() {
-  return json({ ready: HF_SPACES.length > 0 || !!process.env.GEMINI_API_KEY, invite: codes().length > 0, cap: CAP, engine: HF_SPACES.length ? 'idm-vton' : 'gemini' });
+  return json({ ready: HF_SPACES.length > 0 || !!process.env.GEMINI_API_KEY, invite: codes().length > 0, cap: CAP, engine: HF_SPACES[0] || 'gemini' });
 }
 
 export async function POST(request) {
@@ -142,10 +155,14 @@ export async function POST(request) {
   const sampleId = String(body.sample || '').toLowerCase();
   const sample = Object.hasOwn(SAMPLE_PHOTOS, sampleId) ? await samplePhoto(sampleId).catch(() => null) : null;
   const hfPerson = sample || person;
-  for (const space of HF_SPACES) {
+  const want = String(body.engine || '').toLowerCase();
+  const spaces = want ? [...HF_SPACES.filter((x) => x.includes(want)), ...HF_SPACES.filter((x) => !x.includes(want))] : HF_SPACES;
+  for (const [i, space] of spaces.entries()) {
     if (deadline - Date.now() < 15_000) break;
+    // Leave the next engine enough time if this one is slow or queued.
+    const until = i < spaces.length - 1 ? Math.min(deadline, Date.now() + 34_000) : deadline;
     try {
-      const image = await hfTryOn(space, hfPerson, garment, category, deadline);
+      const image = await hfTryOn(space, hfPerson, garment, category, until);
       hits.set(who, { day, n: used + 1 });
       if (hits.size > 5000) hits.clear();
       return json({ image, left: CAP - used - 1, model: `hf:${space}` });

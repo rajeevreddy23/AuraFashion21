@@ -15,6 +15,7 @@ const INVITE_KEY = 'dressmate-tryon-invite';
 /** Keep an invite code from a shared link (?invite=CODE) on this device. */
 export function rememberInvite() {
   if (!ON_WEB) return;
+  testEngine();
   try {
     const code = new URLSearchParams(window.location.search).get('invite');
     if (code && /^[\w-]{3,40}$/.test(code)) window.localStorage.setItem(INVITE_KEY, code);
@@ -64,6 +65,31 @@ export function toUrl(src: unknown): string | undefined {
 }
 
 /** Load an image and re-encode it as a JPEG no larger than `max` px on its long side. */
+/** The person photo as a 768x1024 portrait (3:4), cropped around the top so head and body stay in frame, no padding. */
+function portrait(url: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    if (!/^(data:|blob:)/.test(url)) img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const W = 768, H = 1024;
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      let sw = iw, sh = Math.round(iw * 4 / 3);
+      if (sh > ih) { sh = ih; sw = Math.round(ih * 3 / 4); }
+      const sx = Math.round((iw - sw) / 2);
+      const sy = Math.round(Math.min(ih - sh, (ih - sh) * 0.2));
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      if (!ctx) return reject(new Error('Could not read the photo'));
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+      try { resolve(c.toDataURL('image/jpeg', 0.92)); } catch { reject(new Error('Could not read the photo')); }
+    };
+    img.onerror = () => reject(new Error('Could not load the picture'));
+    img.src = url;
+  });
+}
+
 function shrink(url: string, max = 1024): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new window.Image();
@@ -88,16 +114,25 @@ function shrink(url: string, max = 1024): Promise<string> {
 export class FreeTryOnError extends Error { constructor(public code: string, message: string) { super(message); } }
 
 /** One free try-on. Resolves with the result image (data URL). */
+/** For testing engines: ?engine=ootd or ?engine=idm on any page, kept for this tab. */
+function testEngine(): string | undefined {
+  try {
+    const q = new URLSearchParams(window.location.search).get('engine');
+    if (q) sessionStorage.setItem('dressmate-tryon-engine', q);
+    return sessionStorage.getItem('dressmate-tryon-engine') || undefined;
+  } catch { return undefined; }
+}
+
 export async function runFreeTryOn(personSrc: unknown, garmentSrc: unknown, category: string, sample?: string): Promise<string> {
   const p = toUrl(personSrc);
   const g = toUrl(garmentSrc);
   if (!p) throw new FreeTryOnError('bad', 'Choose your photo first');
   if (!g) throw new FreeTryOnError('bad', 'This dress has no picture to try on yet');
-  const [person, garment] = await Promise.all([shrink(p), shrink(g)]);
+  const [person, garment] = await Promise.all([portrait(p), shrink(g)]);
   const res = await fetch('/api/tryon', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ person, garment, category, invite: invite(), sample: sample?.toLowerCase() }),
+    body: JSON.stringify({ person, garment, category, invite: invite(), sample: sample?.toLowerCase(), engine: testEngine() }),
   });
   const j = (await res.json().catch(() => ({}))) as { image?: string; error?: string; message?: string };
   if (!res.ok || !j.image) throw new FreeTryOnError(j.error ?? 'failed', j.message ?? 'The try-on could not be made. Please try again.');
