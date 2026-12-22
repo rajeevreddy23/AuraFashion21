@@ -268,7 +268,9 @@ export default function Upload() {
       <Notice
         style={{ marginTop: 16 }}
         title="Privacy Guarantee"
-        text="Your photo is used only for this try-on and is deleted automatically as soon as the image is generated. No face data is stored."
+        text={freeNow
+          ? 'To make the free picture, your photo and the dress are sent to Hugging Face, a free AI service, which handles them under its own rules. Dressmate does not keep your photo. Prefer not to? Pick a sample model instead.'
+          : 'Your photo is used only for this try-on and is deleted automatically as soon as the image is generated. No face data is stored.'}
       />
       <View style={{ gap: 12, marginTop: 14 }}>
         <Check checked={t.consent.self} onPress={() => patch({ consent: { ...t.consent, self: !t.consent.self } })} label={dual ? 'I confirm everyone in the photo has given consent and is 18+ years of age.' : 'I confirm this photo is of myself (or I hold explicit consent) and I am 18+ years of age.'} />
@@ -280,7 +282,7 @@ export default function Upload() {
       </View>
       {freeNow ? (
         <View style={st.gemini}>
-          <T v="bodySm" color={colors.onSurface} style={{ marginBottom: 10 }}>Try On Free makes the picture right here with our sample models (Aanya, Meera, Tara, Rhea). For your own photo, use Gemini below.</T>
+          <T v="bodySm" color={colors.onSurface} style={{ marginBottom: 10 }}>Try On Free makes the picture right here, on your photo or one of our sample models. You can also make it in your own Gemini app.</T>
           <Row gap={8}><Icon name="auto_awesome" size={18} color={colors.primary} /><T v="titleSm">Try it free in your Gemini app</T></Row>
           <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>
             Sends your photo, this dress and ready-made words to Google Gemini on your phone or computer. Gemini makes the picture with your own Google account, so it is free for you. Dressmate does not keep the photos.

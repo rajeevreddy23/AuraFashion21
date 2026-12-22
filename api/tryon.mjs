@@ -136,14 +136,16 @@ export async function POST(request) {
   const used = h && h.day === day ? h.n : 0;
   if (used >= CAP) return json({ error: 'limit', message: `You have used today's ${CAP} free try-ons. Try again tomorrow.` }, 429);
 
-  // 1) Free open-source try-on on Hugging Face, for Dressmate's sample models only.
+  // 1) Free open-source try-on on Hugging Face. Sample models use Dressmate's own photo;
+  // uploaded photos are sent too (Rajeev chose this on Dec 22 2026; the upload page tells shoppers).
   let hfReason = '';
   const sampleId = String(body.sample || '').toLowerCase();
   const sample = Object.hasOwn(SAMPLE_PHOTOS, sampleId) ? await samplePhoto(sampleId).catch(() => null) : null;
-  for (const space of sample ? HF_SPACES : []) {
+  const hfPerson = sample || person;
+  for (const space of HF_SPACES) {
     if (deadline - Date.now() < 15_000) break;
     try {
-      const image = await hfTryOn(space, sample, garment, category, deadline);
+      const image = await hfTryOn(space, hfPerson, garment, category, deadline);
       hits.set(who, { day, n: used + 1 });
       if (hits.size > 5000) hits.clear();
       return json({ image, left: CAP - used - 1, model: `hf:${space}` });
@@ -151,9 +153,6 @@ export async function POST(request) {
       hfReason = String(e?.message || e);
       console.error('hf tryon failed', space, hfReason.slice(0, 400));
     }
-  }
-  if (!sample && !key) {
-    return json({ error: 'not_enabled', message: 'Free picture try-on works with our sample models for now. Pick a sample model, or use "Open in Gemini" for your own photo.' }, 503);
   }
   if (!key || deadline - Date.now() < 8_000) {
     const busy = /quota|GPU|exceeded|429|queue/i.test(hfReason);
@@ -207,9 +206,7 @@ export async function POST(request) {
     const t = await res.text().catch(() => '');
     console.error('gemini tryon', res.status, used_model, t.replace(/\s+/g, ' ').slice(0, 600));
     if (res.status !== 429 || /limit:\s*0\b/.test(t)) {
-      return json({ error: 'not_enabled', message: sample
-        ? 'The free try-on could not make this picture right now. Please try again in a little while.'
-        : 'Free picture try-on works with our sample models for now. Pick a sample model, or use "Open in Gemini" for your own photo.' }, 503);
+      return json({ error: 'not_enabled', message: 'The free try-on could not make this picture right now. Please try again in a little while, or use "Open in Gemini".' }, 503);
     }
     const daily = /PerDay|per day/i.test(t);
     return json(daily
