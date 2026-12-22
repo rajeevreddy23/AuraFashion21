@@ -123,7 +123,11 @@ async function toFile(src: unknown, name: string): Promise<File> {
   const url = toUrl(src);
   if (!url) throw new FreeTryOnError('bad', name === 'me.jpg' ? 'Choose your photo first' : 'This dress has no picture yet');
   const data = await shrink(url, 1280);
-  const blob = await (await fetch(data)).blob();
+  // Decode here rather than fetch(data:), which the site's security policy blocks.
+  const bin = atob(data.slice(data.indexOf(',') + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const blob = new Blob([bytes], { type: 'image/jpeg' });
   return new File([blob], name, { type: 'image/jpeg' });
 }
 
