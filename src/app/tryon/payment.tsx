@@ -34,7 +34,7 @@ export default function Payment() {
   // Free try-on for a few days (Gemini on the website's own server). Paid try-on returns when this is off.
   const [free, setFree] = useState<FreeInfo>({ state: 'checking', invite: false, cap: 0 });
   useEffect(() => { if (DEMO) freeInfo().then(setFree); else setFree({ state: 'off', invite: false, cap: 0 }); }, []);
-  const freeMode = DEMO && free.state !== 'off' && t.mode !== 'dual' && !t.designId;
+  const freeMode = DEMO && free.state !== 'off' && t.mode === 'quick' && !t.designId;
   const freeBlocked = freeMode && (free.state !== 'ready' || (free.invite && !hasInvite()));
 
   const pay = async () => {

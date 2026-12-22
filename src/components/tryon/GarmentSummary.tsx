@@ -7,6 +7,8 @@ import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
 import { useApp } from '@/store/useApp';
 import { rupee } from '@/config/pricing';
+import { Platform } from 'react-native';
+import { DEMO } from '@/services/api';
 
 /** "Selected Garment Summary Card" used on every try-on step. */
 export function useGarment() {
@@ -44,7 +46,7 @@ export function GarmentSummary({ showChange = true, feeLabel = 'Try-On Pass:' }:
         <T v="titleSm" numberOfLines={2}>{g.title}</T>
         <Row gap={6}>
           <T v="labelMd" color={colors.onSurfaceVariant}>{feeLabel}</T>
-          <Tag label={`${rupee(price)} • ${{ quick: 'Quick', normal: 'Normal', dual: 'Dual', design: 'Design', hd: 'HD Max', live: 'Live' }[mode]}`} color={colors.primary} bg={colors.primarySoft} />
+          <Tag label={`${mode === 'quick' && DEMO && Platform.OS === 'web' ? 'Free' : rupee(price)} • ${{ quick: 'Quick', normal: 'Normal', dual: 'Dual', design: 'Design', hd: 'HD Max', live: 'Live' }[mode]}`} color={colors.primary} bg={colors.primarySoft} />
         </Row>
       </View>
       {showChange ? <Button title="Change" kind="ghost" small onPress={() => router.push('/(tabs)/shop')} /> : null}

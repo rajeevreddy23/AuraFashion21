@@ -13,6 +13,9 @@ import { useApp } from '@/store/useApp';
 import { rupee } from '@/config/pricing';
 import { sanitizeImage } from '@/services/security';
 import { useModelAccess, useModelLibrary, useMyModels } from '@/services/modelLibrary';
+import { DEMO, tryOn } from '@/services/api';
+import { freeInfo, FreeInfo, hasInvite } from '@/services/freeTryOn';
+import { useGarment } from '@/components/tryon/GarmentSummary';
 
 async function pick(camera: boolean): Promise<string | undefined> {
   if (camera) {
@@ -47,6 +50,14 @@ export default function Upload() {
   const dual = t.mode === 'dual';
   const [twoPhotos, setTwoPhotos] = React.useState(false);
   const genders = t.personGenders ?? ['female', 'male'];
+  // Quick try-on is free for a few days (Gemini on the website's own server). Wallet code stays for when it is paid again.
+  const [free, setFree] = React.useState<FreeInfo>({ state: DEMO ? 'checking' : 'off', invite: false, cap: 0 });
+  React.useEffect(() => { if (DEMO) freeInfo().then(setFree); }, []);
+  const quickFree = DEMO && free.state !== 'off';
+  const freeNow = quickFree && t.mode === 'quick' && !t.designId;
+  const g = useGarment();
+  const reserve = useApp((s) => s.reserve);
+  const [busy, setBusy] = React.useState(false);
 
   const choose = async (camera: boolean, second = false) => {
     const uri = await pick(camera);
@@ -56,10 +67,24 @@ export default function Upload() {
 
   const ready = !!t.photo && (!dual || !twoPhotos || !!t.photo2) && t.consent.self && t.consent.terms;
   const proceed = () => {
+    if (freeNow) return startFree();
     const c = useApp.getState().canStartTryOn(t.mode);
     if (!c.ok) return toast(c.reason ?? 'Not available');
     if (!dual || !twoPhotos) patch({ photo2: undefined }); // never send a stale second photo
     router.push('/tryon/payment');
+  };
+  const startFree = async () => {
+    if (busy || !t.photo) return;
+    if (free.state === 'checking') return toast('One moment, checking free try-on');
+    if (free.state !== 'ready') return toast('Free try-on is not switched on yet. Please check back soon.');
+    if (free.invite && !hasInvite()) return toast('Free try-on is open by invite for now. Open the link you were sent.');
+    setBusy(true);
+    try {
+      patch({ photo2: undefined });
+      const job = await tryOn.create({ mode: 'quick', personUrl: t.photo.uri, category: String(g.category), free: true, garmentImage: g.image ?? t.shared?.uri, productId: t.productId, variantId: t.variantId });
+      patch({ jobId: job.id, txnId: reserve(0, `Free try-on • ${g.title}`), resultUri: undefined });
+      router.push('/tryon/progress');
+    } catch (e) { toast(String((e as Error).message || e)); } finally { setBusy(false); }
   };
 
   const UploadBox = ({ second }: { second?: boolean }) => {
@@ -107,11 +132,11 @@ export default function Upload() {
           <View>
             <T v="labelMd" color={colors.onSurfaceVariant}>Try-On Fee</T>
             <Row gap={6}>
-              <Num v="headlineMd" color={colors.primary}>{rupee(price)}</Num>
+              <Num v="headlineMd" color={colors.primary}>{freeNow ? 'Free' : rupee(price)}</Num>
               {dual ? <Num v="bodySm" color={colors.outline} style={{ textDecorationLine: 'line-through' }}>{rupee(normalPrice * 2 + 1)}</Num> : null}
             </Row>
           </View>
-          <Button title="Proceed to Payment" iconRight="arrow_forward" disabled={!ready} onPress={proceed} style={{ flex: 1, marginLeft: 16 }} />
+          <Button title={freeNow ? 'Try On Free' : 'Proceed to Payment'} iconRight="arrow_forward" disabled={!ready} loading={busy} onPress={proceed} style={{ flex: 1, marginLeft: 16 }} />
         </Row>
       }
     >
@@ -121,7 +146,7 @@ export default function Upload() {
         sub="See the garment on your own photo, draped with its real folds, zari and light."
         stats={[{ v: t.mode === 'design' ? '15s' : '10s', l: 'Render' }, { v: 'HD', l: 'Quality' }, { v: '0', l: 'Photos kept' }]}
       />
-      <StepBar step={1} steps={['Upload', 'Payment', 'Result']} />
+      <StepBar step={1} steps={freeNow ? ['Upload', 'Try on', 'Result'] : ['Upload', 'Payment', 'Result']} />
       <GarmentSummary />
 
       <Segmented
@@ -129,7 +154,7 @@ export default function Upload() {
         value={t.mode === 'design' || t.mode === 'live' ? 'normal' : t.mode}
         onChange={(m) => { if (t.mode !== 'design') patch({ mode: m }); else toast('Design try-on is single person'); }}
         items={[
-          { key: 'quick' as const, label: `Quick ${rupee(useApp.getState().prices.quick.price)}` },
+          { key: 'quick' as const, label: quickFree ? 'Quick Free' : `Quick ${rupee(useApp.getState().prices.quick.price)}` },
           { key: 'normal' as const, label: `Normal ${rupee(useApp.getState().prices.normal.price)}` },
           { key: 'dual' as const, label: `Dual ${rupee(useApp.getState().prices.dual.price)}` },
           { key: 'hd' as const, label: `HD ${rupee(useApp.getState().prices.hd.price)}` },
