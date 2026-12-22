@@ -1,7 +1,7 @@
 /** Looks: the catalogue as a picture wall. Search it, filter by occasion, save, or turn a look into a card to share. */
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { colors, fonts, FRESH, GENZ, pal, radius } from '@/theme';
 import { Button, Chip, Row, Screen, useColumns } from '@/components/ui';
 import { Photo } from '@/components/Photo';
@@ -82,6 +82,13 @@ function Look({ p, i }: { p: Product; i: number }) {
 }
 
 export default function Looks() {
+  // every tab is mounted at startup; the wall waits until this one is opened, so other pages never load its photos
+  const [opened, setOpened] = useState(false);
+  useFocusEffect(useCallback(() => setOpened(true), []));
+  return opened ? <Wall /> : <Screen header={<TopBar title="Looks" />}>{null}</Screen>;
+}
+
+function Wall() {
   const all = useWall();
   const [q, setQ] = useState('');
   const [occasion, setOccasion] = useState<OccasionKey | null>(null);
