@@ -163,6 +163,8 @@ export interface TryOnRequest {
   /** Free try-on (Gemini via /api/tryon): the dress picture the screen shows. */
   free?: boolean;
   garmentImage?: unknown;
+  /** Dressmate sample model name, when the shopper picked one (only these go to the Hugging Face try-on). */
+  sample?: string;
 }
 
 const demoJobs = new Map<string, { started: number; req: TryOnRequest }>();
@@ -181,7 +183,7 @@ export const tryOn = {
       const id = 'free_' + Date.now().toString(36);
       const entry: FreeJob = { started: Date.now(), state: 'running' };
       freeJobs.set(id, entry);
-      runFreeTryOn(req.personUrl, req.garmentImage ?? req.garmentUrl, req.category)
+      runFreeTryOn(req.personUrl, req.garmentImage ?? req.garmentUrl, req.category, req.sample)
         .then((img) => { entry.state = 'done'; entry.result = img; })
         .catch((e: Error) => { entry.state = 'failed'; entry.error = e.message; });
       return { id };

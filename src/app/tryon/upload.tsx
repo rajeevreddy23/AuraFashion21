@@ -98,7 +98,7 @@ export default function Upload() {
     setBusy(true);
     try {
       patch({ photo2: undefined });
-      const job = await tryOn.create({ mode: 'quick', personUrl: t.photo.uri, category: String(g.category), free: true, garmentImage: g.image ?? t.shared?.uri, productId: t.productId, variantId: t.variantId });
+      const job = await tryOn.create({ mode: 'quick', personUrl: t.photo.uri, category: String(g.category), free: true, sample: t.photo.sample, garmentImage: g.image ?? t.shared?.uri, productId: t.productId, variantId: t.variantId });
       patch({ jobId: job.id, txnId: reserve(0, `Free try-on • ${g.title}`), resultUri: undefined });
       router.push('/tryon/progress');
     } catch (e) { toast(String((e as Error).message || e)); } finally { setBusy(false); }
@@ -280,6 +280,7 @@ export default function Upload() {
       </View>
       {freeNow ? (
         <View style={st.gemini}>
+          <T v="bodySm" color={colors.onSurface} style={{ marginBottom: 10 }}>Try On Free makes the picture right here with our sample models (Aanya, Meera, Tara, Rhea). For your own photo, use Gemini below.</T>
           <Row gap={8}><Icon name="auto_awesome" size={18} color={colors.primary} /><T v="titleSm">Try it free in your Gemini app</T></Row>
           <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>
             Sends your photo, this dress and ready-made words to Google Gemini on your phone or computer. Gemini makes the picture with your own Google account, so it is free for you. Dressmate does not keep the photos.

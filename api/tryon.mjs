@@ -1,9 +1,14 @@
-// Free try-on for a few days, using Google's Gemini image model (AI Studio key).
+// Free try-on. First choice: the open-source IDM-VTON model on its public Hugging Face Space (free GPU time
+// each day; more with a free Hugging Face account token in HF_TOKEN). Second choice: Google's Gemini image
+// model (works once billing is on for the GEMINI_API_KEY project).
+// IDM-VTON's licence is CC BY-NC-SA 4.0 (non-commercial use only), so this route is for free showcase try-ons.
 // The key is read ONLY from the Vercel environment variable GEMINI_API_KEY. It never reaches the browser.
 // Nothing is stored: both photos are held in memory for this one request and dropped when it ends.
 //
 // Settings (Vercel > Project > Settings > Environment Variables):
-//   GEMINI_API_KEY        required. Without it the try-on shows "warming up".
+//   HF_TOKEN              optional, a Hugging Face read token: the Space's free daily GPU time then counts on your account.
+//   TRYON_HF_SPACES       optional, default yisol-idm-vton (the hf.space host name, without .hf.space).
+//   GEMINI_API_KEY        optional second engine.
 //   TRYON_INVITE_CODES    optional, comma separated. When set, only links with ?invite=<code> can try on.
 //   TRYON_DAILY_CAP       optional, try-ons per person per day (default 5).
 //   GEMINI_IMAGE_MODEL    optional, default gemini-2.5-flash-image.
@@ -24,13 +29,88 @@ const parseImage = (s) => {
   return m ? { mime_type: m[1], data: m[2] } : null;
 };
 
+// Showcase only: Hugging Face gets Dressmate's own sample models, never a shopper's photo (Rajeev, Dec 22 2026).
+const SAMPLE_PHOTOS = {
+  aanya: '1793363953729-fc79753f8bf2',
+  meera: '1779400205156-e21b3d8d1e4f',
+  tara: '1780566758193-cd5c36e2373f',
+  rhea: '1715541448446-3369e1cc0ee9',
+};
+async function samplePhoto(id) {
+  const photo = SAMPLE_PHOTOS[id];
+  if (!photo) return null;
+  const r = await fetch(`https://images.unsplash.com/photo-${photo}?auto=format&fm=jpg&fit=crop&crop=top&w=768&h=1024&q=80`, { signal: AbortSignal.timeout(10_000) });
+  if (!r.ok) return null;
+  return { mime_type: 'image/jpeg', data: Buffer.from(await r.arrayBuffer()).toString('base64') };
+}
+
+const HF_SPACES = (process.env.TRYON_HF_SPACES || 'yisol-idm-vton').split(',').map((s) => s.trim()).filter(Boolean);
+
+/** Calls a Gradio Space over its public HTTP API. Returns a data URL, or throws with a short reason. */
+async function hfTryOn(space, person, garment, category, deadline) {
+  const base = `https://${space}.hf.space`;
+  const auth = process.env.HF_TOKEN ? { authorization: `Bearer ${process.env.HF_TOKEN}` } : {};
+  const left = () => Math.max(1000, deadline - Date.now());
+  const toBlob = (img) => new Blob([Buffer.from(img.data, 'base64')], { type: img.mime_type });
+
+  // Gradio 5 serves under /gradio_api, Gradio 4 at the root.
+  let prefix = '/gradio_api';
+  const upload = async (img, name) => {
+    for (const p of [prefix, '']) {
+      const fd = new FormData();
+      fd.append('files', toBlob(img), name);
+      const r = await fetch(`${base}${p}/upload`, { method: 'POST', headers: auth, body: fd, signal: AbortSignal.timeout(left()) });
+      if (r.status === 404) continue;
+      if (!r.ok) throw new Error(`upload ${r.status}`);
+      prefix = p;
+      const [path] = await r.json();
+      return { path, meta: { _type: 'gradio.FileData' }, orig_name: name };
+    }
+    throw new Error('upload 404');
+  };
+  const personFile = await upload(person, 'person.jpg');
+  const garmentFile = await upload(garment, 'garment.jpg');
+  const data = [
+    { background: personFile, layers: [], composite: null },
+    garmentFile,
+    `${category}`.slice(0, 60),
+    true,   // auto mask
+    true,   // auto crop and resize
+    30,     // denoise steps
+    42,     // seed
+  ];
+  const start = await fetch(`${base}${prefix}/call/tryon`, {
+    method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ data }), signal: AbortSignal.timeout(left()),
+  });
+  if (!start.ok) throw new Error(`call ${start.status}`);
+  const { event_id } = await start.json();
+  const stream = await fetch(`${base}${prefix}/call/tryon/${event_id}`, { headers: auth, signal: AbortSignal.timeout(left()) });
+  const text = await stream.text();
+  const blocks = text.split('\n\n');
+  for (const b of blocks) {
+    const ev = /event:\s*(\w+)/.exec(b)?.[1];
+    const raw = /data:\s*(.*)/s.exec(b)?.[1];
+    if (ev === 'error') throw new Error(`space error ${String(raw || '').slice(0, 200)}`);
+    if (ev === 'complete' && raw) {
+      const out = JSON.parse(raw)[0];
+      const url = out?.url || (out?.path ? `${base}${prefix}/file=${out.path}` : null);
+      if (!url) throw new Error('no picture');
+      const img = await fetch(url, { headers: auth, signal: AbortSignal.timeout(left()) });
+      if (!img.ok) throw new Error(`fetch result ${img.status}`);
+      const type = img.headers.get('content-type') || 'image/png';
+      return `data:${type};base64,${Buffer.from(await img.arrayBuffer()).toString('base64')}`;
+    }
+  }
+  throw new Error(`no result ${text.slice(0, 200)}`);
+}
+
 export async function GET() {
-  return json({ ready: !!process.env.GEMINI_API_KEY, invite: codes().length > 0, cap: CAP });
+  return json({ ready: HF_SPACES.length > 0 || !!process.env.GEMINI_API_KEY, invite: codes().length > 0, cap: CAP, engine: HF_SPACES.length ? 'idm-vton' : 'gemini' });
 }
 
 export async function POST(request) {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return json({ error: 'warming', message: 'Free try-on is warming up. Please try again a little later.' }, 503);
+  const deadline = Date.now() + 55_000;
 
   // Only the Dressmate site itself may call this.
   const origin = request.headers.get('origin');
@@ -56,6 +136,36 @@ export async function POST(request) {
   const used = h && h.day === day ? h.n : 0;
   if (used >= CAP) return json({ error: 'limit', message: `You have used today's ${CAP} free try-ons. Try again tomorrow.` }, 429);
 
+  // 1) Free open-source try-on on Hugging Face, for Dressmate's sample models only.
+  let hfReason = '';
+  const sampleId = String(body.sample || '').toLowerCase();
+  const sample = Object.hasOwn(SAMPLE_PHOTOS, sampleId) ? await samplePhoto(sampleId).catch(() => null) : null;
+  for (const space of sample ? HF_SPACES : []) {
+    if (deadline - Date.now() < 15_000) break;
+    try {
+      const image = await hfTryOn(space, sample, garment, category, deadline);
+      hits.set(who, { day, n: used + 1 });
+      if (hits.size > 5000) hits.clear();
+      return json({ image, left: CAP - used - 1, model: `hf:${space}` });
+    } catch (e) {
+      hfReason = String(e?.message || e);
+      console.error('hf tryon failed', space, hfReason.slice(0, 400));
+    }
+  }
+  if (!sample && !key) {
+    return json({ error: 'not_enabled', message: 'Free picture try-on works with our sample models for now. Pick a sample model, or use "Open in Gemini" for your own photo.' }, 503);
+  }
+  if (!key || deadline - Date.now() < 8_000) {
+    const busy = /quota|GPU|exceeded|429|queue/i.test(hfReason);
+    return json({
+      error: busy ? 'quota' : 'failed',
+      message: busy
+        ? 'Today\'s free try-on time is used up. Please try again later, or use "Open in Gemini" below.'
+        : 'The free try-on could not make this picture right now. Please try again, or use "Open in Gemini" below.',
+    }, busy ? 429 : 502);
+  }
+
+  // 2) Gemini, when its key has billing on.
   const prompt = [
     'Virtual try-on. The first image is a photo of a person. The second image shows a garment',
     `(${category}). Create one photorealistic photo of the SAME person from the first image wearing exactly this garment.`,
@@ -97,7 +207,9 @@ export async function POST(request) {
     const t = await res.text().catch(() => '');
     console.error('gemini tryon', res.status, used_model, t.replace(/\s+/g, ' ').slice(0, 600));
     if (res.status !== 429 || /limit:\s*0\b/.test(t)) {
-      return json({ error: 'not_enabled', message: 'Our free try-on is not switched on yet. Use "Open in Gemini" below to try it free in your own Gemini app.' }, 503);
+      return json({ error: 'not_enabled', message: sample
+        ? 'The free try-on could not make this picture right now. Please try again in a little while.'
+        : 'Free picture try-on works with our sample models for now. Pick a sample model, or use "Open in Gemini" for your own photo.' }, 503);
     }
     const daily = /PerDay|per day/i.test(t);
     return json(daily

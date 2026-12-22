@@ -45,7 +45,7 @@ export default function Payment() {
       if (freeBlocked) return toast(free.state === 'ready' ? 'Free try-on is open by invite for now' : 'Free try-on is warming up. Please try again a little later.');
       setBusy(true);
       try {
-        const job = await tryOn.create({ mode: t.mode, personUrl: t.photo.uri, category: String(g.category), free: true, garmentImage: g.image ?? t.shared?.uri, productId: t.productId, variantId: t.variantId });
+        const job = await tryOn.create({ mode: t.mode, personUrl: t.photo.uri, category: String(g.category), free: true, sample: t.photo.sample, garmentImage: g.image ?? t.shared?.uri, productId: t.productId, variantId: t.variantId });
         patch({ jobId: job.id, txnId: reserve(0, `Free try-on • ${g.title}`), resultUri: undefined });
         router.replace('/tryon/progress');
       } catch (e) { toast(String((e as Error).message || e)); } finally { setBusy(false); }

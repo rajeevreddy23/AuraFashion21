@@ -88,7 +88,7 @@ function shrink(url: string, max = 1024): Promise<string> {
 export class FreeTryOnError extends Error { constructor(public code: string, message: string) { super(message); } }
 
 /** One free try-on. Resolves with the result image (data URL). */
-export async function runFreeTryOn(personSrc: unknown, garmentSrc: unknown, category: string): Promise<string> {
+export async function runFreeTryOn(personSrc: unknown, garmentSrc: unknown, category: string, sample?: string): Promise<string> {
   const p = toUrl(personSrc);
   const g = toUrl(garmentSrc);
   if (!p) throw new FreeTryOnError('bad', 'Choose your photo first');
@@ -97,7 +97,7 @@ export async function runFreeTryOn(personSrc: unknown, garmentSrc: unknown, cate
   const res = await fetch('/api/tryon', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ person, garment, category, invite: invite() }),
+    body: JSON.stringify({ person, garment, category, invite: invite(), sample: sample?.toLowerCase() }),
   });
   const j = (await res.json().catch(() => ({}))) as { image?: string; error?: string; message?: string };
   if (!res.ok || !j.image) throw new FreeTryOnError(j.error ?? 'failed', j.message ?? 'The try-on could not be made. Please try again.');
