@@ -80,6 +80,8 @@ export async function POST(request) {
 
   if (res.status === 429) {
     const t = await res.text().catch(() => '');
+    // Which Google limit was hit (no key or photo in this text).
+    console.error('gemini tryon 429', MODEL, t.replace(/\s+/g, ' ').slice(0, 600));
     const daily = /per\s*day|PerDay|daily/i.test(t);
     return json(daily
       ? { error: 'quota', message: 'Today\'s free try-ons are used up. Try again tomorrow.' }
