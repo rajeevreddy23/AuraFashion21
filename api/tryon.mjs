@@ -9,6 +9,8 @@
 //   GEMINI_IMAGE_MODEL    optional, default gemini-2.5-flash-image.
 
 const MODEL = process.env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image';
+// Tried only when Google says the main model has no free allowance at all (limit 0) on this key.
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.0-flash-preview-image-generation';
 const CAP = Math.max(1, Number(process.env.TRYON_DAILY_CAP || 5));
 const MAX_IMAGE_CHARS = 2_200_000; // ~1.6 MB per image after base64
 const hits = new Map(); // best-effort daily count per visitor, kept in this server instance only
@@ -63,26 +65,41 @@ export async function POST(request) {
     'Natural lighting, clean realistic result. Do not add text, logos or extra people. Return only the image.',
   ].join(' ');
 
+  const call = (model) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: person }, { inline_data: garment }] }],
+      generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
+    }),
+    signal: AbortSignal.timeout(50_000),
+  });
+
   let res;
+  let used_model = MODEL;
   try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: person }, { inline_data: garment }] }],
-        generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
-      }),
-      signal: AbortSignal.timeout(55_000),
-    });
+    res = await call(MODEL);
+    if (res.status === 429) {
+      const t = await res.text().catch(() => '');
+      console.error('gemini tryon 429', MODEL, t.replace(/\s+/g, ' ').slice(0, 600));
+      if (/limit:\s*0\b/.test(t) && FALLBACK_MODEL && FALLBACK_MODEL !== MODEL) {
+        used_model = FALLBACK_MODEL;
+        res = await call(FALLBACK_MODEL);
+      } else {
+        res = new Response(t, { status: 429 });
+      }
+    }
   } catch {
     return json({ error: 'busy', message: 'The try-on took too long. Please try again.' }, 504);
   }
 
-  if (res.status === 429) {
+  if (res.status === 429 || res.status === 404 || res.status === 400) {
     const t = await res.text().catch(() => '');
-    // Which Google limit was hit (no key or photo in this text).
-    console.error('gemini tryon 429', MODEL, t.replace(/\s+/g, ' ').slice(0, 600));
-    const daily = /per\s*day|PerDay|daily/i.test(t);
+    console.error('gemini tryon', res.status, used_model, t.replace(/\s+/g, ' ').slice(0, 600));
+    if (res.status !== 429 || /limit:\s*0\b/.test(t)) {
+      return json({ error: 'not_enabled', message: 'Free try-on is not switched on yet. Please check back soon.' }, 503);
+    }
+    const daily = /PerDay|per day/i.test(t);
     return json(daily
       ? { error: 'quota', message: 'Today\'s free try-ons are used up. Try again tomorrow.' }
       : { error: 'busy', message: 'Lots of people are trying on right now. Please try again in a minute.' }, 429);
@@ -101,5 +118,5 @@ export async function POST(request) {
   }
   hits.set(who, { day, n: used + 1 });
   if (hits.size > 5000) hits.clear();
-  return json({ image: `data:${inline.mimeType || inline.mime_type || 'image/png'};base64,${inline.data}`, left: CAP - used - 1, model: MODEL });
+  return json({ image: `data:${inline.mimeType || inline.mime_type || 'image/png'};base64,${inline.data}`, left: CAP - used - 1, model: used_model });
 }
