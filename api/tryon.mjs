@@ -97,7 +97,7 @@ export async function POST(request) {
     const t = await res.text().catch(() => '');
     console.error('gemini tryon', res.status, used_model, t.replace(/\s+/g, ' ').slice(0, 600));
     if (res.status !== 429 || /limit:\s*0\b/.test(t)) {
-      return json({ error: 'not_enabled', message: 'Free try-on is not switched on yet. Please check back soon.' }, 503);
+      return json({ error: 'not_enabled', message: 'Our free try-on is not switched on yet. Use "Open in Gemini" below to try it free in your own Gemini app.' }, 503);
     }
     const daily = /PerDay|per day/i.test(t);
     return json(daily

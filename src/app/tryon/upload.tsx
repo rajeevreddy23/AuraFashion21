@@ -14,7 +14,7 @@ import { rupee } from '@/config/pricing';
 import { sanitizeImage } from '@/services/security';
 import { useModelAccess, useModelLibrary, useMyModels } from '@/services/modelLibrary';
 import { DEMO, tryOn } from '@/services/api';
-import { freeInfo, FreeInfo, hasInvite } from '@/services/freeTryOn';
+import { freeInfo, FreeInfo, hasInvite, openInGemini } from '@/services/freeTryOn';
 import { useGarment } from '@/components/tryon/GarmentSummary';
 
 async function pick(camera: boolean): Promise<string | undefined> {
@@ -72,6 +72,15 @@ export default function Upload() {
     if (!c.ok) return toast(c.reason ?? 'Not available');
     if (!dual || !twoPhotos) patch({ photo2: undefined }); // never send a stale second photo
     router.push('/tryon/payment');
+  };
+  const [geminiNote, setGeminiNote] = React.useState<string | null>(null);
+  const tryInGemini = async () => {
+    if (!ready || !t.photo) return toast('Choose your photo and tick both boxes first');
+    try {
+      const r = await openInGemini(t.photo.uri, g.image ?? t.shared?.uri, String(g.category));
+      if (r === 'shared') setGeminiNote('Pick Gemini in the share list. Your photo, the dress and the words are sent together; tap send in Gemini.');
+      if (r === 'downloaded') setGeminiNote('Gemini opened in a new tab and both pictures were saved. In Gemini, add the two pictures (me.jpg, then outfit.jpg), paste the words we copied, and send.');
+    } catch (e) { toast(String((e as Error).message || e)); }
   };
   const startFree = async () => {
     if (busy || !t.photo) return;
@@ -261,11 +270,22 @@ export default function Upload() {
           </T>
         </Check>
       </View>
+      {freeNow ? (
+        <View style={st.gemini}>
+          <Row gap={8}><Icon name="auto_awesome" size={18} color={colors.primary} /><T v="titleSm">Try it free in your Gemini app</T></Row>
+          <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>
+            Sends your photo, this dress and ready-made words to Google Gemini on your phone or computer. Gemini makes the picture with your own Google account, so it is free for you. Dressmate does not keep the photos.
+          </T>
+          <Button title="Open in Gemini" icon="open_in_new" kind="outline" disabled={!ready} onPress={tryInGemini} style={{ marginTop: 10 }} />
+          {geminiNote ? <T v="bodySm" color={colors.primary} style={{ marginTop: 8 }}>{geminiNote}</T> : null}
+        </View>
+      ) : null}
     </Screen>
   );
 }
 
 const st = StyleSheet.create({
+  gemini: { marginTop: 16, backgroundColor: '#fff', borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.ghost },
   upload: { backgroundColor: '#fff', borderRadius: radius.xl, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: colors.outlineVariant, overflow: 'hidden' },
   finder: { alignSelf: 'stretch', height: 230, borderRadius: radius.lg, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   finderLbl: { position: 'absolute', bottom: 14, fontFamily: fonts.bodySemi, fontSize: 10, letterSpacing: 1.8, color: 'rgba(255,255,255,0.55)' },

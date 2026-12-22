@@ -103,3 +103,69 @@ export async function runFreeTryOn(personSrc: unknown, garmentSrc: unknown, cate
   if (!res.ok || !j.image) throw new FreeTryOnError(j.error ?? 'failed', j.message ?? 'The try-on could not be made. Please try again.');
   return j.image;
 }
+
+/* ------------------------------------------------------------------ try in the shopper's own Gemini */
+
+export const GEMINI_WEB = 'https://gemini.google.com/app';
+
+/** The words a shopper pastes into Gemini with their two pictures. */
+export function geminiPrompt(category: string) {
+  return [
+    `Virtual try-on: the first picture is me, the second is a ${category || 'dress'}.`,
+    'Make one realistic photo of me wearing exactly this outfit.',
+    'Keep my face, skin tone, hair, body shape, pose and background the same.',
+    'Copy the outfit faithfully: same design, colours, print, fabric, embroidery, neckline, sleeves and length.',
+    'If it is a saree, drape it properly with pleats and pallu.',
+  ].join(' ');
+}
+
+async function toFile(src: unknown, name: string): Promise<File> {
+  const url = toUrl(src);
+  if (!url) throw new FreeTryOnError('bad', name === 'me.jpg' ? 'Choose your photo first' : 'This dress has no picture yet');
+  const data = await shrink(url, 1280);
+  const blob = await (await fetch(data)).blob();
+  return new File([blob], name, { type: 'image/jpeg' });
+}
+
+export type GeminiHandoff = 'shared' | 'downloaded' | 'cancelled';
+
+/**
+ * Hands the shopper's photo and the dress picture to their own Gemini.
+ * Phones: the share sheet (pick Gemini) with both pictures and the prompt.
+ * Computers: copies the prompt, saves both pictures and opens gemini.google.com in a new tab.
+ * Nothing is sent to Dressmate's server; Google's own app makes the picture.
+ */
+export async function openInGemini(personSrc: unknown, garmentSrc: unknown, category: string): Promise<GeminiHandoff> {
+  if (!ON_WEB) throw new FreeTryOnError('bad', 'Open Dressmate in your browser to use this');
+  const prompt = geminiPrompt(category);
+  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+  const touch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  // Start the copy now, while the tap still counts as the shopper's own action.
+  const copied = nav.clipboard?.writeText(prompt).then(() => true, () => false) ?? Promise.resolve(false);
+  if (touch && nav.share && nav.canShare) {
+    const files = await Promise.all([toFile(personSrc, 'me.jpg'), toFile(garmentSrc, 'outfit.jpg')]);
+    if (nav.canShare({ files })) {
+      try {
+        await nav.share({ files, text: prompt, title: 'Dressmate try-on' });
+        return 'shared';
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') return 'cancelled';
+        // fall through to downloads if the phone would not share files
+      }
+    }
+  }
+  const tab = window.open(GEMINI_WEB, '_blank');
+  if (tab) tab.opener = null;
+  const files = await Promise.all([toFile(personSrc, 'me.jpg'), toFile(garmentSrc, 'outfit.jpg')]);
+  for (const f of files) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f);
+    a.download = `dressmate-${f.name}`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  await copied;
+  if (!tab) window.location.assign(GEMINI_WEB);
+  return 'downloaded';
+}
