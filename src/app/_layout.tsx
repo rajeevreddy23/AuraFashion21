@@ -16,6 +16,10 @@ import { startProjectPersistence } from '@/studio/projectStore';
 import { ShareIntentProvider } from 'expo-share-intent';
 import { ShareIntentRouter } from '@/components/ShareIntentRouter';
 import { RouteSeo } from '@/components/Seo';
+import { rememberInvite } from '@/services/freeTryOn';
+
+// Keep a free try-on invite (?invite=CODE) from a shared link before the router drops the query.
+rememberInvite();
 
 export default function RootLayout() {
   const pathname = usePathname();

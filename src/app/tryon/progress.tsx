@@ -17,6 +17,7 @@ const STAGES: { key: JobStatus; title: string; sub: string }[] = [
 ];
 const ORDER: JobStatus[] = ['queued', 'pose', 'segment', 'drape', 'render', 'done'];
 const TIMEOUT_S = 60;
+const FREE_TIMEOUT_S = 80; // free try-on: the website's own route allows 60 s plus photo upload
 
 export default function Progress() {
   const t = useApp((s) => s.tryOn);
@@ -46,11 +47,11 @@ export default function Progress() {
         settle(t.txnId!, true);
         patch({ resultUri: j.resultUrl, resultAt: Date.now() });
         setTimeout(() => router.replace('/tryon/result'), 400);
-      } else if (j.status === 'failed' || elapsed > TIMEOUT_S) {
+      } else if (j.status === 'failed' || elapsed > (t.jobId!.startsWith('free_') ? FREE_TIMEOUT_S : TIMEOUT_S)) {
         done.current = true;
         clearInterval(iv);
         settle(t.txnId!, false);
-        toast('Generation failed — amount refunded to wallet');
+        toast(t.jobId!.startsWith('free_') ? (j.error || 'The try-on could not be made. Nothing was charged.') : 'Generation failed — amount refunded to wallet');
         router.replace('/tryon/upload');
       }
     }, 500);
@@ -61,7 +62,7 @@ export default function Progress() {
     done.current = true;
     if (t.jobId) await tryOn.cancel(t.jobId);
     if (t.txnId) settle(t.txnId, false);
-    toast('Cancelled — refunded to wallet');
+    toast(t.jobId?.startsWith('free_') ? 'Cancelled' : 'Cancelled — refunded to wallet');
     router.back();
   };
 

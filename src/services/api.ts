@@ -160,9 +160,14 @@ export interface TryOnRequest {
   designId?: string; // studio design (rendered server-side)
   category: string;
   genders?: string[];
+  /** Free try-on (Gemini via /api/tryon): the dress picture the screen shows. */
+  free?: boolean;
+  garmentImage?: unknown;
 }
 
 const demoJobs = new Map<string, { started: number; req: TryOnRequest }>();
+interface FreeJob { started: number; state: 'running' | 'done' | 'failed'; result?: string; error?: string }
+const freeJobs = new Map<string, FreeJob>();
 
 export const tryOn = {
   /**
@@ -171,6 +176,16 @@ export const tryOn = {
    * and CHARGES on success / REFUNDS on failure. Input photos are deleted when the job ends.
    */
   async create(req: TryOnRequest, idemKey?: string): Promise<{ id: string }> {
+    if (req.free) {
+      const { runFreeTryOn } = await import('./freeTryOn');
+      const id = 'free_' + Date.now().toString(36);
+      const entry: FreeJob = { started: Date.now(), state: 'running' };
+      freeJobs.set(id, entry);
+      runFreeTryOn(req.personUrl, req.garmentImage ?? req.garmentUrl, req.category)
+        .then((img) => { entry.state = 'done'; entry.result = img; })
+        .catch((e: Error) => { entry.state = 'failed'; entry.error = e.message; });
+      return { id };
+    }
     if (DEMO) {
       const id = 'job_' + Date.now().toString(36);
       demoJobs.set(id, { started: Date.now(), req });
@@ -188,6 +203,15 @@ export const tryOn = {
   },
   /** GET /jobs/:id (server statuses mapped onto the progress screen's stages) */
   async status(id: string): Promise<TryOnJob> {
+    const f = freeJobs.get(id);
+    if (f) {
+      if (f.state === 'done') { freeJobs.delete(id); return { id, status: 'done', progress: 100, resultUrl: f.result }; }
+      if (f.state === 'failed') { freeJobs.delete(id); return { id, status: 'failed', progress: 0, error: f.error }; }
+      const t = (Date.now() - f.started) / 1000;
+      const progress = Math.min(95, Math.round(95 * (1 - Math.exp(-t / 12))));
+      const status: JobStatus = progress > 75 ? 'render' : progress > 45 ? 'drape' : progress > 20 ? 'segment' : 'pose';
+      return { id, status, progress };
+    }
     if (DEMO) {
       const j = demoJobs.get(id);
       if (!j) return { id, status: 'failed', progress: 0, error: 'Unknown job' };
@@ -205,6 +229,7 @@ export const tryOn = {
   },
   /** POST /tryon/jobs/:id/cancel — backend refunds the reserved amount. */
   async cancel(id: string) {
+    if (freeJobs.delete(id)) return { ok: true };
     if (DEMO) { demoJobs.delete(id); return { ok: true }; }
     await http(`/jobs/${id}/cancel`, { method: 'POST' });
     return { ok: true };
