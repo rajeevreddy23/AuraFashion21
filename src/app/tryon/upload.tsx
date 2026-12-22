@@ -52,7 +52,15 @@ export default function Upload() {
   const genders = t.personGenders ?? ['female', 'male'];
   // Quick try-on is free for a few days (Gemini on the website's own server). Wallet code stays for when it is paid again.
   const [free, setFree] = React.useState<FreeInfo>({ state: DEMO ? 'checking' : 'off', invite: false, cap: 0 });
-  React.useEffect(() => { if (DEMO) freeInfo().then(setFree); }, []);
+  React.useEffect(() => {
+    if (!DEMO) return;
+    freeInfo().then((f) => {
+      setFree(f);
+      // While Quick is free, open on Quick so shoppers land on the free option (they can still pick another).
+      const now = useApp.getState().tryOn;
+      if (f.state !== 'off' && now.mode === 'normal' && !now.designId) useApp.getState().patchTryOn({ mode: 'quick' });
+    });
+  }, []);
   const quickFree = DEMO && free.state !== 'off';
   const freeNow = quickFree && t.mode === 'quick' && !t.designId;
   const g = useGarment();
