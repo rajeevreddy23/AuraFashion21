@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { colors, radius, shadow } from '@/theme';
@@ -10,6 +10,11 @@ import { COMMERCE, rupee } from '@/config/pricing';
 import { customiseProduct } from '@/studio/fromProduct';
 import { useWide } from '@/components/Nav';
 import { ProductRails, ServiceStrip } from '@/components/product/Extras';
+import { Closer, PairRails, SizeFinder, WearIt } from '@/components/product/Smart';
+import { CompareTray } from '@/components/next/CompareTray';
+import { Seo } from '@/components/Seo';
+import { shareLink } from '@/smart/share';
+import { useShop } from '@/store/useShop';
 
 const CHART = [
   ['S', '34"', '28"', '42"'],
@@ -35,6 +40,12 @@ export default function ProductDetail() {
   const [vi, setVi] = useState(0);
   const [img, setImg] = useState(0);
   const wide = useWide();
+  const [closer, setCloser] = useState<number | null>(null);
+  const compare = useShop((s) => s.compare);
+  const toggleCompare = useShop((s) => s.toggleCompare);
+  const known = p?.id;
+  // opening another piece from a rail reuses this screen: start it fresh, and remember what was looked at
+  useEffect(() => { setSize(null); setVi(0); setImg(0); if (known) useShop.getState().view(known); }, [known]);
 
   if (!p) return <Screen header={<BackHeader title="Product Detail" />}><T>Product not found</T></Screen>;
   const variant = p.variants[Math.min(vi, p.variants.length - 1)];
@@ -59,13 +70,15 @@ export default function ProductDetail() {
           sub={p.category}
           right={
             <>
-              <IconBtn name={wish ? 'favorite' : 'favorite_border'} color={wish ? colors.maroon : colors.onSurface} onPress={() => toggle(p.id)} />
-              <IconBtn name="share" onPress={() => toast('Share link copied')} />
+              <IconBtn name={wish ? 'favorite' : 'favorite_border'} accessibilityLabel={wish ? 'Remove from wishlist' : 'Save to wishlist'} color={wish ? colors.maroon : colors.onSurface} onPress={() => { toggle(p.id); toast(wish ? 'Removed from your wishlist' : 'Saved to your wishlist'); }} />
+              <IconBtn name="share" accessibilityLabel="Share" onPress={() => shareLink(p.title, `/product/${p.id}`, `${p.title}, ${rupee(price)} on Dressmate`)} />
             </>
           }
         />
       }
       footer={
+        <View style={{ gap: 10 }}>
+        {compare.length ? <CompareTray /> : null}
         <Row gap={10}>
           <Button title={`Try On (${rupee(prices.normal.price)})`} icon="auto_awesome" kind="outline" style={{ flex: 1 }} onPress={() => tryOn('normal')} />
           <Button
@@ -80,16 +93,20 @@ export default function ProductDetail() {
             }}
           />
         </Row>
+        </View>
       }
     >
+      <Seo title={p.title} description={`${p.title} in ${p.fabric.toLowerCase()}, ${rupee(p.price)}. Try it on your own photo before you buy.`} path={`/product/${p.id}`} />
+      <Closer shots={shots} at={closer} onClose={() => setCloser(null)} />
       <View style={wide ? st.wideRow : null}>
       <View style={wide ? st.galleryWide : null}>
-        <Pressable onPress={() => setImg((i) => (i + 1) % shots.length)} accessibilityLabel="Next photo">
+        <Pressable onPress={() => setCloser(Math.min(img, shots.length - 1))} accessibilityRole="imagebutton" accessibilityLabel="Look closer at this photo">
           <Photo src={shots[Math.min(img, shots.length - 1)]} label={`${p.title} — ${variant.name}`} contentFit={WIDE_SHOT.test(shots[Math.min(img, shots.length - 1)]) ? 'contain' : 'cover'} style={{ width: '100%', aspectRatio: 4 / 5 }}>
             <View style={st.aiTag}>
               <Icon name="auto_awesome" size={14} color={colors.primary} />
               <T v="labelMd" color={colors.primary}>AI Try-On Ready</T>
             </View>
+            <View style={st.zoom}><Icon name="zoom_in" size={20} color={colors.onSurface} /></View>
             {shots.length > 1 ? (
               <Row gap={6} style={st.dots}>
                 {shots.map((_, i) => (
@@ -114,7 +131,7 @@ export default function ProductDetail() {
         <Row style={{ justifyContent: 'space-between' }}>
           <T v="headlineMd" style={{ flex: 1 }}>{p.title}</T>
           <Row gap={4} style={st.rating}>
-            {p.rating ? (
+            {p.rating && p.reviews ? (
               <>
                 <Icon name="star" size={14} color={colors.gold} />
                 <T v="labelLg">{p.rating}</T>
@@ -141,7 +158,7 @@ export default function ProductDetail() {
         <Divider style={{ marginVertical: 6 }} />
         <Row style={{ justifyContent: 'space-between' }}>
           <T v="titleSm">Design: <T v="bodyMd" color={colors.onSurfaceVariant}>{variant.name}</T></T>
-          <T v="labelMd" color={colors.onSurfaceVariant}>{p.variants.length} designs</T>
+          <T v="labelMd" color={colors.onSurfaceVariant}>{p.variants.length === 1 ? 'One design' : `${p.variants.length} designs`}</T>
         </Row>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {p.variants.map((v, i) => (
@@ -171,6 +188,7 @@ export default function ProductDetail() {
             </Pressable>
           ))}
         </Row>
+        <SizeFinder key={p.id} p={p} onPick={setSize} />
         {chart ? (
           <View style={st.chart}>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -186,6 +204,12 @@ export default function ProductDetail() {
         ) : null}
 
         <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>{p.description}</T>
+        <Row gap={8} style={{ flexWrap: 'wrap' }}>
+          <Button title={compare.includes(p.id) ? 'Added to compare' : 'Compare'} icon={compare.includes(p.id) ? 'check' : 'compare_arrows'} kind="outline" small onPress={() => { if (!toggleCompare(p.id)) toast('You can compare three pieces at a time'); }} />
+          <Button title="Make a look card" icon="photo_library" kind="outline" small onPress={() => router.push({ pathname: '/lookcard', params: { p: p.id } })} />
+          <Button title="Add to my plan" icon="event" kind="outline" small onPress={() => router.push({ pathname: '/planner', params: { p: p.id } })} />
+        </Row>
+        <WearIt p={p} />
         <ServiceStrip />
 
         <View style={[st.tryCard, shadow]}>
@@ -222,6 +246,7 @@ export default function ProductDetail() {
             </Row>
           </View>
         ) : null}
+        <PairRails p={p} />
         <ProductRails p={p} />
         <Notice tone="grey" icon="local_shipping" text={`Free delivery above ${rupee(COMMERCE.freeShippingAbove)} • 7-day return on ready-to-wear (${rupee(COMMERCE.nonDefectReturnFee)} pickup fee if not defective) • prepaid only`} />
       </View>
@@ -234,6 +259,7 @@ const st = StyleSheet.create({
   wideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 24, paddingHorizontal: 24, paddingTop: 24 },
   galleryWide: { width: '46%', maxWidth: 560, borderRadius: radius.lg, overflow: 'hidden' },
   aiTag: { position: 'absolute', left: 12, top: 12, flexDirection: 'row', gap: 4, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.base },
+  zoom: { position: 'absolute', right: 12, top: 12, width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', bottom: 12, alignSelf: 'center', left: 0, right: 0, justifyContent: 'center' },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.8)' },
   rating: { backgroundColor: colors.goldSoft, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.base },

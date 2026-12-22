@@ -3,12 +3,16 @@
 // Gen-Z keeps its own sticker palette below.
 // The signature detail is a running "tailor's stitch" line (see components/Zari.tsx).
 import { Platform, TextStyle, ViewStyle } from 'react-native';
-import { readMode, readPalette } from './mode';
+import { readClassicPalette, readMode, readPalette } from './mode';
 
 export const MODE = readMode();
 export const GENZ = MODE === 'genz';
 /** Which Gen-Z palette is chosen (only used when GENZ). */
 export const PALETTE = readPalette();
+/** Which Classic palette is chosen (only used when not GENZ). */
+export const CLASSIC_PALETTE = readClassicPalette();
+const RANI = !GENZ && CLASSIC_PALETTE === 'rani';
+const PEACOCK = !GENZ && CLASSIC_PALETTE === 'peacock';
 const STREET = GENZ && PALETTE === 'street';
 /** Gen-Z "Fresh Drop": the clean shopping-app look (flat white cards, thin borders, soft shadows, no stickers). */
 export const FRESH = GENZ && PALETTE === 'fresh';
@@ -64,6 +68,23 @@ const classic = {
   black: '#000000',
 };
 
+/** Classic "Rani": deep wine and old gold on warm ivory. */
+const rani: typeof classic = {
+  ...classic,
+  surface: '#FFFCF9', surfaceDim: '#EBDFD6', surfaceLow: '#FBF4EF', surfaceContainer: '#F7ECE6', surfaceHigh: '#F0E0D8', surfaceHighest: '#E8D3C9',
+  onSurface: '#26101A', onSurfaceVariant: '#6A5159', outline: '#8F7780', outlineVariant: '#E0CFC8', ghost: 'rgba(60,10,30,0.07)', inputBorder: '#DFCBC4', tag: '#F9EFE9',
+  night: '#2A0714', primary: '#7A1436', primaryDark: '#560B25', primaryFixed: '#F4DDE2', primarySoft: '#FAECEF', onPrimaryContainer: '#EBCB8B',
+  gold: '#946A1E', goldLight: '#EBCB8B', secondary: '#7D5716', secondaryContainer: '#F8ECD3', goldSoft: '#FCF5E6', maroon: '#A3173F', tertiaryContainer: '#7A1436', maroonSoft: '#FBE6EB', hairline: '#F0E3DC', charcoal: '#26101A',
+};
+/** Classic "Peacock": peacock green and brass on cool white. */
+const peacock: typeof classic = {
+  ...classic,
+  surface: '#FBFDFC', surfaceDim: '#DCE6E2', surfaceLow: '#F2F7F5', surfaceContainer: '#E9F2EF', surfaceHigh: '#DCEAE5', surfaceHighest: '#CCDFD9',
+  onSurface: '#0C2321', onSurfaceVariant: '#4C6360', outline: '#758B87', outlineVariant: '#CEDCD8', ghost: 'rgba(4,40,36,0.07)', inputBorder: '#CBDAD5', tag: '#EDF5F2',
+  night: '#04211F', primary: '#0B4F4A', primaryDark: '#063733', primaryFixed: '#D9EBE6', primarySoft: '#E8F3F0', onPrimaryContainer: '#E6CB85',
+  gold: '#86651D', goldLight: '#E6CB85', secondary: '#735515', secondaryContainer: '#F5ECD2', goldSoft: '#FAF6E8', maroon: '#A6432B', tertiaryContainer: '#8A3520', maroonSoft: '#FBEAE4', hairline: '#E2ECE8', charcoal: '#0C2321',
+};
+
 /** Gen-Z look: cream paper, grape + hot-pink + sun-yellow, ink outlines. Same token names, so every screen follows. */
 const genz: typeof classic = {
   surface: '#FFF9F2', surfaceDim: '#F0E4D6', surfaceLowest: '#FFFFFF', surfaceLow: '#FFF3E6', surfaceContainer: '#F4ECFF', surfaceHigh: '#E9DDFB', surfaceHighest: '#DFCFF6',
@@ -92,7 +113,7 @@ const fresh: typeof classic = {
   maroon: '#FF3D71', tertiaryContainer: '#E0245A', maroonSoft: '#FFE5EC', blush: '#FFD3E0',
   error: '#E5243B', errorContainer: '#FFE0E4', success: '#0E9F6E', emerald: '#0B8A5F', warning: '#F59E0B', charcoal: '#14141F', ivory: '#FFFFFF', hairline: '#ECEDF2', white: '#ffffff', black: '#000000',
 };
-export const colors = FRESH ? fresh : STREET ? street : GENZ ? genz : classic;
+export const colors = FRESH ? fresh : STREET ? street : GENZ ? genz : RANI ? rani : PEACOCK ? peacock : classic;
 
 /** Pastel blocks (Home, tiles, stickers). Classic maps them to soft couture tones. */
 export const pal = FRESH
@@ -101,7 +122,7 @@ export const pal = FRESH
   ? { lilac: '#DDE9D6', butter: '#EDE3D2', mint: '#CFE3C8', peach: '#F7D2BF', bubble: '#EAC7CB', sky: '#D9DEDC', hot: '#C9542B', sun: '#A9C7A1', grape: '#7A1B27' }
   : GENZ
   ? { lilac: '#E6D6FF', butter: '#FFF0A3', mint: '#C6F1DC', peach: '#FFD5C2', bubble: '#FFC9DF', sky: '#CFE6FF', hot: '#FF4F9A', sun: '#FFD84D', grape: '#6C3BD1' }
-  : { lilac: '#F2F1EE', butter: '#F4F5F7', mint: '#EEF1EC', peach: '#F6EFE8', bubble: '#F5EDEC', sky: '#EEF0F2', hot: '#8C1D2C', sun: '#C9CDD4', grape: '#111111' };
+  : { lilac: '#F2F1EE', butter: '#F4F5F7', mint: '#EEF1EC', peach: '#F6EFE8', bubble: '#F5EDEC', sky: '#EEF0F2', hot: '#8C1D2C', sun: '#C9CDD4', grape: colors.primary };
 /** Outline colour / width for cards, buttons and chips. */
 export const EDGE = FRESH ? colors.outlineVariant : GENZ ? colors.onSurface : '#DAD9D5';
 export const BW = FRESH ? 1 : GENZ ? 2 : 1;
@@ -120,6 +141,8 @@ const gradClassic: Record<'hero' | 'silk' | 'champagne' | 'rose' | 'dusk', Grad>
   rose: ['#6E1622', '#8C1D2C'] as const,
   dusk: ['#141414', '#2A2A2A'] as const,
 };
+const gradRani: typeof gradClassic = { hero: ['#2A0714', '#560B25', '#7A1436'], silk: ['#7A1436', '#A3173F'], champagne: ['#FCF5E6', '#EBCB8B'], rose: ['#7A1436', '#A3173F'], dusk: ['#2A0714', '#560B25'] };
+const gradPeacock: typeof gradClassic = { hero: ['#04211F', '#063733', '#0B4F4A'], silk: ['#0B4F4A', '#1B7068'], champagne: ['#FAF6E8', '#E6CB85'], rose: ['#8A3520', '#A6432B'], dusk: ['#04211F', '#063733'] };
 const gradGenz: typeof gradClassic = {
   hero: ['#24131F', '#6C3BD1', '#FF4F9A'],
   silk: ['#6C3BD1', '#FF4F9A'],
@@ -141,7 +164,7 @@ const gradFresh: typeof gradClassic = {
   rose: ['#FF3D71', '#FF7A9C'],
   dusk: ['#14141F', '#3F17D6'],
 };
-export const gradients = FRESH ? gradFresh : STREET ? gradStreet : GENZ ? gradGenz : gradClassic;
+export const gradients = FRESH ? gradFresh : STREET ? gradStreet : GENZ ? gradGenz : RANI ? gradRani : PEACOCK ? gradPeacock : gradClassic;
 
 export const fonts = {
   serif: GENZ ? 'PlusJakartaSans_800ExtraBold' : 'CormorantGaramond_600SemiBold', // display (brand, hero titles): chunky in Gen-Z, couture serif in Classic

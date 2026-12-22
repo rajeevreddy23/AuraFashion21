@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { KEY, PALETTE_KEY, GenzPalette, ThemeMode } from './mode';
+import { CLASSIC_KEY, ClassicPalette, KEY, PALETTE_KEY, GenzPalette, ThemeMode } from './mode';
 import { reloadAppAsync } from 'expo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '@/store/useApp';
@@ -28,17 +28,18 @@ export async function restoreStash() {
 }
 
 
-/** Switch the look. A Gen-Z palette can be given at the same time; without one the last chosen palette stays. */
-export async function switchMode(next: ThemeMode, palette?: GenzPalette) {
+/** Switch the look. A palette of that look can be given at the same time; without one the last chosen palette stays. */
+export async function switchMode(next: ThemeMode, palette?: GenzPalette | ClassicPalette) {
+  const paletteKey = next === 'genz' ? PALETTE_KEY : CLASSIC_KEY;
   try {
     await stash();
     if (Platform.OS === 'web') {
       localStorage.setItem(KEY, next);
-      if (palette) localStorage.setItem(PALETTE_KEY, palette);
+      if (palette) localStorage.setItem(paletteKey, palette);
       window.location.reload();
     } else {
       SecureStore.setItem(KEY, next);
-      if (palette) SecureStore.setItem(PALETTE_KEY, palette);
+      if (palette) SecureStore.setItem(paletteKey, palette);
       await reloadAppAsync();
     }
   } catch {

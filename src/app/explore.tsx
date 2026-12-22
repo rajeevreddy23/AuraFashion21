@@ -23,7 +23,7 @@ const GROUPS: { k: string; t: string; z: string; items: Tile[] }[] = [
       { i: 'store', t: 'Our ateliers', z: 'boutiques', s: 'Meet the verified makers', zs: 'meet the makers', href: '/ateliers' },
       { i: 'checkroom', t: 'Virtual try-on', z: 'try-on', s: 'Any dress on your photo', zs: 'any fit, your pic', href: '/tryon/share' },
       { i: 'link', t: 'Try from any site', z: 'any link', s: 'Paste a link or screenshot', zs: 'myntra, ajio, insta', href: '/tryon/share' },
-      { i: 'favorite_border', t: 'Wishlist', z: 'wishlist', s: 'Pieces you saved', zs: 'saved fits', href: '/(tabs)/profile' },
+      { i: 'favorite_border', t: 'Wishlist', z: 'wishlist', s: 'Pieces you saved', zs: 'saved fits', href: '/wishlist' },
     ],
   },
   {

@@ -296,7 +296,7 @@ export function MiniCard({ p, w }: { p: Product; w: number }) {
             {p.mrp && p.mrp > p.price ? <Text style={s.miniM}>{rupee(p.mrp)}</Text> : null}
           </Row>
           <Row gap={4}>
-            {p.rating ? (
+            {p.rating && p.reviews ? (
               <>
                 <View style={s.rate}><Text style={s.rateT}>{p.rating.toFixed(1)}</Text><Icon name="star" size={10} color="#fff" /></View>
                 <Text style={s.rateN}>({p.reviews >= 1000 ? `${(p.reviews / 1000).toFixed(1)}k` : p.reviews})</Text>

@@ -12,6 +12,8 @@ import { Button, Chip, Row, Screen, T, useColumns } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { ProductCard, SearchBar, TopBar } from '@/components/shop';
 import { useApp } from '@/store/useApp';
+import { smartSearch } from '@/smart/search';
+import { CategoryLine } from '@/components/next/HomeBlocks';
 
 const CATS = SHOP_CATS[GENZ ? 'genz' : 'classic'];
 /** Divides by 2, 3, 4 and 5 columns, so every page ends on a full row. */
@@ -38,9 +40,12 @@ export default function Shop() {
 
   const list = useMemo(() => {
     const b = PRICE_BANDS.find((x) => x.id === band);
+    // the exact words first; when nothing contains them, read the request the way the Search page does
+    const plain = q ? products.filter((p) => (p.title + p.fabric + p.color + p.boutique + p.tags.join(' ')).toLowerCase().includes(q.toLowerCase())) : [];
+    const asked = q && !plain.length ? smartSearch(products, q).hits : [];
     let l = products.filter((p) => (cat === 'All' || p.category === cat)
       && (!b || ('max' in b ? p.price <= b.max : p.price >= b.min))
-      && (!q || (p.title + p.fabric + p.color + p.boutique + p.tags.join(' ')).toLowerCase().includes(q.toLowerCase())));
+      && (!q || (plain.length ? plain.includes(p) : asked.includes(p))));
     if (sort === 'Price: Low') l = [...l].sort((a, b) => a.price - b.price);
     if (sort === 'Price: High') l = [...l].sort((a, b) => b.price - a.price);
     if (sort === 'Rating') l = [...l].sort((a, b) => b.rating - a.rating);
@@ -64,6 +69,7 @@ export default function Shop() {
 
   return (
     <Screen header={<TopBar title="Shop" />}>
+      <CategoryLine />
       <Row gap={10}>
         <View style={{ flex: 1 }}>
           <SearchBar value={q} onChangeText={setQ} />

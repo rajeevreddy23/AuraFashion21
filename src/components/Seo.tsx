@@ -46,9 +46,14 @@ const PAGES: Record<string, { title: string; description: string }> = {
   '/studio/pro': { title: 'Pro 3D design studio', description: 'Pattern drafting, sewing, fabric simulation, colourways, tech packs and photoreal renders for designers and boutiques.' },
   '/studio/heritage': { title: 'Indian heritage motifs', description: 'Paisley, buta and other traditional Indian motifs from public-domain museum collections, ready to place on your design.' },
   '/studio/motifs': { title: 'Motifs and embroidery', description: 'Add zari, mirror work, block prints and embroidery motifs to any part of your outfit.' },
+  '/search': { title: 'Search outfits in your own words', description: 'Type what you need, such as a red saree for a wedding under 5000, and see matching sarees, lehengas, kurtis and co-ords.' },
+  '/match': { title: 'Find your style', description: 'Swipe through a few outfits and get a style profile with pieces picked to match your taste.' },
+  '/planner': { title: 'Wedding outfit planner', description: 'Plan an outfit for every function from mehendi to reception, keep to a budget and add the dates to your calendar.' },
+  '/stories': { title: 'Outfit stories', description: 'Shoppable stories of new sarees, festive edits and street drops.' },
+  '/lookcard': { title: 'Look card maker', description: 'Turn any outfit into a poster, invitation, magazine cover or ticket and share it.' },
   '/login': { title: 'Log in or create an account', description: 'Log in to Dressmate with email or Google to save designs, try on outfits and order from boutiques.' },
 };
-const PRIVATE = ['/admin', '/boutique', '/security', '/wallet', '/cart', '/orders', '/notifications', '/models', '/tryon/payment', '/profile'];
+const PRIVATE = ['/admin', '/boutique', '/security', '/wallet', '/cart', '/wishlist', '/compare', '/orders', '/notifications', '/models', '/tryon/payment', '/profile'];
 
 export function RouteSeo({ path }: { path: string }) {
   const p = PAGES[path];

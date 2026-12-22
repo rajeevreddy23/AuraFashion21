@@ -26,7 +26,7 @@ export function TopBar({ title, onSearch }: { title: string; onSearch?: () => vo
       </View>
       <T v="headlineSmSerif" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, marginLeft: 10, fontSize: 28, lineHeight: 32 }}>{title}</T>
       <ThemeSwitch compact />
-      <IconBtn name="search" onPress={onSearch ?? (() => router.push('/(tabs)/shop'))} />
+      <IconBtn name="search" onPress={onSearch ?? (() => router.push('/search'))} />
       <IconBtn name="notifications_none" onPress={() => router.push('/notifications')} badge={2} />
       <IconBtn name="shopping_bag" onPress={() => router.push('/cart')} badge={cart || undefined} />
       <Pressable onPress={() => router.push('/(tabs)/profile')}>
@@ -68,11 +68,14 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
   const off = p.mrp ? Math.round((1 - p.price / p.mrp) * 100) : 0;
   const best = !compact && p.reviews >= 300 && p.rating >= 4.6;
   const stock = p.variants?.length ? p.variants.reduce((a, v) => a + (v.stock ?? 5), 0) : 0;
+  // with a mouse, resting on a card shows its second photo
+  const [over, setOver] = React.useState(false);
+  const second = p.gallery?.find((g) => /-back$|-pallu$|-view-back$/.test(g));
   const few = !compact && stock > 0 && stock <= 3 ? stock : 0;
   return (
-    <Pressable onPress={() => router.push(`/product/${p.id}`)} style={[st.card, width ? { width } : { flex: 1 }]}>
-      <Photo src={p.image} label={p.title} style={{ aspectRatio: 3 / 4, width: '100%' }} art={!IMAGES[p.image] && !/^(https?:|file:|data:)/.test(p.image) ? <ProductArt p={p} /> : undefined}>
-        <IconBtn name={wish ? 'favorite' : 'favorite_border'} color={wish ? colors.maroon : colors.onSurface} bg="rgba(255,255,255,0.85)" size={18} onPress={() => toggle(p.id)} style={st.heart} />
+    <Pressable onPress={() => router.push(`/product/${p.id}`)} onHoverIn={() => setOver(true)} onHoverOut={() => setOver(false)} style={[st.card, width ? { width } : { flex: 1 }]}>
+      <Photo src={over && second ? second : p.image} label={p.title} style={{ aspectRatio: 3 / 4, width: '100%' }} art={!IMAGES[p.image] && !/^(https?:|file:|data:)/.test(p.image) ? <ProductArt p={p} /> : undefined}>
+        <IconBtn name={wish ? 'favorite' : 'favorite_border'} color={wish ? colors.maroon : colors.onSurface} bg="rgba(255,255,255,0.85)" size={18} accessibilityLabel={wish ? `Remove ${p.title} from wishlist` : `Save ${p.title} to wishlist`} onPress={() => toggle(p.id)} style={st.heart} />
         {off ? <Tag label={`${off}% OFF`} color="#fff" bg={colors.maroon} style={{ position: 'absolute', left: 8, top: 8 }} /> : null}
         {best ? <Tag label="Bestseller" color="#fff" bg="#1F1F1F" style={{ position: 'absolute', left: 8, top: off ? 34 : 8 }} /> : null}
         {few ? <View style={st.few}><T v="labelSm" color="#fff" style={{ fontFamily: fonts.bodySemi, fontSize: 11 }}>Only {few} left</T></View> : null}
@@ -89,7 +92,7 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
         </Row>
         {!compact ? (
           <Row gap={4} style={{ marginTop: 2 }}>
-            {p.rating ? (
+            {p.rating && p.reviews ? (
               <>
                 <View style={st.rate}><T v="labelSm" color="#fff" style={{ fontFamily: fonts.bodySemi }}>{p.rating.toFixed(1)}</T><Icon name="star" size={10} color="#fff" /></View>
                 <T v="labelSm" color={colors.outline}>({p.reviews >= 1000 ? `${(p.reviews / 1000).toFixed(1)}k` : p.reviews})</T>

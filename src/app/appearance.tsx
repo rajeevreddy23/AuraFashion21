@@ -1,23 +1,23 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { colors, GENZ, PALETTE, radius } from '@/theme';
-import { GENZ_PALETTES, GenzPalette, ThemeMode } from '@/theme/mode';
+import { CLASSIC_PALETTE, colors, GENZ, PALETTE, radius } from '@/theme';
+import { CLASSIC_PALETTES, ClassicPalette, GENZ_PALETTES, GenzPalette, ThemeMode } from '@/theme/mode';
 import { switchMode } from '@/theme/switch';
 import { BackHeader, Card, Screen, T } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 
 /**
- * Pick the app's look. Classic, or Gen-Z in one of its palettes. Choosing one restarts the app in that look
+ * Pick the app's look: Classic or Gen-Z, each in three palettes. Choosing one restarts the app in that look
  * (every style sheet is built from the theme once at start-up); the signed-in session and cart are kept.
  */
-type Choice = { mode: ThemeMode; palette?: GenzPalette; name: string; blurb: string; swatch: string[] };
+type Choice = { mode: ThemeMode; palette?: GenzPalette | ClassicPalette; name: string; blurb: string; swatch: string[] };
 const CHOICES: Choice[] = [
-  { mode: 'classic', name: 'Classic', blurb: 'White and black couture with silver details', swatch: ['#111111', '#8A8F98', '#8C1D2C', '#FFFFFF'] },
+  ...CLASSIC_PALETTES.map((p) => ({ mode: 'classic' as const, palette: p.id, name: `Classic: ${p.name}`, blurb: p.blurb, swatch: p.swatch })),
   ...GENZ_PALETTES.map((p) => ({ mode: 'genz' as const, palette: p.id, name: `Gen-Z: ${p.name}`, blurb: p.blurb, swatch: p.swatch })),
 ];
 
 export default function Appearance() {
-  const current = (c: Choice) => (c.mode === 'classic' ? !GENZ : GENZ && PALETTE === c.palette);
+  const current = (c: Choice) => (c.mode === 'classic' ? !GENZ && CLASSIC_PALETTE === c.palette : GENZ && PALETTE === c.palette);
   return (
     <Screen header={<BackHeader title="Appearance" sub="Choose how Dressmate looks on this device" />}>
       {CHOICES.map((c) => {

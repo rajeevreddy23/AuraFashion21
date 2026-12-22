@@ -17,6 +17,9 @@ import { Photo } from '@/components/Photo';
 import { Monogram } from '@/components/Monogram';
 import { ProductCard } from '@/components/shop';
 import { ThemeSwitch, useWide } from '@/components/Nav';
+import FitSpinner from '@/components/next/FitSpinner';
+import { StoryRow } from '@/components/next/StoryRow';
+import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
 import { useApp } from '@/store/useApp';
 import { rupee } from '@/config/pricing';
 import { IMAGES } from '@/data/images';
@@ -50,7 +53,7 @@ function FreshHeader() {
         <Row gap={4}>
           <ThemeSwitch compact />
           {narrow ? null : (
-            <Pressable onPress={() => router.push('/(tabs)/profile')} style={st.hBtn} accessibilityLabel="Wishlist">
+            <Pressable onPress={() => router.push('/wishlist')} style={st.hBtn} accessibilityLabel="Wishlist">
               <Icon name="favorite_border" size={22} color={INK} />
               {wish ? <View style={st.cnt}><Text style={st.cntT}>{wish}</Text></View> : null}
             </Pressable>
@@ -69,9 +72,9 @@ function FreshHeader() {
 
 function SearchPill() {
   return (
-    <Pressable onPress={() => router.push('/(tabs)/shop')} style={st.search} accessibilityRole="search" accessibilityLabel="Search the shop">
+    <Pressable onPress={() => router.push('/search')} style={st.search} accessibilityRole="search" accessibilityLabel="Search the shop">
       <Icon name="search" size={20} color={MUTED} />
-      <Text style={st.searchT} numberOfLines={1}>Search co-ords, cargos, crop tops…</Text>
+      <Text style={st.searchT} numberOfLines={1}>Try “black co-ords under 3000”</Text>
       <View style={st.searchDiv} />
       <Pressable onPress={() => router.push('/tryon/share')} hitSlop={8} style={st.cam} accessibilityLabel="Try a dress from a photo or link">
         <Icon name="photo_camera" size={18} color={VIOLET} />
@@ -374,9 +377,14 @@ export default function FreshHome() {
   return (
     <Screen header={<FreshHeader />} pad={false} bg={colors.surface} maxW={wide ? 1240 : width >= 700 ? 780 : 560}>
       <View style={{ paddingHorizontal: pad, paddingTop: wide ? 12 : 4 }}>
-        <FadeInUp><View style={st.catBox}><CategoryCircles /></View></FadeInUp>
+        <CategoryLine />
+        <View style={{ marginTop: wide ? 6 : 12 }}><FitSpinner /></View>
+        <View style={{ marginTop: 20 }}><StoryRow pad={pad} /></View>
+        <View style={{ marginTop: 26 }}><NewDoors /></View>
+        <View style={{ marginTop: 26 }}><ForYou /></View>
 
-        <FadeInUp delay={60} style={{ marginTop: 14 }}><PromoBanner /></FadeInUp>
+        <FadeInUp delay={60} style={{ marginTop: 24 }}><PromoBanner /></FadeInUp>
+        {wide ? null : <FadeInUp><View style={st.catBox}><CategoryCircles /></View></FadeInUp>}
 
         <FadeInUp delay={100} style={st.sec}><QuickActions /></FadeInUp>
 
@@ -420,7 +428,7 @@ export default function FreshHome() {
             <Text style={st.footBrand}>dressmate</Text>
             <Text style={st.footS}>Try it, design it, get it stitched.</Text>
             <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 12 }}>
-              {[['Lookbook', '/lookbook'], ['Boutiques', '/ateliers'], ['Explore', '/explore'], ['Orders', '/orders'], ['Wallet', '/wallet'], ['Get it stitched', '/custom/request'], ['Account', '/(tabs)/profile']].map(([l, h]) => (
+              {[['Wishlist', '/wishlist'], ['Planner', '/planner'], ['Lookbook', '/lookbook'], ['Boutiques', '/ateliers'], ['Explore', '/explore'], ['Orders', '/orders'], ['Wallet', '/wallet'], ['Get it stitched', '/custom/request'], ['Account', '/(tabs)/profile']].map(([l, h]) => (
                 <Pressable key={l} onPress={() => router.push(h as never)} style={st.footLink}><Text style={st.footLinkT}>{l}</Text></Pressable>
               ))}
             </Row>

@@ -35,7 +35,7 @@ export default function Profile() {
     { icon: 'account_balance_wallet', label: 'Wallet & Plans', go: () => router.push('/wallet') },
     { icon: 'verified_user', label: 'Login & security', go: () => router.push('/security') },
     { icon: 'person_pin', label: 'My Models', go: () => router.push('/models') },
-    { icon: 'favorite_border', label: 'Wishlist', go: () => router.push('/(tabs)/shop') },
+    { icon: 'favorite_border', label: 'Wishlist', go: () => router.push('/wishlist') },
     { icon: 'gavel', label: 'Disputes & Alterations', go: () => router.push('/orders/dispute') },
     roles.includes('boutique')
       ? { icon: 'storefront', label: 'Switch to Boutique Studio', go: () => { switchView('boutique'); router.replace('/boutique'); } }
