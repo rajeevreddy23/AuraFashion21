@@ -116,8 +116,8 @@ export default function Payment() {
           <GarmentSummary showChange={false} feeLabel="Mode:" />
           <Notice
             icon="redeem"
-            title={freeBlocked && free.state !== 'ready' ? 'Free try-on is warming up' : 'Try-on is free for a few days'}
-            text={freeBlocked && free.state !== 'ready'
+            title={free.state === 'warming' ? 'Free try-on is warming up' : 'Try-on is free for a few days'}
+            text={free.state === 'warming'
               ? 'We are switching on the free try-on. Please check back a little later. Nothing is charged.'
               : `Nothing is charged.${free.cap ? ` Up to ${free.cap} free try-ons a day each.` : ''} Your photo is used once for this picture and is not stored. The result shows how the outfit could look, not an exact fit.`}
           />

@@ -41,6 +41,17 @@ export function toUrl(src: unknown): string | undefined {
   if (typeof src === 'string') return /^(https?:|data:|blob:|\/)/.test(src) ? src : src in IMAGES ? toUrl((IMAGES as Record<string, unknown>)[src]) : undefined;
   if (Array.isArray(src)) return toUrl(src[0]);
   if (typeof src === 'number') {
+    // A bundled image (require): find its file the same way react-native-web's Image does.
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const reg = require('react-native-web/dist/modules/AssetRegistry') as { getAssetByID: (n: number) => { uri?: string; httpServerLocation: string; name: string; type: string; scales?: number[] } | undefined };
+      const a = reg.getAssetByID(src);
+      if (a?.uri) return a.uri;
+      if (a) {
+        const scale = a.scales?.[0] ?? 1;
+        return `${a.httpServerLocation}/${a.name}${scale !== 1 ? `@${scale}x` : ''}.${a.type}`;
+      }
+    } catch { /* fall through */ }
     const r = (Image as unknown as { resolveAssetSource?: (n: number) => { uri?: string } }).resolveAssetSource?.(src);
     return r?.uri;
   }
