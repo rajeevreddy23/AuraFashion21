@@ -5,6 +5,9 @@ import { colors, radius } from '@/theme';
 import { BackHeader, Button, Card, Divider, Field, IconBtn, Notice, Num, Radio, Row, Screen, StepBar, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
+import { useCatalogue } from '@/components/home/StoreFront';
+import { Empty, Head } from '@/components/next/kit';
+import { Grid } from '@/components/next/Grid';
 import { useApp } from '@/store/useApp';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { payments } from '@/services/api';
@@ -17,6 +20,9 @@ export default function Cart() {
   const remove = useApp((s) => s.removeFromCart);
   const clear = useApp((s) => s.clearCart);
   const m = useApp((s) => s.measurements);
+  const list = useCatalogue();
+  const wish = useApp((s) => s.wishlist);
+  const saved = wish.flatMap((id) => products.find((p) => p.id === id) ?? []);
   const [step, setStep] = useState(1);
   const [addr, setAddr] = useState({ name: '', phone: '', line: '', pin: '' });
   const [method, setMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
@@ -51,10 +57,13 @@ export default function Cart() {
   if (!items.length)
     return (
       <Screen header={<BackHeader title="Shopping Bag" />}>
-        <View style={{ alignItems: 'center', paddingVertical: 80, gap: 10 }}>
-          <Icon name="shopping_bag" size={48} color={colors.outline} />
-          <T v="headlineSm">Your bag is empty</T>
-          <Button title="Explore the shop" onPress={() => router.replace('/(tabs)/shop')} />
+        <Empty icon="shopping_bag" title="Your bag is empty" text={saved.length ? 'Your saved pieces are below, ready to add.' : 'Say what you need in your own words, or swipe a few looks and get picks made for you.'}>
+          <Button title="Search the shop" icon="search" onPress={() => router.push('/search')} />
+          <Button title="Find your style" icon="style" kind="outline" onPress={() => router.push('/match')} />
+        </Empty>
+        <View style={{ marginTop: 12 }}>
+          <Head title={saved.length ? 'From your wishlist' : 'Start with these'} more={() => router.push(saved.length ? '/wishlist' : '/(tabs)/shop')} />
+          <Grid items={(saved.length ? saved : list).slice(0, 10)} />
         </View>
       </Screen>
     );

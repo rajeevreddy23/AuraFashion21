@@ -32,7 +32,7 @@ const SHOP_LINKS: Link[] = [
   { label: 'Shop', href: '/(tabs)/shop', icon: 'storefront', match: (p) => p.startsWith('/shop') || p.startsWith('/product') },
   { label: 'Design', href: '/(tabs)/design', icon: 'draw', match: (p) => p.startsWith('/design') || p.startsWith('/studio') },
   { label: 'Try-on', href: '/tryon/share', icon: 'auto_awesome', match: (p) => p.startsWith('/tryon') },
-  { label: 'Social', href: '/(tabs)/community', icon: 'people', match: (p) => p.startsWith('/community') },
+  { label: 'Looks', href: '/(tabs)/community', icon: 'grid_view', match: (p) => p.startsWith('/community') },
   { label: 'Orders', href: '/orders', icon: 'local_shipping', match: (p) => p.startsWith('/orders') || p.startsWith('/custom') },
 ];
 export const BOUTIQUE_LINKS: Link[] = [

@@ -173,15 +173,6 @@ export const TEMPLATES = [
   { id: 'gown', name: 'Gown', meta: '6 cuts', image: 'tpl-gown', threeD: true },
 ];
 
-export const POSTS = [
-  { id: 'c1', title: 'Rose Zari Lehenga', user: '@meera_styles', likes: '1.2k', kind: 'AI Try-On', image: 'post-1', tall: true },
-  { id: 'c2', title: 'Emerald Banarasi', user: '@riya_couture', likes: '856', kind: 'Custom 3D', image: 'post-2', tall: false },
-  { id: 'c3', title: 'Ivory Chanderi Suit', user: '@kavya_drapes', likes: '3.1k', kind: 'AI Try-On', image: 'post-3', tall: false },
-  { id: 'c4', title: 'Maroon Velvet Set', user: '@arjun_studio', likes: '742', kind: 'Custom 3D', image: 'post-4', tall: true },
-  { id: 'c5', title: 'Sage Organza Saree', user: '@tara_weaves', likes: '528', kind: 'AI Try-On', image: 'post-5', tall: true },
-  { id: 'c6', title: 'Champagne Sharara', user: '@naina_luxe', likes: '964', kind: 'AI Try-On', image: 'post-6', tall: false },
-];
-
 export interface Lead {
   id: string;
   title: string;

@@ -10,7 +10,7 @@ const TABS = [
   { name: 'home', title: 'Home', icon: 'home', on: 'home' },
   { name: 'shop', title: 'Shop', icon: 'storefront', on: 'storefront' },
   { name: 'design', title: 'Design', icon: 'draw', on: 'draw' },
-  { name: 'community', title: 'Social', icon: 'people_outline', on: 'people' },
+  { name: 'community', title: 'Looks', icon: 'grid_view', on: 'grid_view' },
   { name: 'profile', title: 'Account', icon: 'person_outline', on: 'person' },
 ];
 const ND = Platform.OS !== 'web';
