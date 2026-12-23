@@ -22,6 +22,7 @@ import FitSpinner from '@/components/next/FitSpinner';
 import { StoryRow } from '@/components/next/StoryRow';
 import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
 import { useApp } from '@/store/useApp';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import { rupee } from '@/config/pricing';
 import { fromText, priceWithin } from '@/data/price';
 import { IMAGES } from '@/data/images';
@@ -76,7 +77,7 @@ function SearchPill() {
   return (
     <Pressable onPress={() => router.push('/search')} style={st.search} accessibilityRole="search" accessibilityLabel="Search the shop">
       <Icon name="search" size={20} color={MUTED} />
-      <Text style={st.searchT} numberOfLines={1}>Try “black co-ords under 3000”</Text>
+      <Text style={st.searchT} numberOfLines={1}>Try “{PRICES_HIDDEN ? 'black co-ords for a party' : 'black co-ords under 3000'}”</Text>
       <View style={st.searchDiv} />
       <Pressable onPress={() => router.push('/tryon/share')} hitSlop={8} style={st.cam} accessibilityLabel="Try a dress from a photo or link">
         <Icon name="photo_camera" size={18} color={VIOLET} />

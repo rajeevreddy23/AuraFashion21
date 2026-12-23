@@ -3,7 +3,7 @@ import { Platform, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { toast } from '@/components/ui';
 
-const SITE = 'https://aura-fashion-hazel.vercel.app';
+export const SITE = 'https://aura-fashion-hazel.vercel.app';
 export async function shareLink(title: string, path: string, text = title) {
   const url = (Platform.OS === 'web' ? window.location.origin : SITE) + path;
   try {

@@ -15,6 +15,7 @@ import { OCCASION_NAME, OccasionKey, suits } from '@/smart/search';
 import { Product } from '@/data/mock';
 import { priceText } from '@/data/price';
 import { useApp } from '@/store/useApp';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import { useShop } from '@/store/useShop';
 
 type Line = { label: string; of: (p: Product) => string; best?: (p: Product) => number };
@@ -28,8 +29,10 @@ export default function Compare() {
   const items = useMemo(() => ids.flatMap((id) => products.find((p) => p.id === id) ?? []), [ids, products]);
   const occasions = (p: Product) => (Object.keys(OCCASION_NAME) as OccasionKey[]).filter((o) => suits(p, o)).slice(0, 4).map((o) => OCCASION_NAME[o]).join(', ') || 'Everyday';
   const lines: Line[] = [
-    { label: 'Price', of: (p) => priceText(p), best: (p) => -(p.price ?? Infinity) },
-    { label: 'Off MRP', of: (p) => (off(p) ? `${off(p)}%` : 'None'), best: off },
+    ...(PRICES_HIDDEN ? [] : [
+      { label: 'Price', of: (p: Product) => priceText(p), best: (p: Product) => -(p.price ?? Infinity) },
+      { label: 'Off MRP', of: (p: Product) => (off(p) ? `${off(p)}%` : 'None'), best: off },
+    ]),
     { label: 'Rating', of: (p) => (p.rating && p.reviews ? `${p.rating.toFixed(1)} from ${p.reviews}` : 'No reviews yet'), best: (p) => (p.reviews ? p.rating : 0) },
     { label: 'Fabric', of: (p) => p.fabric },
     { label: 'Colour', of: (p) => `${p.color} (${FAMILY_INFO[familyOf(p.color)].name.toLowerCase()})` },

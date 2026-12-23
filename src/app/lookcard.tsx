@@ -16,6 +16,7 @@ import { toUrl } from '@/services/freeTryOn';
 import { CUTS } from '@/data/images.cut';
 import { rupee } from '@/config/pricing';
 import { useApp } from '@/store/useApp';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import { useShop } from '@/store/useShop';
 
 const WEB = Platform.OS === 'web';
@@ -122,7 +123,7 @@ export default function LookCard() {
         <TextInput value={title} onChangeText={setLine} maxLength={60} accessibilityLabel="Main line" style={s.in} />
         <TextInput value={under} onChangeText={setSub} maxLength={70} accessibilityLabel="Second line" style={[s.in, { marginTop: 8 }]} />
         <Row gap={8} style={{ marginTop: 10, flexWrap: 'wrap' }}>
-          <Chip label="Show price" icon={price ? 'check' : undefined} active={price} onPress={() => setPrice(!price)} />
+          {PRICES_HIDDEN ? null : <Chip label="Show price" icon={price ? 'check' : undefined} active={price} onPress={() => setPrice(!price)} />}
           {WEB ? (Object.keys(SIZES) as SizeKey[]).map((k) => <Chip key={k} label={SIZES[k].name} active={k === size} onPress={() => setSize(k)} />) : null}
         </Row>
       </View>

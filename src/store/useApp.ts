@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import { TRYON_PRICES, TryOnMode, TryOnPrice, Plan, PLANS, MAX_WALLET_BALANCE, PREMIUM_FREE } from '@/config/pricing';
 import { Design, newDesign, Body } from '@/studio/model';
 import { PRODUCTS, Product } from '@/data/mock';
+import { withoutPrice } from '@/data/price';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import type { MotifPlacement } from '@/studio/motifs';
 import { setAuthToken, auth } from '@/services/api';
 import { firebaseSignOut } from '@/services/firebase';
@@ -217,7 +219,7 @@ export const useApp = create<AppState>((set, get) => ({
   startTryOn: (s) => set({ tryOn: { consent: { self: false, terms: false }, ...s } }),
   patchTryOn: (s) => set((st) => ({ tryOn: { ...st.tryOn, ...s } })),
 
-  products: PRODUCTS,
+  products: PRICES_HIDDEN ? PRODUCTS.map(withoutPrice) : PRODUCTS,
   wishlist: [],
   toggleWish: (id) => set((s) => ({ wishlist: s.wishlist.includes(id) ? s.wishlist.filter((x) => x !== id) : [...s.wishlist, id] })),
   cart: [],
@@ -298,7 +300,7 @@ export const useApp = create<AppState>((set, get) => ({
   measurements: DEFAULT_BODY,
   setMeasurements: (b) => set((s) => ({ measurements: { ...s.measurements, ...b } })),
 
-  addProduct: (p) => set((s) => ({ products: [p, ...s.products] })),
+  addProduct: (p) => set((s) => ({ products: [PRICES_HIDDEN ? withoutPrice(p) : p, ...s.products] })),
 }));
 
 export const useProduct = (id?: string) => useApp((s) => s.products.find((p) => p.id === id));

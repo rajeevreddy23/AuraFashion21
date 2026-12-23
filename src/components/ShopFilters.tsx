@@ -4,23 +4,28 @@
  */
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import { colors, fonts, radius } from '@/theme';
 import type { Product } from '@/data/mock';
 import { activeChips, applyFilter, facets, filterCount, NO_FILTER, ShopFilter, toggleIn } from '@/data/shopFilter';
 import { Icon } from './Icon';
 import { Button, Chip, Row, T } from './ui';
 
-export function SortFilterBar({ sortLabel, onSort, filters, onFilter, open }: { sortLabel: string; onSort: () => void; filters: number; onFilter: () => void; open: boolean }) {
+export function SortFilterBar({ sortLabel, onSort, filters, onFilter, open }: { sortLabel?: string; onSort: () => void; filters: number; onFilter: () => void; open: boolean }) {
   return (
     <View style={st.bar}>
-      <Pressable style={st.barBtn} onPress={onSort} accessibilityRole="button" accessibilityLabel={`Sort, now ${sortLabel}`}>
-        <Icon name="swap_vert" size={18} color={colors.onSurface} />
-        <View>
-          <T v="labelMd" style={{ fontFamily: fonts.bodySemi }}>Sort</T>
-          <T v="labelSm" color={colors.onSurfaceVariant} numberOfLines={1}>{sortLabel}</T>
-        </View>
-      </Pressable>
-      <View style={st.barSep} />
+      {sortLabel ? (
+        <>
+          <Pressable style={st.barBtn} onPress={onSort} accessibilityRole="button" accessibilityLabel={`Sort, now ${sortLabel}`}>
+            <Icon name="swap_vert" size={18} color={colors.onSurface} />
+            <View>
+              <T v="labelMd" style={{ fontFamily: fonts.bodySemi }}>Sort</T>
+              <T v="labelSm" color={colors.onSurfaceVariant} numberOfLines={1}>{sortLabel}</T>
+            </View>
+          </Pressable>
+          <View style={st.barSep} />
+        </>
+      ) : null}
       <Pressable style={st.barBtn} onPress={onFilter} accessibilityRole="button" accessibilityLabel={`Filter, ${filters} on`} testID="shop-filter">
         <Icon name="filter_list" size={18} color={open ? colors.maroon : colors.onSurface} />
         <T v="labelMd" style={{ fontFamily: fonts.bodySemi }}>Filter</T>
@@ -78,7 +83,7 @@ export function FilterPanel({ base, value, onApply, onClose }: { base: Product[]
       </Row>
       <View style={{ flexDirection: 'row', minHeight: 250 }}>
         <View style={st.side}>
-          {SECTIONS.filter((s) => s !== 'Customer rating' || base.some((p) => p.reviews)).map((s) => {
+          {SECTIONS.filter((s) => (s !== 'Customer rating' || base.some((p) => p.reviews)) && (s !== 'Discount' || !PRICES_HIDDEN)).map((s) => {
             const on = s === sec;
             const n = s === 'Fabric' ? f.fabrics.length : s === 'Colour' ? f.colors.length : s === 'Boutique' ? f.boutiques.length : s === 'Customer rating' ? +!!f.rating : s === 'Discount' ? +!!f.discount : +f.tryOn + +f.custom;
             return (

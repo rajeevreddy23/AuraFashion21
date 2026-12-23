@@ -1,6 +1,15 @@
 import type { Product } from './mock';
 import { rupee } from '../config/pricing';
 
+/**
+ * Looks that show no dress prices for now. The real numbers stay in the catalogue, so setting a look back to false
+ * brings its prices, offers and Add to Cart straight back.
+ */
+export const HIDE_PRICES: Record<'genz' | 'classic', boolean> = { genz: true, classic: false };
+
+/** The same dress with every price taken off, including the extra a design adds. */
+export const withoutPrice = (p: Product): Product => ({ ...p, price: undefined, mrp: undefined, variants: p.variants.map((v) => ({ ...v, extra: 0 })) });
+
 /** A dress can be in the shop before its price is set. These keep that one rule in one place. */
 type Priced = Pick<Product, 'price'>;
 export const NO_PRICE = 'Price coming soon';
@@ -21,5 +30,5 @@ const known = (list: Priced[]) => list.flatMap((p) => p.price ?? []);
 /** Lowest price in the list, or undefined when nothing in it has a price. */
 export const lowestPrice = (list: Priced[]) => { const k = known(list); return k.length ? Math.min(...k) : undefined; };
 export const highestPrice = (list: Priced[]) => { const k = known(list); return k.length ? Math.max(...k) : undefined; };
-/** "From ₹1,299", or "Price coming soon" when nothing in the list has a price. */
-export const fromText = (list: Priced[]) => { const lo = lowestPrice(list); return lo === undefined ? NO_PRICE : `From ${rupee(lo)}`; };
+/** "From ₹1,299", or "12 styles" when nothing in the list has a price. */
+export const fromText = (list: Priced[]) => { const lo = lowestPrice(list); return lo === undefined ? `${list.length} ${list.length === 1 ? 'style' : 'styles'}` : `From ${rupee(lo)}`; };
