@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { byPrice, fromText, lowestPrice, NO_PRICE, priceText, priceWithin } from '../src/data/price';
+import { byPrice, fromText, HIDE_PRICES, lowestPrice, NO_PRICE, priceText, priceWithin, withoutPrice } from '../src/data/price';
+import type { Product } from '../src/data/mock';
 import { GENZ_DROP, GENZ_DROP_SWATCH } from '../src/data/genzDrop';
 
 const registry = readFileSync('src/data/images.drop.ts', 'utf8');
@@ -38,5 +39,15 @@ test('a dress with no price never reads as free or cheap', () => {
   assert.deepEqual([none, b, a].sort(byPrice('low')), [a, b, none]);
   assert.deepEqual([none, a, b].sort(byPrice('high')), [b, a, none]);
   assert.equal(lowestPrice([none, b]), 3000);
-  assert.equal(fromText([none]), NO_PRICE);
+  assert.equal(fromText([none]), '1 style');
+});
+test('Gen Z hides prices, Classic shows them, and hiding leaves the catalogue numbers alone', () => {
+  assert.deepEqual(HIDE_PRICES, { genz: true, classic: false });
+  const p = { id: 'x', price: 1299, mrp: 1999, variants: [{ id: 'v', extra: 500 }] } as unknown as Product;
+  const shown = withoutPrice(p);
+  assert.equal(priceText(shown), NO_PRICE);
+  assert.equal(shown.mrp, undefined);
+  assert.equal(shown.variants[0].extra, 0);
+  assert.equal(p.price, 1299);
+  assert.equal(p.variants[0].extra, 500);
 });

@@ -16,6 +16,7 @@ import { saveFile } from '@/studio/saveFile';
 import { rupee } from '@/config/pricing';
 import { priceText } from '@/data/price';
 import { useApp } from '@/store/useApp';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import { useShop } from '@/store/useShop';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -128,7 +129,7 @@ export default function Planner() {
     return (
       <Screen header={<BackHeader title={GENZ ? 'Outfit planner' : 'Wedding planner'} />}>
         <Text style={[s.lead, wide && { fontSize: 52, lineHeight: 56 }]}>{GENZ ? 'Big week coming? Plan every fit.' : 'Every function, one plan.'}</Text>
-        <Text style={[s.sub, { fontSize: 15.5, lineHeight: 23, maxWidth: 520, marginTop: 8 }]}>Pick the occasion and the date. We lay out the days, suggest an outfit for each one and keep count of the budget.</Text>
+        <Text style={[s.sub, { fontSize: 15.5, lineHeight: 23, maxWidth: 520, marginTop: 8 }]}>Pick the occasion and the date. We lay out the days, {PRICES_HIDDEN ? 'and suggest an outfit for each one.' : 'suggest an outfit for each one and keep count of the budget.'}</Text>
         {piece ? <Text style={[s.sub, { color: colors.primary, fontSize: 15, marginTop: 10 }]}>{piece.title} is ready to add once you pick a date.</Text> : null}
         <View style={[{ gap: 12, marginTop: 24 }, wide && { flexDirection: 'row' }]}>
           {presets.map((p, i) => (
@@ -173,16 +174,24 @@ export default function Planner() {
           <Button title="Add a day" icon="add" kind="outline" onPress={() => setOpen({ kind: 'add' })} />
         </View>
         <View style={[s.side, wide && { flex: 1 }]}>
-          <Head title="Budget" />
-          <Row gap={6} style={s.budget}>
-            <Text style={s.rs}>₹</Text>
-            <TextInput value={plan.budget ? plan.budget.toLocaleString('en-IN') : ''} onChangeText={(v) => { const n = Math.min(9999999, parseInt(v.replace(/\D/g, ''), 10) || 0); setPlan((x) => ({ ...x, budget: n })); }} keyboardType="number-pad" placeholder="Set a budget" placeholderTextColor={MUTED} accessibilityLabel="Total budget in rupees" style={[s.bIn, { outlineStyle: 'none' } as object]} />
-          </Row>
-          {plan.budget ? <View style={s.bar}><View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, (t.spent / plan.budget) * 100)}%`, backgroundColor: over ? colors.maroon : colors.primary }} /></View> : null}
+          {PRICES_HIDDEN ? <Head title="Your plan" /> : (
+            <>
+              <Head title="Budget" />
+              <Row gap={6} style={s.budget}>
+                <Text style={s.rs}>₹</Text>
+                <TextInput value={plan.budget ? plan.budget.toLocaleString('en-IN') : ''} onChangeText={(v) => { const n = Math.min(9999999, parseInt(v.replace(/\D/g, ''), 10) || 0); setPlan((x) => ({ ...x, budget: n })); }} keyboardType="number-pad" placeholder="Set a budget" placeholderTextColor={MUTED} accessibilityLabel="Total budget in rupees" style={[s.bIn, { outlineStyle: 'none' } as object]} />
+              </Row>
+              {plan.budget ? <View style={s.bar}><View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, (t.spent / plan.budget) * 100)}%`, backgroundColor: over ? colors.maroon : colors.primary }} /></View> : null}
+            </>
+          )}
           <Row style={{ justifyContent: 'space-between', marginTop: 12 }}><Text style={s.sub}>Outfits chosen</Text><Text style={s.num}>{t.done} of {events.length}</Text></Row>
-          <Row style={{ justifyContent: 'space-between', marginTop: 6 }}><Text style={s.sub}>Total so far</Text><Text style={s.num}>{rupee(t.spent)}</Text></Row>
-          {unpriced ? <Text style={[s.sub, { marginTop: 6 }]}>{unpriced} {unpriced === 1 ? 'outfit has' : 'outfits have'} no price yet and {unpriced === 1 ? 'is' : 'are'} not in this total</Text> : null}
-          {t.left !== null ? <Row style={{ justifyContent: 'space-between', marginTop: 6 }}><Text style={s.sub}>{over ? 'Over budget by' : 'Left to spend'}</Text><Text style={[s.num, over && { color: colors.maroon }]}>{rupee(Math.abs(t.left))}</Text></Row> : null}
+          {PRICES_HIDDEN ? null : (
+            <>
+              <Row style={{ justifyContent: 'space-between', marginTop: 6 }}><Text style={s.sub}>Total so far</Text><Text style={s.num}>{rupee(t.spent)}</Text></Row>
+              {unpriced ? <Text style={[s.sub, { marginTop: 6 }]}>{unpriced} {unpriced === 1 ? 'outfit has' : 'outfits have'} no price yet and {unpriced === 1 ? 'is' : 'are'} not in this total</Text> : null}
+              {t.left !== null ? <Row style={{ justifyContent: 'space-between', marginTop: 6 }}><Text style={s.sub}>{over ? 'Over budget by' : 'Left to spend'}</Text><Text style={[s.num, over && { color: colors.maroon }]}>{rupee(Math.abs(t.left))}</Text></Row> : null}
+            </>
+          )}
           <Button title="Fill the empty days for me" style={{ marginTop: 16 }} disabled={t.done === events.length} onPress={() => setPlan((x) => { let next = x; for (const e of sorted(x.events)) if (!e.productId) { const best = suggestFor(e, next, list, 1)[0]; if (best) next = { ...next, events: next.events.map((y) => (y.id === e.id ? { ...y, productId: best.id } : y)) }; } return next; })} />
           <Button title="Add to my calendar" icon="event" kind="outline" style={{ marginTop: 10 }} onPress={exportIcs} />
           <Button title="Dress the whole family to match" kind="ghost" style={{ marginTop: 6 }} onPress={() => router.push('/group')} />

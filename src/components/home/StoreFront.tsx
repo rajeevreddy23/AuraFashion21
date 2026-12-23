@@ -20,6 +20,7 @@ import { useApp } from '@/store/useApp';
 import { inMode, Product } from '@/data/mock';
 import { rupee } from '@/config/pricing';
 import { fromText, priceText, priceWithin } from '@/data/price';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import { IMAGES } from '@/data/images';
 
 const INK = colors.onSurface;
@@ -249,7 +250,7 @@ export function DealTiles() {
   }, [list, wide]);
   return (
     <View style={s.dealBox}>
-      <StoreHeading title="Deals for you" sub="Picked from today's prices" more={goShop()} />
+      <StoreHeading title={PRICES_HIDDEN ? 'Shop by type' : 'Deals for you'} sub={PRICES_HIDDEN ? 'Every kind of fit in the drop' : "Picked from today's prices"} more={goShop()} />
       <View style={s.dealGrid}>
         {tiles.map((t) => (
           <View key={t.cat} style={{ width: wide ? '25%' : '50%', padding: 5 }}>
@@ -357,12 +358,13 @@ export function ProductRail({ title, sub, items, more }: { title: string; sub?: 
 }
 
 /* ------------------------------------------------------------------ price bands */
-export const PRICE_BANDS = [
+const BANDS: { id: string; label: string; min?: number; max?: number }[] = [
   { id: 'u2', label: 'Under ₹1,999', max: 1999 },
   { id: 'u5', label: 'Under ₹4,999', max: 4999 },
   { id: 'u10', label: 'Under ₹9,999', max: 9999 },
   { id: 'p10', label: '₹10,000 & above', min: 10000 },
-] as const;
+];
+export const PRICE_BANDS = PRICES_HIDDEN ? [] : BANDS;
 
 export function PriceBands() {
   const list = useCatalogue();

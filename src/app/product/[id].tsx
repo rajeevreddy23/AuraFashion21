@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { colors, radius, shadow } from '@/theme';
+import { colors, GENZ, radius, shadow } from '@/theme';
 import { BackHeader, Button, Divider, IconBtn, Notice, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
@@ -14,7 +14,9 @@ import { ProductRails, ServiceStrip } from '@/components/product/Extras';
 import { Closer, PairRails, SizeFinder, WearIt } from '@/components/product/Smart';
 import { CompareTray } from '@/components/next/CompareTray';
 import { Seo } from '@/components/Seo';
-import { shareLink } from '@/smart/share';
+import { shareLink, SITE } from '@/smart/share';
+import { findSimilarUrl } from '@/smart/lens';
+import { toUrl } from '@/services/freeTryOn';
 import { useShop } from '@/store/useShop';
 
 const CHART = [
@@ -54,6 +56,9 @@ export default function ProductDetail() {
   const price = p.price === undefined ? undefined : p.price + variant.extra;
   const mrp = p.mrp && price !== undefined ? p.mrp + variant.extra : undefined;
   const off = mrp && price !== undefined ? Math.round((1 - price / mrp) * 100) : 0;
+  // a side-by-side sheet or a close-up confuses a photo search, so those use the main photo
+  const shot = shots[Math.min(img, shots.length - 1)];
+  const onLens = () => Linking.openURL(findSimilarUrl(toUrl(WIDE_SHOT.test(shot) ? variant.image : shot), `${p.color} ${p.title}`, SITE)).catch(() => toast('Could not open Google Lens'));
   const outOfStock = variant.stock <= 0;
 
   const tryOn = (mode: 'normal' | 'dual' | 'hd') => {
@@ -156,6 +161,16 @@ export default function ProductDetail() {
         <Row gap={6} style={{ flexWrap: 'wrap' }}>
           {p.tags.map((t) => <Tag key={t} label={t} />)}
         </Row>
+        {GENZ ? (
+          <Pressable onPress={onLens} style={st.lens} accessibilityRole="link" accessibilityLabel="Find where similar pieces are sold, opens Google Lens in a new tab">
+            <Icon name="center_focus_strong" size={24} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <T v="titleSm">See where to find it</T>
+              <T v="bodySm" color={colors.onSurfaceVariant}>Search this photo in Google Lens for shops with similar pieces</T>
+            </View>
+            <Icon name="open_in_new" size={18} color={colors.onSurfaceVariant} />
+          </Pressable>
+        ) : null}
 
         <Divider style={{ marginVertical: 6 }} />
         <Row style={{ justifyContent: 'space-between' }}>
@@ -258,6 +273,7 @@ export default function ProductDetail() {
 }
 
 const st = StyleSheet.create({
+  lens: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surfaceLow },
   wideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 24, paddingHorizontal: 24, paddingTop: 24 },
   galleryWide: { width: '46%', maxWidth: 560, borderRadius: radius.lg, overflow: 'hidden' },
   aiTag: { position: 'absolute', left: 12, top: 12, flexDirection: 'row', gap: 4, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.base },

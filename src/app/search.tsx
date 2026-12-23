@@ -14,10 +14,11 @@ import { smartSearch, understood } from '@/smart/search';
 import { FAMILY_INFO, Family, familyOf } from '@/smart/colour';
 import { byPrice, priceText } from '@/data/price';
 import { useApp } from '@/store/useApp';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import { useShop } from '@/store/useShop';
 
 const EXAMPLES = GENZ
-  ? ['black co-ords under 3000', 'something for a concert', 'pink dress for date night', 'gym set in green', 'saree for bestie’s wedding']
+  ? [PRICES_HIDDEN ? 'black co-ords for a party' : 'black co-ords under 3000', 'something for a concert', 'pink dress for date night', 'gym set in green', 'saree for bestie’s wedding']
   : ['red saree for a wedding', 'yellow outfit for haldi', 'cotton kurti under 1500', 'emerald lehenga', 'office wear under 2500'];
 const SORTS = ['Best match', 'Price: low', 'Price: high', 'Rating'] as const;
 const PAGE = 40;
@@ -47,6 +48,7 @@ export default function Search() {
   }, [text, list]);
   const families = useMemo(() => { const m = new Map<Family, number>(); list.forEach((p) => { const f = familyOf(p.color); m.set(f, (m.get(f) ?? 0) + 1); }); return [...m.entries()].filter(([f, c]) => c > 2 && f !== 'multi').sort((a, b) => b[1] - a[1]).map(([f]) => f); }, [list]);
   const seen = useMemo(() => recent.flatMap((id) => products.find((p) => p.id === id) ?? []).slice(0, 12), [recent, products]);
+  const sorts = SORTS.filter((x) => (x !== 'Rating' || res?.hits.some((p) => p.reviews)) && (!PRICES_HIDDEN || !/Price/.test(x)));
   const run = (t: string) => { setText(t); setQ(t); searched(t); };
 
   return (
@@ -83,7 +85,7 @@ export default function Search() {
             </View>
           ) : null}
           <View>
-            <Head title={GENZ ? 'Just say it' : 'Ask in your own words'} sub="Mix colour, occasion, fabric and price in one line." />
+            <Head title={GENZ ? 'Just say it' : 'Ask in your own words'} sub={PRICES_HIDDEN ? 'Mix colour, occasion and fabric in one line.' : 'Mix colour, occasion, fabric and price in one line.'} />
             <View>
               {EXAMPLES.map((x) => (
                 <Pressable key={x} onPress={() => run(x)} style={s.ex} accessibilityRole="button">
@@ -126,7 +128,7 @@ export default function Search() {
             <>
               <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 12 }}>
                 <Text style={s.count} accessibilityLiveRegion="polite">{hits.length} {hits.length === 1 ? 'piece' : 'pieces'}</Text>
-                <Row gap={6} style={{ flexWrap: 'wrap' }}>{SORTS.filter((x) => x !== 'Rating' || res.hits.some((p) => p.reviews)).map((x) => <Chip key={x} label={x} active={sort === x} onPress={() => setSort(x)} />)}</Row>
+                <Row gap={6} style={{ flexWrap: 'wrap' }}>{sorts.length > 1 && sorts.map((x) => <Chip key={x} label={x} active={sort === x} onPress={() => setSort(x)} />)}</Row>
               </Row>
               <Grid items={hits.slice(0, n)} />
               {hits.length > n ? <Button title={`Show more (${hits.length - n} left)`} kind="outline" style={{ alignSelf: 'center', marginTop: 16 }} onPress={() => setN(n + PAGE)} /> : null}

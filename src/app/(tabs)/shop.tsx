@@ -14,6 +14,7 @@ import { Button, Chip, Row, Screen, T, useColumns } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { ProductCard, SearchBar, TopBar } from '@/components/shop';
 import { useApp } from '@/store/useApp';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import { smartSearch } from '@/smart/search';
 import { CategoryLine } from '@/components/next/HomeBlocks';
 
@@ -55,6 +56,7 @@ export default function Shop() {
     if (sort === 'Discount') l = [...l].sort((a, b) => discountOf(b) - discountOf(a));
     return applyFilter(l, filter);
   }, [products, cat, q, sort, band, filter]);
+  const sorts = SORTS.filter((x) => (x !== 'Rating' || products.some((p) => p.reviews)) && (!PRICES_HIDDEN || !/Price|Discount/.test(x)));
   const nFilters = filterCount(filter);
   const browsing = !q && cat === 'All' && !band && !nFilters;
   const yours = useMemo(() => [...products].filter((p) => p.customizable).sort(byRank).slice(0, 12), [products]);
@@ -90,15 +92,17 @@ export default function Shop() {
         <CategoryCircles active={cat} onPick={setCat} />
       </View>
       {browsing ? <><DealTiles /><SplitBanners /><OfferTags />{FRESH ? <View style={{ marginTop: 26 }}><Deals /></View> : <DealOfTheDay />}<ProductRail title="Made your way" sub="Change the colour, sleeves or border before you order" items={yours} more={() => setFilter({ ...NO_FILTER, custom: true })} /><ProductRail title="Best value under ₹2,999" sub="Great picks that are easy on the wallet" items={value} more={() => setBand('u5')} /></> : null}
-      <SortFilterBar sortLabel={sort} onSort={() => { setShowSort(!showSort); setShowFilter(false); }} filters={nFilters} open={showFilter} onFilter={() => { setShowFilter(!showFilter); setShowSort(false); }} />
+      <SortFilterBar sortLabel={sorts.length > 1 ? sort : undefined} onSort={() => { setShowSort(!showSort); setShowFilter(false); }} filters={nFilters} open={showFilter} onFilter={() => { setShowFilter(!showFilter); setShowSort(false); }} />
       {showFilter ? <FilterPanel base={products} value={filter} onApply={(f) => { setFilter(f); setShowFilter(false); }} onClose={() => setShowFilter(false)} /> : null}
       <AppliedFilters f={filter} onChange={setFilter} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
-        {PRICE_BANDS.map((b) => <Chip key={b.id} label={b.label} active={band === b.id} onPress={() => setBand(band === b.id ? '' : b.id)} />)}
-      </ScrollView>
+      {PRICE_BANDS.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
+          {PRICE_BANDS.map((b) => <Chip key={b.id} label={b.label} active={band === b.id} onPress={() => setBand(band === b.id ? '' : b.id)} />)}
+        </ScrollView>
+      ) : <View style={{ height: 10 }} />}
       {showSort ? (
         <Row gap={8} style={{ marginBottom: 8, flexWrap: 'wrap' }}>
-          {SORTS.filter((x) => x !== 'Rating' || products.some((p) => p.reviews)).map((x) => <Chip key={x} label={x} active={sort === x} onPress={() => { setSort(x); setShowSort(false); }} />)}
+          {sorts.map((x) => <Chip key={x} label={x} active={sort === x} onPress={() => { setSort(x); setShowSort(false); }} />)}
         </Row>
       ) : null}
       <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>

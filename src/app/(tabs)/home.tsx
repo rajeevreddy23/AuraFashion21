@@ -18,6 +18,7 @@ import { Photo } from '@/components/Photo';
 import { ProductCard } from '@/components/shop';
 import { ThemeSwitch, useWide } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import { inMode } from '@/data/mock';
 import { rupee } from '@/config/pricing';
 import { priceText } from '@/data/price';
@@ -102,7 +103,7 @@ function PhoneHeader() {
       </Row>
       <Pressable onPress={() => router.push('/search')} style={[st.search, sticker(3)]} accessibilityRole="search" accessibilityLabel="Search the shop">
         <Icon name="search" size={20} color={INK} />
-        <Text style={st.searchT} numberOfLines={1}>try “black co-ords under 3000”</Text>
+        <Text style={st.searchT} numberOfLines={1}>try “{PRICES_HIDDEN ? 'black co-ords for a party' : 'black co-ords under 3000'}”</Text>
         <Pressable onPress={() => router.push('/tryon/share')} hitSlop={8} style={st.cam} accessibilityLabel="Try a dress from a photo"><Icon name="photo_camera" size={17} color="#fff" /></Pressable>
       </Pressable>
     </View>
@@ -279,35 +280,37 @@ function GenZHome() {
         </PremiumSection>
 
         {/* today's drops */}
-        <FadeInUp delay={240} style={st.sec}>
-          <Title k="TODAY'S DROPS" title="steals ending tonight" more={() => router.push('/(tabs)/shop')} />
-          <Row gap={6} style={{ marginTop: -6, marginBottom: 12 }}>
-            <Text style={st.body}>ends in</Text>
-            {[hh, mm, ss].map((x, k) => (
-              <Row key={k} gap={6}>
-                <View style={[st.clock, sticker(2)]}><Text style={st.clockT}>{x}</Text></View>
-                {k < 2 ? <Text style={st.h3}>:</Text> : null}
-              </Row>
-            ))}
-          </Row>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 8, paddingRight: 8 }}>
-            {deals.map((p, k) => {
-              const cut = discountOf(p);
-              return (
-                <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)}>
-                  <View style={[st.drop, sticker(3), { transform: [{ rotate: k % 2 ? '1.2deg' : '-1.2deg' }] }]}>
-                    <View>
-                      <Photo src={p.image} label={p.title} style={st.dropImg} />
-                      <View style={[st.off, sticker(2)]}><Text style={st.offT}>-{cut}%</Text></View>
+        {deals.length ? (
+          <FadeInUp delay={240} style={st.sec}>
+            <Title k="TODAY'S DROPS" title="steals ending tonight" more={() => router.push('/(tabs)/shop')} />
+            <Row gap={6} style={{ marginTop: -6, marginBottom: 12 }}>
+              <Text style={st.body}>ends in</Text>
+              {[hh, mm, ss].map((x, k) => (
+                <Row key={k} gap={6}>
+                  <View style={[st.clock, sticker(2)]}><Text style={st.clockT}>{x}</Text></View>
+                  {k < 2 ? <Text style={st.h3}>:</Text> : null}
+                </Row>
+              ))}
+            </Row>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 8, paddingRight: 8 }}>
+              {deals.map((p, k) => {
+                const cut = discountOf(p);
+                return (
+                  <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)}>
+                    <View style={[st.drop, sticker(3), { transform: [{ rotate: k % 2 ? '1.2deg' : '-1.2deg' }] }]}>
+                      <View>
+                        <Photo src={p.image} label={p.title} style={st.dropImg} />
+                        <View style={[st.off, sticker(2)]}><Text style={st.offT}>-{cut}%</Text></View>
+                      </View>
+                      <Text style={st.dropT} numberOfLines={1}>{p.title.toLowerCase()}</Text>
+                      <Row gap={6}><Text style={st.dropP}>{priceText(p)}</Text><Text style={st.mrp}>{rupee(p.mrp!)}</Text></Row>
                     </View>
-                    <Text style={st.dropT} numberOfLines={1}>{p.title.toLowerCase()}</Text>
-                    <Row gap={6}><Text style={st.dropP}>{priceText(p)}</Text><Text style={st.mrp}>{rupee(p.mrp!)}</Text></Row>
-                  </View>
-                </PressScale>
-              );
-            })}
-          </ScrollView>
-        </FadeInUp>
+                  </PressScale>
+                );
+              })}
+            </ScrollView>
+          </FadeInUp>
+        ) : null}
 
         {/* studio promo */}
         <FadeInUp delay={300} style={st.sec}>

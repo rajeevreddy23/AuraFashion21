@@ -11,6 +11,7 @@ import { picksFor, profileOf } from '@/smart/taste';
 import { countdown, sorted } from '@/smart/planner';
 import { SHOP_CATS } from '@/data/mock';
 import { useApp } from '@/store/useApp';
+import { PRICES_HIDDEN } from '@/theme/prices';
 import { useShop } from '@/store/useShop';
 import { FromTop, hasCut, Head, Jharokha, Pinned, WallTone } from './kit';
 
@@ -64,12 +65,12 @@ export function NewDoors() {
   );
   const days = plan.events.length ? sorted(plan.events).slice(0, 3).map((e) => e.name) : GENZ ? ['Haldi', 'Sangeet', 'Big day'] : ['Mehendi', 'Sangeet', 'Wedding'];
   const planner = (
-    <Tile key="p" h={h} tone={tones[1]} title={next ? `${next.name}: ${countdown(next.date).toLowerCase()}` : GENZ ? 'Plan every fit' : 'Plan the wedding'} text={next ? 'Open your plan' : 'Dates, outfits and budget'} href="/planner"
+    <Tile key="p" h={h} tone={tones[1]} title={next ? `${next.name}: ${countdown(next.date).toLowerCase()}` : GENZ ? 'Plan every fit' : 'Plan the wedding'} text={next ? 'Open your plan' : PRICES_HIDDEN ? 'Dates and outfits' : 'Dates, outfits and budget'} href="/planner"
       art={<View style={{ position: 'absolute', left: 18, right: 18, bottom: 18, gap: 7 }}>{days.map((d, i) => <View key={d + i} style={[s.dayRow, { backgroundColor: GENZ ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.12)' }]}><View style={[s.dayDot, { backgroundColor: ['#3E7A45', '#8A3FA0', GENZ ? '#E0245A' : '#E3C48A'][i] }]} /><Text style={[s.dayT, { color: tones[1].fg }]} numberOfLines={1}>{d}</Text></View>)}</View>} />
   );
   const fam: Family[] = ['red', 'yellow', 'green', 'blue', 'purple', 'pink', 'metallic', 'black'];
   const search = (
-    <Tile key="s" h={h} tone={tones[2]} title="Just ask" text={GENZ ? '“black co-ords under 3000”' : '“red saree for a wedding”'} href="/search"
+    <Tile key="s" h={h} tone={tones[2]} title="Just ask" text={GENZ ? (PRICES_HIDDEN ? '“black co-ords for a party”' : '“black co-ords under 3000”') : '“red saree for a wedding”'} href="/search"
       art={<View style={s.dots}>{fam.map((f) => <View key={f} style={{ width: wide ? 44 : 30, height: wide ? 44 : 30, borderRadius: 22, backgroundColor: FAMILY_INFO[f].swatch, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }} />)}</View>} />
   );
   const poster = (
