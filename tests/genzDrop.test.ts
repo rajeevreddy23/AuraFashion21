@@ -7,7 +7,7 @@ const registry = readFileSync('src/data/images.drop.ts', 'utf8');
 const shopCats = readFileSync('src/data/mock.ts', 'utf8').match(/genz: \[(.*)\]/)![1];
 
 test('every dress has its own id, title and swatch', () => {
-  assert.equal(GENZ_DROP.length, 101);
+  assert.equal(GENZ_DROP.length, 142);
   assert.equal(new Set(GENZ_DROP.map((p) => p.id)).size, GENZ_DROP.length);
   assert.equal(new Set(GENZ_DROP.map((p) => p.title)).size, GENZ_DROP.length);
   for (const p of GENZ_DROP) assert.match(GENZ_DROP_SWATCH[p.id], /^#[0-9A-F]{6}$/i, p.id);

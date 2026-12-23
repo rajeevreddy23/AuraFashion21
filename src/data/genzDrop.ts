@@ -161,22 +161,97 @@ const FUSION: Row[] = [
   [81, 'Navy Cape & Dhoti-pants Set', 'Navy', '#252C4A', 'Navy embroidered crop top with a matching cape, dhoti pants and a blush dupatta.'],
 ];
 
+/**
+ * More dresses from the same dataset (sets 201+). Most of these photos are only 240px previews, so they look
+ * soft when shown large. To sharpen one, save the full-size photo over the same file name.
+ */
+type MoreType = DropType | 'dress' | 'gown' | 'tailored';
+const MORE_TYPES: Record<MoreType, (typeof TYPES)[DropType]> = {
+  ...TYPES,
+  dress: { category: 'Dresses', price: 3499, fabric: 'Woven Fabric', tags: ['Soft Girl', 'Romantic'] },
+  gown: { category: 'Gowns', price: 4999, fabric: 'Satin Drape', tags: ['Indo-western', 'Festive', 'Drape'] },
+  tailored: { category: 'Pant Sets', price: 4999, fabric: 'Tailored Suiting', tags: ['Tailored', 'Old Money'] },
+};
+const knit = (set: number, title: string, color: string, swatch: string, seams: string): Row =>
+  [set, `${title} 4-piece Active Set`, color, swatch, `Zip jacket, sports bra, high-waist leggings and biker shorts in ${title.toLowerCase()} stretch knit, with ${seams}.`, { fabric: 'Stretch Knit' }];
+const MORE: [MoreType, Row[]][] = [
+  ['y2k', [
+    [225, 'Racer Zip Vest & White Cargo Set', 'Blue', '#1F8FCB', 'Cropped blue and white zip vest with a varsity patch and white drawstring cargos.'],
+    [203, 'Red Moto Vest & Flame Denim Mini', 'Red', '#8E1F2A', 'Cropped red leather-look moto vest with a charcoal denim mini skirt embroidered with flames.', { fabric: 'Leather-look & Denim' }],
+    [212, 'Violet Cowl Halter & Light-wash Jeans', 'Purple', '#6E3A9E', 'Violet satin halter with a chain neck and pointed hem, with light-wash baggy jeans.', { fabric: 'Satin & Denim' }],
+    [213, 'Moon & Star Off-shoulder & Denim Mini', 'Periwinkle', '#7E86BE', 'Periwinkle off-shoulder top with a rhinestone moon and star, a lace edge and a black wrap denim mini.'],
+    [219, 'Turquoise Crochet Halter & Khaki Cargos', 'Turquoise', '#3FB3B5', 'Turquoise crochet halter with a tie front and khaki cargo trousers.', { fabric: 'Crochet & Twill' }],
+    [223, 'Sage Lace-up Top & Bronze Cargo Mini', 'Sage', '#7C9484', 'Sage ribbed long-sleeve top with a lace-up keyhole and a belted bronze cargo mini skirt.', { fabric: 'Rib Knit & Metallic Twill' }],
+    [224, 'Crown Zip Polo & White Cargo Mini', 'Lilac', '#A868C4', 'Lilac cropped zip polo with a rhinestone crown and white piping, with a white cargo mini skirt.'],
+    [231, 'Chartreuse Star Hoodie & Black Cargos', 'Lime', '#C6CC35', 'Cropped chartreuse zip hoodie with a star patch and black cargos with contrast side piping.', { fabric: 'Fleece & Twill' }],
+    [233, 'Cortland 48 Hoodie & Khaki Carpenter Set', 'Grey', '#55565B', 'Charcoal and maroon "CORTLAND 48" varsity hoodie with relaxed khaki carpenter trousers.', { fabric: 'Fleece & Canvas' }],
+    [238, 'Pink Bell-sleeve Top & Chocolate Flares', 'Pink', '#EDAFB6', 'Off-shoulder pink top with lace-trimmed bell sleeves and a butterfly motif, with chocolate chain-detail flares.'],
+  ]],
+  ['sequin', [
+    [201, 'Emerald & Silver Corset Skater Dress', 'Emerald', '#0F4F45', 'Strapless emerald sequin corset dress with silver satin binding, waist cut-outs and a godet skirt.', { category: 'Dresses', tags: ['Sequin', 'A-line', 'Party Wear'] }],
+    [202, 'Emerald & Black Strappy Mini', 'Emerald', '#12463C', 'Emerald sequin mini with black satin double straps, a keyhole front and one side cut-out.'],
+    [205, 'Ruby & Silver Keyhole Corset Mini', 'Red', '#A31C2B', 'Ruby sequin corset mini with silver satin straps, a keyhole front and contrast skirt panels.'],
+    [206, 'Violet One-Sleeve Cut-out Mini', 'Purple', '#55256F', 'Violet sequin mini with one long sleeve, a side cut-out and a hem slit.'],
+    [207, 'Cobalt & Black Halter Mini', 'Blue', '#1B3FA0', 'Cobalt sequin halter mini framed in black satin, with side cut-outs and a front slit.'],
+    [215, 'Iridescent Tuxedo Corset Mini', 'Iridescent', '#E3DCE8', 'Iridescent sequin corset mini with a black satin tuxedo collar and a waist cut-out.'],
+    [220, 'Gunmetal & Emerald Corset Mini', 'Gunmetal', '#6A6B6C', 'Gunmetal sequin corset mini with emerald satin straps, cut-outs and curved hip panels.'],
+    [222, 'Champagne & Plum One-Shoulder Mini', 'Champagne', '#BE9577', 'One-shoulder champagne sequin mini with plum satin boning lines, a side cut-out and a hem slit.'],
+    [226, 'Midnight Strapless Skater Dress', 'Navy', '#1C2547', 'Strapless navy sequin dress with satin cups, waist cut-outs and a flared skirt.', { category: 'Dresses', tags: ['Sequin', 'A-line', 'Party Wear'] }],
+    [240, 'Plum & Lilac Choker Corset Mini', 'Plum', '#4D1F3D', 'Plum sequin corset mini with lilac satin binding, a matching choker and strappy side detail.'],
+  ]],
+  ['dress', [
+    [204, 'Aqua Lace-trim Trench Dress', 'Aqua', '#A5D6DA', 'Double-breasted aqua trench dress with lace-trimmed lapels and hem, pearl-look buttons and a tie belt.'],
+    [218, 'Rosebud Ruffle-strap Midi', 'Cream', '#F1E0D6', 'Cream rosebud-print midi with ruffled straps, pink ribbon bows and a lace hem.'],
+    [221, 'Peach Satin Slip Midi', 'Peach', '#F2BC8C', 'Peach satin slip midi with a lace neckline, a lace-trimmed slit and small bows.', { fabric: 'Satin & Lace' }],
+    [234, 'Bluebell Wrap Midi', 'Ivory', '#DEDACB', 'Ivory bluebell-print wrap midi with puff sleeves, a waist tie and a ruffled hem.'],
+    [235, 'Blush One-shoulder Flutter Midi', 'Blush Pink', '#DDB3B5', 'Blush one-shoulder midi with a flutter sleeve, a draped tie waist and a lace-trimmed hem.', { fabric: 'Satin & Lace' }],
+    [236, 'Mint Garden Tiered Dress', 'Mint', '#A3CDCB', 'Mint tiered dress with lace bands, ruffled sleeves and a hem of embroidered flowers.'],
+    [239, 'Peach Bow Corset Mini', 'Peach', '#F3C5B2', 'Strapless peach corset mini with a lace edge, satin bows and a pleated full skirt.'],
+  ]],
+  ['active', [
+    knit(208, 'Moss Green', 'Olive', '#8A9A3C', 'dark contrast seams'),
+    knit(210, 'Cobalt Blue', 'Blue', '#2459A8', 'white contrast seams'),
+    knit(217, 'Deep Plum', 'Plum', '#3F2540', 'pale contrast seams'),
+    knit(241, 'Powder Blue', 'Blue', '#A5C8E8', 'navy contrast seams'),
+  ]],
+  ['tailored', [
+    [214, 'Bow Blouse & Camel Culotte Set', 'Navy', '#22263A', 'Navy single-breasted blazer, ivory bow-neck blouse and camel wide-leg culottes.'],
+    [228, 'Oatmeal Cardigan & Pleated Trouser Set', 'Beige', '#D9C9AE', 'Oatmeal button cardigan over an ivory shirt, with matching pleated trousers.', { fabric: 'Knit & Suiting' }],
+    [229, 'Gold-button Blazer & Cream Culotte Set', 'Navy', '#1F2540', 'Double-breasted navy blazer with gold-tone buttons, a camel blouse and cream culottes.'],
+    [232, 'Ivory One-button Trouser Suit', 'Ivory', '#EADFC9', 'Ivory one-button blazer with matching straight trousers and a soft camisole.'],
+    [216, 'Camel Cardigan & Cream Midi Skirt Set', 'Camel', '#C09A78', 'Camel rib cardigan over an ivory shirt, with a pleated cream midi skirt.', { category: 'Co-ords', fabric: 'Knit & Cotton' }],
+    [237, 'Garnet Waistcoat & Pleated Skirt Set', 'Burgundy', '#7E1C2A', 'Cropped garnet double-breasted waistcoat and a pleated midi skirt, both edged in contrast piping.', { category: 'Co-ords' }],
+  ]],
+  ['gown', [
+    [209, 'Sapphire Draped Saree Gown', 'Royal Blue', '#22399A', 'Sapphire pre-draped saree gown with a cowl neck and an embellished border.'],
+    [227, 'Aubergine Cape-sleeve Gown', 'Aubergine', '#432338', 'Aubergine high-neck gown with one cape sleeve, an embellished belt and a front slit.'],
+    [230, 'Rose Ruffle Saree Gown', 'Rose Pink', '#DFA3A2', 'Rose pre-draped saree gown with sheer sleeves, an embroidered belt and a ruffled front.'],
+  ]],
+  ['fusion', [
+    [211, 'Olive Cape-sleeve & Dhoti-pants Set', 'Olive', '#525430', 'Olive crop top with one cape sleeve, gold-tone embroidery and a sheer drape, with dhoti pants.'],
+  ]],
+];
+
 const pad = (set: number) => String(set).padStart(3, '0');
 const key = (set: number, view: string) => `drop-${pad(set)}-${view}`;
 /** Dresses that came with only some of the photos. */
-const PARTIAL: Record<number, string[]> = { 42: [], 96: ['detail1', 'detail2'], 106: ['detail1'], 64: [], 81: [] };
-const galleryOf = (set: number) => (PARTIAL[set] ?? ['back', 'views', 'detail1', 'detail2']).map((x) => key(set, x));
+const PARTIAL: Record<number, string[]> = { 42: [], 96: ['detail1', 'detail2'], 106: ['detail1'], 64: [], 81: [],
+  201: ['views', 'detail1', 'detail2'], 204: ['views', 'detail1', 'detail2'], 205: ['views', 'detail1', 'detail2'], 207: ['views', 'detail1', 'detail2'],
+  208: ['detail1'], 209: ['back', 'views', 'detail1'], 210: ['detail1'], 217: ['views'], 222: ['views', 'detail1', 'detail2'], 226: ['views', 'detail1', 'detail2'],
+  227: ['views', 'detail1', 'detail2'], 231: ['back'], 233: ['views'], 238: ['back', 'detail1'], 241: ['views'],
+};
+const galleryOf = (set: number) => (PARTIAL[set] ?? (set > 200 ? ['views', 'detail1'] : ['back', 'views', 'detail1', 'detail2'])).map((x) => key(set, x));
 
 const ALL: [DropType, Row[]][] = [
   ['y2k', Y2K], ['sequin', SEQUIN], ['festival', FESTIVAL], ['active', ACTIVE], ['academia', ACADEMIA], ['grunge', GRUNGE], ['saree', SAREE], ['fusion', FUSION],
 ];
-const built = ALL.map(([type, rows]) =>
+const build = (list: [MoreType, Row[]][]) => list.map(([type, rows]) =>
   rows.map(([set, title, color, , description, more]) => ({
     id: `gd${pad(set)}`,
     title,
     boutique: 'Aura Studios',
     boutiqueId: 'aura',
-    ...TYPES[type],
+    ...MORE_TYPES[type],
     ...more,
     color,
     rating: 0,
@@ -189,5 +264,7 @@ const built = ALL.map(([type, rows]) =>
   })));
 
 /** One of each type in turn, so the first rows of the shop show the whole range. */
-export const GENZ_DROP = Array.from({ length: Math.max(...built.map((l) => l.length)) }, (_, i) => built.flatMap((l) => l.slice(i, i + 1))).flat();
-export const GENZ_DROP_SWATCH: Record<string, string> = Object.fromEntries(ALL.flatMap(([, rows]) => rows.map((r) => [`gd${pad(r[0])}`, r[3]])));
+const mix = <T,>(lists: T[][]) => Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) => lists.flatMap((l) => l.slice(i, i + 1))).flat();
+/** The newer sets come last, because most of their photos are small. */
+export const GENZ_DROP = [...mix(build(ALL)), ...mix(build(MORE))];
+export const GENZ_DROP_SWATCH: Record<string, string> = Object.fromEntries([...ALL, ...MORE].flatMap(([, rows]) => rows.map((r) => [`gd${pad(r[0])}`, r[3]])));
