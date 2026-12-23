@@ -12,6 +12,7 @@ import { useApp } from '@/store/useApp';
 import { useNotices } from '@/services/notices';
 import { canSetMaterial, isPaid, useOrderList } from '@/services/customOrders';
 import { COMMERCE, rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { earnings } from '@/smart/orders';
 
 export default function BoutiqueDashboard() {
@@ -100,7 +101,7 @@ export default function BoutiqueDashboard() {
             <Card key={p.id} onPress={() => router.push(`/product/${p.id}`)}>
               <Row gap={12}>
                 <Photo src={p.image} label="" rounded={radius.base} style={{ width: 56, height: 70 }} />
-                <View style={{ flex: 1 }}><T v="titleSm" numberOfLines={1}>{p.title}</T><Num v="bodySm" color={colors.onSurfaceVariant}>{rupee(p.price)} • {p.category}</Num></View>
+                <View style={{ flex: 1 }}><T v="titleSm" numberOfLines={1}>{p.title}</T><Num v="bodySm" color={colors.onSurfaceVariant}>{priceText(p)} • {p.category}</Num></View>
                 <Icon name="chevron_right" color={colors.outline} />
               </Row>
             </Card>

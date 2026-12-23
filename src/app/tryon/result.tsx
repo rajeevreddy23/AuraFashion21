@@ -9,6 +9,7 @@ import { Photo } from '@/components/Photo';
 import { useGarment } from '@/components/tryon/GarmentSummary';
 import { useApp } from '@/store/useApp';
 import { RETENTION, rupee } from '@/config/pricing';
+import { NO_PRICE } from '@/data/price';
 import { tryOn } from '@/services/api';
 
 const ANGLES = ['Front Drape', 'Close-Up Zari', 'Side Flow', 'Garment Flat'];
@@ -22,8 +23,8 @@ export default function Result() {
   const g = useGarment();
   const p = t.productId ? products.find((x) => x.id === t.productId) : undefined;
   const v = p ? p.variants.find((x) => x.id === t.variantId) ?? p.variants[0] : undefined;
-  const unit = p && v ? p.price + v.extra : 0;
-  const unitMrp = p?.mrp && v ? p.mrp + v.extra : undefined;
+  const unit = p && v && p.price !== undefined ? p.price + v.extra : undefined;
+  const unitMrp = p?.mrp && v && unit !== undefined ? p.mrp + v.extra : undefined;
   const [angle, setAngle] = useState(0);
   const [showOriginal, setShowOriginal] = useState(false);
   const [split, setSplit] = useState(false);
@@ -111,9 +112,9 @@ export default function Result() {
         {p ? <T v="bodySm" color={colors.onSurfaceVariant}>{p.color} {p.fabric}</T> : null}
         {p ? (
           <Row gap={10} style={{ marginTop: 6 }}>
-            <Num v="headlineMd">{rupee(unit)}</Num>
+            <Num v="headlineMd">{unit === undefined ? NO_PRICE : rupee(unit)}</Num>
             {unitMrp ? <Num v="bodyMd" color={colors.outline} style={{ textDecorationLine: 'line-through' }}>{rupee(unitMrp)}</Num> : null}
-            {unitMrp ? <Tag label={`${Math.round((1 - unit / unitMrp) * 100)}% OFF`} color="#fff" bg={colors.maroon} /> : null}
+            {unitMrp ? <Tag label={`${Math.round((1 - unit! / unitMrp) * 100)}% OFF`} color="#fff" bg={colors.maroon} /> : null}
           </Row>
         ) : null}
         <Row gap={10} style={{ marginTop: 10, flexWrap: 'wrap' }}>
@@ -127,7 +128,7 @@ export default function Result() {
         ) : null}
         <View style={{ gap: 10, marginTop: 14 }}>
           {p ? (
-            <Button title={`Buy • ${rupee(unit)}`} icon="shopping_bag" onPress={() => router.push(`/product/${p.id}`)} />
+            <Button title={unit === undefined ? 'See this piece' : `Buy • ${rupee(unit)}`} icon="shopping_bag" onPress={() => router.push(`/product/${p.id}`)} />
           ) : null}
           <Button title="Custom Stitching" icon="design_services" kind="outline" onPress={() => router.push({ pathname: '/custom/request', params: t.designId ? { designId: t.designId } : { productId: t.productId ?? '', variantId: t.variantId ?? '' } })} />
           {t.designId ? <Button title="Back to 3D Studio" icon="view_in_ar" kind="tonal" onPress={() => router.push('/studio/drape')} /> : null}

@@ -20,6 +20,8 @@ import { ThemeSwitch, useWide } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
 import { inMode } from '@/data/mock';
 import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
+import { discountOf } from '@/data/shopFilter';
 import { Image } from 'react-native';
 import { TemplateId } from '@/sketch/types';
 import ClassicHome from '@/components/home/ClassicHome';
@@ -157,7 +159,7 @@ function GenZHome() {
   const [hh, mm, ss] = useCountdown();
   const blossom = useMemo(() => products.filter((p) => p.tags.includes('Blossom Collection')), [products]);
   const street = useMemo(() => products.filter((p) => p.tags.includes('Y2K Street')), [products]);
-  const deals = useMemo(() => [...products].filter((p) => p.mrp).sort((a, b) => b.mrp! / b.price - a.mrp! / a.price).slice(0, 8), [products]);
+  const deals = useMemo(() => [...products].filter((p) => discountOf(p) > 0).sort((a, b) => discountOf(b) - discountOf(a)).slice(0, 8), [products]);
   const boutiques = useMemo(() => Array.from(new Map(products.map((p) => [p.boutiqueId, p.boutique])).entries()).slice(0, 6), [products]);
   const pad = wide ? 32 : 16;
   const cols = width >= 1200 ? 4 : wide ? 3 : 2;
@@ -244,7 +246,7 @@ function GenZHome() {
                   <View style={[st.drop, sticker(3), { transform: [{ rotate: k % 2 ? '1.2deg' : '-1.2deg' }] }]}>
                     <Photo src={p.image} label={p.title} style={st.dropImg} />
                     <Text style={st.dropT} numberOfLines={1}>{p.title}</Text>
-                    <Row gap={6}><Text style={st.dropP}>{rupee(p.price)}</Text>{p.series ? <Text style={[st.mrp, { textDecorationLine: 'none' }]}>{p.series}</Text> : null}</Row>
+                    <Row gap={6}><Text style={st.dropP}>{priceText(p)}</Text>{p.series ? <Text style={[st.mrp, { textDecorationLine: 'none' }]}>{p.series}</Text> : null}</Row>
                   </View>
                 </PressScale>
               ))}
@@ -263,7 +265,7 @@ function GenZHome() {
                   <View style={[st.drop, sticker(3), { transform: [{ rotate: GENZ ? (k % 2 ? '1.2deg' : '-1.2deg') : '0deg' }] }]}>
                     <Photo src={p.image} label={p.title} style={st.dropImg} />
                     <Text style={st.dropT} numberOfLines={1}>{p.title.replace(' Organza Saree', '')}</Text>
-                    <Row gap={6}><Text style={st.dropP}>{rupee(p.price)}</Text>{p.series ? <Text style={[st.mrp, { textDecorationLine: 'none' }]}>{p.series}</Text> : null}</Row>
+                    <Row gap={6}><Text style={st.dropP}>{priceText(p)}</Text>{p.series ? <Text style={[st.mrp, { textDecorationLine: 'none' }]}>{p.series}</Text> : null}</Row>
                   </View>
                 </PressScale>
               ))}
@@ -290,16 +292,16 @@ function GenZHome() {
           </Row>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 8, paddingRight: 8 }}>
             {deals.map((p, k) => {
-              const off = Math.round((1 - p.price / p.mrp!) * 100);
+              const cut = discountOf(p);
               return (
                 <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)}>
                   <View style={[st.drop, sticker(3), { transform: [{ rotate: k % 2 ? '1.2deg' : '-1.2deg' }] }]}>
                     <View>
                       <Photo src={p.image} label={p.title} style={st.dropImg} />
-                      <View style={[st.off, sticker(2)]}><Text style={st.offT}>-{off}%</Text></View>
+                      <View style={[st.off, sticker(2)]}><Text style={st.offT}>-{cut}%</Text></View>
                     </View>
                     <Text style={st.dropT} numberOfLines={1}>{p.title.toLowerCase()}</Text>
-                    <Row gap={6}><Text style={st.dropP}>{rupee(p.price)}</Text><Text style={st.mrp}>{rupee(p.mrp!)}</Text></Row>
+                    <Row gap={6}><Text style={st.dropP}>{priceText(p)}</Text><Text style={st.mrp}>{rupee(p.mrp!)}</Text></Row>
                   </View>
                 </PressScale>
               );

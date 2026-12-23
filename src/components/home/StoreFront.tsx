@@ -19,6 +19,7 @@ import { useWide } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
 import { inMode, Product } from '@/data/mock';
 import { rupee } from '@/config/pricing';
+import { fromText, priceText, priceWithin } from '@/data/price';
 import { IMAGES } from '@/data/images';
 
 const INK = colors.onSurface;
@@ -26,7 +27,7 @@ const MUTED = colors.onSurfaceVariant;
 const RED = colors.maroon;
 const LINE = colors.hairline;
 
-export const off = (p: Product) => (p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0);
+export const off = (p: Product) => (p.mrp && p.price !== undefined && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0);
 const hasPhoto = (p: Product) => !!IMAGES[p.image] || /^https?:/.test(p.image);
 const goShop = (params?: Record<string, string>) => () => router.push(params ? { pathname: '/(tabs)/shop', params } : '/(tabs)/shop');
 const go = (href: string) => () => router.push(href as never);
@@ -40,9 +41,6 @@ export function useCatalogue() {
 function bestOff(list: Product[]) {
   return list.reduce((m, p) => Math.max(m, off(p)), 0);
 }
-function minPrice(list: Product[]) {
-  return list.length ? Math.min(...list.map((p) => p.price)) : 0;
-}
 /** "Min 20% off" when every piece is discounted, otherwise "Up to 25% off", otherwise "From ₹1,299". */
 function offerLine(list: Product[]) {
   if (!list.length) return '';
@@ -51,7 +49,7 @@ function offerLine(list: Product[]) {
   const hi = Math.max(...offs);
   if (lo >= 10) return `Min ${lo}% off`;
   if (hi >= 10) return `Up to ${hi}% off`;
-  return `From ${rupee(minPrice(list))}`;
+  return fromText(list);
 }
 function photoFor(list: Product[], skip = 0) {
   const withPhoto = list.filter(hasPhoto);
@@ -77,7 +75,7 @@ function usePromos(): Promo[] {
       out.push({ id: 'bridal', kicker: 'THE WEDDING STORE', title: 'Bridal Lehengas', offer: offerLine(l), sub: 'Zardozi, zari and velvet from verified boutiques', cta: 'Shop bridal', img: photoFor(l)!, img2: photoFor(l, 1), tone: ['#2A0509', '#6E1622'], go: goShop({ cat: 'Lehenga' }) });
     }
     if (sarees.length) out.push({ id: 'sarees', kicker: 'FESTIVE SAREE WEEK', title: 'Silk, Organza & More', offer: offerLine(sarees), sub: `${sarees.length} handpicked sarees, ready to try on`, cta: 'Shop sarees', img: photoFor(festive.length ? festive : sarees)!, img2: photoFor(sarees, 2), tone: ['#06120E', '#16382B'], go: goShop({ cat: 'Sarees' }) });
-    if (blossom.length) out.push({ id: 'blossom', kicker: 'NEW ARRIVAL · DESIGN SERIES', title: 'The Blossom Collection', offer: `From ${rupee(minPrice(blossom))}`, sub: 'Embroidered organza with hand-finished florals', cta: 'Explore now', img: photoFor(blossom)!, img2: photoFor(blossom, 3), tone: ['#1A0F14', '#4A2633'], go: goShop({ q: 'Blossom' }) });
+    if (blossom.length) out.push({ id: 'blossom', kicker: 'NEW ARRIVAL · DESIGN SERIES', title: 'The Blossom Collection', offer: fromText(blossom), sub: 'Embroidered organza with hand-finished florals', cta: 'Explore now', img: photoFor(blossom)!, img2: photoFor(blossom, 3), tone: ['#1A0F14', '#4A2633'], go: goShop({ q: 'Blossom' }) });
     out.push({ id: 'tryon', kicker: 'ONLY ON DRESSMATE', title: 'Try Before You Buy', offer: `Try-on from ${rupee(tryFrom)}`, sub: 'See any dress on your own photo. Pay only for a finished result.', cta: 'Try it on', img: photoFor(list, 4)!, img2: photoFor(list, 5), tone: ['#050505', '#26282C'], go: go('/tryon/share') });
     out.push({ id: 'group', kicker: 'WEDDINGS · HALDI · FESTIVALS', title: 'Family Theme Outfits', offer: 'Up to 15% off', sub: 'One colour story and one boutique for the whole family', cta: 'Plan outfits', img: photoFor(list, 6)!, img2: photoFor(list, 7), tone: ['#140D02', '#4D3410'], go: go('/group') });
     return out;
@@ -293,8 +291,8 @@ export function MiniCard({ p, w }: { p: Product; w: number }) {
           <Text style={s.miniB} numberOfLines={1}>{p.boutique}</Text>
           <Text style={s.miniT} numberOfLines={1}>{p.title}</Text>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
-            <Text style={s.miniP}>{rupee(p.price)}</Text>
-            {p.mrp && p.mrp > p.price ? <Text style={s.miniM}>{rupee(p.mrp)}</Text> : null}
+            <Text style={s.miniP}>{priceText(p)}</Text>
+            {off(p) ? <Text style={s.miniM}>{rupee(p.mrp!)}</Text> : null}
           </Row>
           <Row gap={4}>
             {p.rating && p.reviews ? (
@@ -368,7 +366,7 @@ export const PRICE_BANDS = [
 
 export function PriceBands() {
   const list = useCatalogue();
-  const bands = PRICE_BANDS.map((b) => ({ ...b, n: list.filter((p) => ('max' in b ? p.price <= b.max : p.price >= b.min)).length })).filter((b) => b.n > 0);
+  const bands = PRICE_BANDS.map((b) => ({ ...b, n: list.filter((p) => priceWithin(p, b)).length })).filter((b) => b.n > 0);
   if (!bands.length) return null;
   return (
     <View style={s.sec}>

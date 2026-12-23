@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { byPrice, fromText, lowestPrice, NO_PRICE, priceText, priceWithin } from '../src/data/price';
 import { GENZ_DROP, GENZ_DROP_SWATCH } from '../src/data/genzDrop';
 
 const registry = readFileSync('src/data/images.drop.ts', 'utf8');
@@ -23,4 +24,19 @@ test('every dress type has a shop filter', () => {
 });
 test('nothing claims a discount or a rating it does not have', () => {
   for (const p of GENZ_DROP) { assert.equal(p.rating, 0); assert.ok(!('mrp' in p)); }
+});
+test('the newer dresses have no price, and the older ones keep theirs', () => {
+  const isNew = (id: string) => Number(id.slice(2)) > 200;
+  assert.equal(GENZ_DROP.filter((p) => isNew(p.id)).length, 41);
+  for (const p of GENZ_DROP) assert.equal(p.price === undefined, isNew(p.id), p.id);
+});
+test('a dress with no price never reads as free or cheap', () => {
+  const none = { price: undefined }, a = { price: 900 }, b = { price: 3000 };
+  assert.equal(priceText(none), NO_PRICE);
+  assert.ok(!priceWithin(none, { max: 1999 }) && !priceWithin(none, { min: 1 }) && priceWithin(none, {}));
+  assert.ok(priceWithin(a, { max: 900 }) && !priceWithin(b, { max: 1999 }));
+  assert.deepEqual([none, b, a].sort(byPrice('low')), [a, b, none]);
+  assert.deepEqual([none, a, b].sort(byPrice('high')), [b, a, none]);
+  assert.equal(lowestPrice([none, b]), 3000);
+  assert.equal(fromText([none]), NO_PRICE);
 });

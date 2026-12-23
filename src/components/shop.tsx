@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors, fonts, radius, shadow } from '@/theme';
 import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { Product } from '@/data/mock';
 import { useApp } from '@/store/useApp';
 import { Icon } from './Icon';
@@ -14,7 +15,7 @@ import { IMAGES } from '@/data/images';
 import { productArt } from '@/data/productArt';
 import { GarmentArt } from '@/sketch/DesignTile';
 import { Button, IconBtn, Num, Row, T, Tag } from './ui';
-import { deliveryBy } from '@/data/shopFilter';
+import { deliveryBy, discountOf } from '@/data/shopFilter';
 
 const DELIVERY = deliveryBy();
 
@@ -70,7 +71,7 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
   const wish = useApp((s) => s.wishlist.includes(p.id));
   const toggle = useApp((s) => s.toggleWish);
   const price = useApp((s) => s.prices.normal.price);
-  const off = p.mrp ? Math.round((1 - p.price / p.mrp) * 100) : 0;
+  const off = discountOf(p);
   const best = !compact && p.reviews >= 300 && p.rating >= 4.6;
   const stock = p.variants?.length ? p.variants.reduce((a, v) => a + (v.stock ?? 5), 0) : 0;
   // with a mouse, resting on a card shows its second photo
@@ -90,7 +91,7 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
         <T v="titleSm" numberOfLines={1}>{p.title}</T>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={6}>
-            <Num v="titleLg" style={{ fontSize: 17 }}>{rupee(p.price)}</Num>
+            <Num v="titleLg" style={{ fontSize: p.price === undefined ? 13 : 17 }}>{priceText(p)}</Num>
             {p.mrp && !compact ? <Num v="bodySm" color={colors.outline} style={{ textDecorationLine: 'line-through' }}>{rupee(p.mrp)}</Num> : null}
           </Row>
           {compact ? <T v="labelSm" color={colors.onSurfaceVariant}>AI Ready</T> : null}
@@ -112,7 +113,7 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
             <T v="labelSm" color={colors.onSurfaceVariant} numberOfLines={1}>Verified boutique</T>
           </Row>
         ) : null}
-        {!compact ? <T v="labelSm" color={colors.onSurfaceVariant} numberOfLines={1}>Free delivery by <T v="labelSm" color={colors.onSurface} style={{ fontFamily: fonts.bodySemi }}>{DELIVERY}</T></T> : null}
+        {!compact && p.price !== undefined ? <T v="labelSm" color={colors.onSurfaceVariant} numberOfLines={1}>Free delivery by <T v="labelSm" color={colors.onSurface} style={{ fontFamily: fonts.bodySemi }}>{DELIVERY}</T></T> : null}
         {!compact ? (
           <Button
             title={`Try On (${rupee(price)})`}

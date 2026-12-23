@@ -14,6 +14,7 @@ import { countdown, dayKey, EMPTY_PLAN, fromPreset, parseDay, PlanEvent, planTot
 import { OCCASION_NAME, OccasionKey } from '@/smart/search';
 import { saveFile } from '@/studio/saveFile';
 import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { useApp } from '@/store/useApp';
 import { useShop } from '@/store/useShop';
 
@@ -71,7 +72,8 @@ export default function Planner() {
   const presets = PRESETS[GENZ ? 'genz' : 'classic'];
   const get = (id?: string) => (id ? products.find((p) => p.id === id) : undefined);
   const events = useMemo(() => sorted(plan.events), [plan.events]);
-  const t = planTotal(plan, (id) => get(id)?.price);
+  const t = planTotal(plan, (id) => { const p = get(id); return p && (p.price ?? 0); });
+  const unpriced = plan.events.filter((e) => { const p = get(e.productId); return p && p.price === undefined; }).length;
   const patch = (id: string, p: Partial<PlanEvent>) => setPlan((x) => ({ ...x, events: x.events.map((e) => (e.id === id ? { ...e, ...p } : e)) }));
   const cur = open && 'id' in open ? plan.events.find((e) => e.id === open.id) : undefined;
   const picks = useMemo(() => (open?.kind === 'outfit' && cur ? suggestFor(cur, plan, list, 18) : []), [open, cur, plan, list]);
@@ -103,9 +105,9 @@ export default function Planner() {
           {picks.map((p) => {
             const on = cur?.productId === p.id;
             return (
-              <Pressable key={p.id} onPress={() => { patch(cur!.id, { productId: p.id }); setOpen(null); }} style={{ width: '33.33%', padding: 5 }} accessibilityRole="button" accessibilityLabel={`Wear ${p.title}, ${rupee(p.price)}`}>
+              <Pressable key={p.id} onPress={() => { patch(cur!.id, { productId: p.id }); setOpen(null); }} style={{ width: '33.33%', padding: 5 }} accessibilityRole="button" accessibilityLabel={`Wear ${p.title}, ${priceText(p)}`}>
                 <Photo src={p.image} label={p.title} rounded={12} style={[{ width: '100%', aspectRatio: 0.76 }, on && { borderWidth: 3, borderColor: colors.primary }]} art={hasPhoto(p) ? undefined : <ProductArt p={p} />} />
-                <Text style={s.pt} numberOfLines={1}>{p.title}</Text><Text style={s.pp}>{rupee(p.price)}</Text>
+                <Text style={s.pt} numberOfLines={1}>{p.title}</Text><Text style={s.pp}>{priceText(p)}</Text>
               </Pressable>
             );
           })}
@@ -156,7 +158,7 @@ export default function Planner() {
                 </Pressable>
                 <View style={{ flex: 1, minWidth: 0, paddingVertical: 12, justifyContent: 'space-between' }}>
                   <View><Text style={s.eName} numberOfLines={1}>{e.name}</Text><Text style={s.sub}>{countdown(e.date)}</Text></View>
-                  {p ? <Text style={[s.sub, { color: INK }]} numberOfLines={2}>{p.title}, {rupee(p.price)}</Text> : null}
+                  {p ? <Text style={[s.sub, { color: INK }]} numberOfLines={2}>{p.title}, {priceText(p)}</Text> : null}
                   <Row gap={14}>
                     <Pressable onPress={() => setOpen({ kind: 'outfit', id: e.id })} hitSlop={8} style={s.linkB} accessibilityRole="button" accessibilityLabel={`${p ? 'Change' : 'Choose'} the outfit for ${e.name}`}><Text style={s.link}>{p ? 'Change outfit' : 'Choose outfit'}</Text></Pressable>
                     <Pressable onPress={() => setPlan((x) => ({ ...x, events: x.events.filter((y) => y.id !== e.id) }))} hitSlop={8} style={s.linkB} accessibilityRole="button" accessibilityLabel={`Remove ${e.name}`}><Text style={[s.link, { color: MUTED }]}>Remove</Text></Pressable>
@@ -179,6 +181,7 @@ export default function Planner() {
           {plan.budget ? <View style={s.bar}><View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, (t.spent / plan.budget) * 100)}%`, backgroundColor: over ? colors.maroon : colors.primary }} /></View> : null}
           <Row style={{ justifyContent: 'space-between', marginTop: 12 }}><Text style={s.sub}>Outfits chosen</Text><Text style={s.num}>{t.done} of {events.length}</Text></Row>
           <Row style={{ justifyContent: 'space-between', marginTop: 6 }}><Text style={s.sub}>Total so far</Text><Text style={s.num}>{rupee(t.spent)}</Text></Row>
+          {unpriced ? <Text style={[s.sub, { marginTop: 6 }]}>{unpriced} {unpriced === 1 ? 'outfit has' : 'outfits have'} no price yet and {unpriced === 1 ? 'is' : 'are'} not in this total</Text> : null}
           {t.left !== null ? <Row style={{ justifyContent: 'space-between', marginTop: 6 }}><Text style={s.sub}>{over ? 'Over budget by' : 'Left to spend'}</Text><Text style={[s.num, over && { color: colors.maroon }]}>{rupee(Math.abs(t.left))}</Text></Row> : null}
           <Button title="Fill the empty days for me" style={{ marginTop: 16 }} disabled={t.done === events.length} onPress={() => setPlan((x) => { let next = x; for (const e of sorted(x.events)) if (!e.productId) { const best = suggestFor(e, next, list, 1)[0]; if (best) next = { ...next, events: next.events.map((y) => (y.id === e.id ? { ...y, productId: best.id } : y)) }; } return next; })} />
           <Button title="Add to my calendar" icon="event" kind="outline" style={{ marginTop: 10 }} onPress={exportIcs} />

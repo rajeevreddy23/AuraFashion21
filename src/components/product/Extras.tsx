@@ -14,6 +14,7 @@ import { ProductArt } from '@/components/shop';
 import { useApp } from '@/store/useApp';
 import { inMode, Product } from '@/data/mock';
 import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { IMAGES } from '@/data/images';
 
 const INK = colors.onSurface;
@@ -53,12 +54,12 @@ function Rail({ title, kicker, items }: { title: string; kicker: string; items: 
       <Text style={GENZ ? s.zH : s.cH}>{title}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 12, paddingRight: 8 }}>
         {items.map((p) => (
-          <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)} accessibilityRole="link" accessibilityLabel={`${p.title}, ${rupee(p.price)}`}>
+          <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)} accessibilityRole="link" accessibilityLabel={`${p.title}, ${priceText(p)}`}>
             <View style={[{ width: 136 }, GENZ && [s.zCard, sticker(3)]]}>
               <Photo src={p.image} label={p.title} art={hasPhoto(p) ? undefined : <ProductArt p={p} />} style={[{ width: GENZ ? 120 : 136, height: GENZ ? 156 : 180 }, GENZ ? { borderRadius: 12 } : { borderRadius: 2 }]} />
               <Text style={GENZ ? s.zCardT : s.cCardT} numberOfLines={1}>{GENZ ? p.title.toLowerCase() : p.title}</Text>
               <Row gap={6}>
-                <Text style={GENZ ? s.zCardP : s.cCardP}>{rupee(p.price)}</Text>
+                <Text style={GENZ ? s.zCardP : s.cCardP}>{priceText(p)}</Text>
                 {p.mrp ? <Text style={s.mrp}>{rupee(p.mrp)}</Text> : null}
               </Row>
             </View>

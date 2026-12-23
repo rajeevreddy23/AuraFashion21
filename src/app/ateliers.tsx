@@ -16,6 +16,7 @@ import { useWide } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
 import { inMode, Product } from '@/data/mock';
 import { rupee } from '@/config/pricing';
+import { highestPrice, lowestPrice, NO_PRICE } from '@/data/price';
 import { IMAGES } from '@/data/images';
 
 const hasPhoto = (p: Product) => !!IMAGES[p.image] || /^https:\/\//.test(p.image);
@@ -23,14 +24,13 @@ const hasPhoto = (p: Product) => !!IMAGES[p.image] || /^https:\/\//.test(p.image
 const INK = colors.onSurface;
 const TINTS = [pal.lilac, pal.peach, pal.mint, pal.sky, pal.butter, pal.bubble];
 
-type Atelier = { id: string; name: string; items: Product[]; cats: string[]; crafts: string[]; lo: number; hi: number; rating: number; custom: boolean };
+type Atelier = { id: string; name: string; items: Product[]; cats: string[]; crafts: string[]; lo?: number; hi?: number; rating: number; custom: boolean };
 
 export function buildAteliers(products: Product[]): Atelier[] {
   const by = new Map<string, Product[]>();
   for (const p of products) by.set(p.boutiqueId, [...(by.get(p.boutiqueId) ?? []), p]);
   return Array.from(by.entries())
     .map(([id, items]) => {
-      const prices = items.map((p) => p.price);
       const count = (xs: string[]) => Array.from(xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>()).entries()).sort((a, b) => b[1] - a[1]).map(([x]) => x);
       const rated = items.filter((p) => p.reviews > 0);
       return {
@@ -39,8 +39,8 @@ export function buildAteliers(products: Product[]): Atelier[] {
         items: [...items].sort((a, b) => Number(hasPhoto(b)) - Number(hasPhoto(a))),
         cats: count(items.map((p) => p.category)).slice(0, 3),
         crafts: count(items.flatMap((p) => p.tags.filter((t) => !/wear|collection|co-ord|crop top|bodycon|jumpsuit|pant set|kurti|salwar/i.test(t)))).slice(0, 3),
-        lo: Math.min(...prices),
-        hi: Math.max(...prices),
+        lo: lowestPrice(items),
+        hi: highestPrice(items),
         rating: rated.length ? rated.reduce((n, p) => n + p.rating, 0) / rated.length : 0,
         custom: items.some((p) => p.customizable || p.sizes.includes('Custom')),
       };
@@ -136,7 +136,7 @@ function Card({ a, k }: { a: Atelier; k: number }) {
           {a.custom ? <View style={GENZ ? [s.zTag, { backgroundColor: pal.sun }] : [s.cTag, { borderColor: colors.gold }]}><Text style={GENZ ? s.zTagT : s.cTagT}>{GENZ ? 'custom fits' : 'Made to measure'}</Text></View> : null}
         </Row>
         <Row style={{ justifyContent: 'space-between', marginTop: 12 }}>
-          <Text style={s.range}>{a.lo === a.hi ? rupee(a.lo) : `${rupee(a.lo)} – ${rupee(a.hi)}`}</Text>
+          <Text style={s.range}>{a.lo === undefined || a.hi === undefined ? NO_PRICE : a.lo === a.hi ? rupee(a.lo) : `${rupee(a.lo)} – ${rupee(a.hi)}`}</Text>
           <Row gap={4}><Text style={GENZ ? s.zMore : s.cMore}>{GENZ ? 'see fits' : 'View pieces'}</Text><Icon name="arrow_forward" size={14} color={INK} /></Row>
         </Row>
       </View>

@@ -13,7 +13,7 @@ import { deckFor, picksFor, profileOf, weightsOf, whyFor } from '@/smart/taste';
 import { FAMILY_INFO } from '@/smart/colour';
 import { shareLink } from '@/smart/share';
 import { Product } from '@/data/mock';
-import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { useApp } from '@/store/useApp';
 import { useShop } from '@/store/useShop';
 
@@ -27,7 +27,7 @@ function Face({ p, i }: { p: Product; i: number }) {
       {GENZ && hasCut(p.image) ? <Pinned src={p.image} bg={WALLS[i % WALLS.length]} style={{ flex: 1 }} /> : <Photo src={p.image} label={p.title} style={{ flex: 1 }} />}
       <View style={s.cap}>
         <Text style={s.capT} numberOfLines={1}>{p.title}</Text>
-        <Text style={s.capS}>{rupee(p.price)}</Text>
+        <Text style={s.capS}>{priceText(p)}</Text>
       </View>
     </View>
   );
@@ -86,7 +86,7 @@ export default function Match() {
       <Screen siteFooter={false} header={<BackHeader title={GENZ ? 'Swipe your style' : 'Find your style'} sub={judged < NEED ? `${Math.max(1, NEED - judged)} more to see your style` : 'Your style is ready'} />} contentStyle={{ alignItems: 'center', paddingTop: 8, paddingBottom: 20 }}>
         <View style={{ width: cw, height: h }}>
           {next ? <View key={next.id} style={[StyleSheet.absoluteFill, { transform: [{ scale: 0.95 }, { translateY: 16 }] }]}><Face p={next} i={at + 1} /></View> : null}
-          <Animated.View key={card.id} {...pan.panHandlers} style={[StyleSheet.absoluteFill, { transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate: pos.x.interpolate({ inputRange: [-300, 300], outputRange: ['-13deg', '13deg'] }) }] }, { touchAction: 'pan-y', userSelect: 'none', cursor: 'grab' } as object]} accessibilityLabel={`${card.title}, ${rupee(card.price)}`}>
+          <Animated.View key={card.id} {...pan.panHandlers} style={[StyleSheet.absoluteFill, { transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate: pos.x.interpolate({ inputRange: [-300, 300], outputRange: ['-13deg', '13deg'] }) }] }, { touchAction: 'pan-y', userSelect: 'none', cursor: 'grab' } as object]} accessibilityLabel={`${card.title}, ${priceText(card)}`}>
             <Face p={card} i={at} />
             <Animated.View style={[s.stamp, { left: 18, borderColor: '#1E7B4F', opacity: pos.x.interpolate({ inputRange: [20, 110], outputRange: [0, 1], extrapolate: 'clamp' }) }]}><Text style={[s.stampT, { color: '#1E7B4F' }]}>Love it</Text></Animated.View>
             <Animated.View style={[s.stamp, { right: 18, borderColor: '#B3261E', opacity: pos.x.interpolate({ inputRange: [-110, -20], outputRange: [1, 0], extrapolate: 'clamp' }) }]}><Text style={[s.stampT, { color: '#B3261E' }]}>Not me</Text></Animated.View>

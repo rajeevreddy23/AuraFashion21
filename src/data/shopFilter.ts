@@ -13,7 +13,7 @@ export interface ShopFilter {
 
 export const NO_FILTER: ShopFilter = { fabrics: [], colors: [], boutiques: [], rating: 0, discount: 0, tryOn: false, custom: false };
 
-export const discountOf = (p: Product) => (p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0);
+export const discountOf = (p: Product) => (p.mrp && p.price !== undefined && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0);
 
 export function applyFilter(list: Product[], f: ShopFilter): Product[] {
   return list.filter((p) =>

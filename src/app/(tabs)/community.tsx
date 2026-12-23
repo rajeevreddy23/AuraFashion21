@@ -12,7 +12,7 @@ import { Empty, hasCut, hasPhoto, Head, INK, isBundled, MUTED, Pinned, Round } f
 import { StoryRow } from '@/components/next/StoryRow';
 import { OCCASION_NAME, OccasionKey, smartSearch, suits } from '@/smart/search';
 import { deckFor, EMPTY_TASTE } from '@/smart/taste';
-import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import type { Product } from '@/data/mock';
 import { useApp } from '@/store/useApp';
 import { useShop } from '@/store/useShop';
@@ -68,10 +68,10 @@ function Look({ p, i }: { p: Product; i: number }) {
   // the buttons sit beside the link, not inside it, so each one can be reached and pressed on its own
   return (
     <View style={s.look}>
-      <Pressable onPress={() => router.push(`/product/${p.id}`)} accessibilityRole="link" accessibilityLabel={`${p.title}, ${rupee(p.price)}`}>
+      <Pressable onPress={() => router.push(`/product/${p.id}`)} accessibilityRole="link" accessibilityLabel={`${p.title}, ${priceText(p)}`}>
         <Picture p={p} i={i} style={{ width: '100%', aspectRatio: 1 / SHAPES[i % SHAPES.length], borderRadius: radius.lg, overflow: 'hidden' }} />
         <Text style={s.name} numberOfLines={1}>{p.title}</Text>
-        <Text style={s.price}>{rupee(p.price)}</Text>
+        <Text style={s.price}>{priceText(p)}</Text>
       </Pressable>
       <Row gap={6} style={s.acts}>
         <Round icon="ios_share" label={`Make a look card with ${p.title}`} size={36} onPress={() => router.push({ pathname: '/lookcard', params: { p: p.id } })} />

@@ -11,6 +11,7 @@ import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
 import { useWide } from '@/components/Nav';
 import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { FromTop, Jharokha, Pill, useReducedMotion } from './kit';
 
 const GOLD = '#E3C48A';
@@ -77,7 +78,7 @@ export default function PalaceHero() {
     <Animated.View style={{ opacity: enter }}>
       <Text style={[s.line, wide && { fontSize: 19, lineHeight: 27 }]}>{l.line}</Text>
       <Row gap={10} style={{ marginTop: 6, alignItems: 'baseline' }}>
-        <Text style={s.price}>{rupee(l.p.price)}</Text>
+        <Text style={s.price}>{priceText(l.p)}</Text>
         {l.p.mrp ? <Text style={s.mrp}>{rupee(l.p.mrp)}</Text> : null}
       </Row>
     </Animated.View>

@@ -11,7 +11,7 @@ type Kind = 'cat' | 'colour' | 'fabric' | 'tag' | 'price';
 export type Weights = Record<string, number>;
 
 const NOISE = /^(blossom collection|dry clean only|custom tailored)$/i;
-const band = (n: number) => (n < 2000 ? 'low' : n < 5000 ? 'mid' : n < 9000 ? 'high' : 'luxe');
+const band = (n = NaN) => (Number.isNaN(n) ? 'unset' : n < 2000 ? 'low' : n < 5000 ? 'mid' : n < 9000 ? 'high' : 'luxe');
 function features(p: Product): [Kind, string, number][] {
   return [
     ['cat', p.category, 1.2], ['colour', familyOf(p.color), 1.3], ['fabric', p.fabric, 0.7], ['price', band(p.price), 0.5],

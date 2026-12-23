@@ -163,14 +163,15 @@ const FUSION: Row[] = [
 
 /**
  * More dresses from the same dataset (sets 201+). Most of these photos are only 240px previews, so they look
- * soft when shown large. To sharpen one, save the full-size photo over the same file name.
+ * soft when shown large. They have no price yet, so the shop shows "Price coming soon" and does not sell them;
+ * add `price` to a row (or to its type) when the real one is known. To sharpen one, save the full-size photo over the same file name.
  */
 type MoreType = DropType | 'dress' | 'gown' | 'tailored';
-const MORE_TYPES: Record<MoreType, (typeof TYPES)[DropType]> = {
+const MORE_TYPES: Record<MoreType, Omit<(typeof TYPES)[DropType], 'price'>> = {
   ...TYPES,
-  dress: { category: 'Dresses', price: 3499, fabric: 'Woven Fabric', tags: ['Soft Girl', 'Romantic'] },
-  gown: { category: 'Gowns', price: 4999, fabric: 'Satin Drape', tags: ['Indo-western', 'Festive', 'Drape'] },
-  tailored: { category: 'Pant Sets', price: 4999, fabric: 'Tailored Suiting', tags: ['Tailored', 'Old Money'] },
+  dress: { category: 'Dresses', fabric: 'Woven Fabric', tags: ['Soft Girl', 'Romantic'] },
+  gown: { category: 'Gowns', fabric: 'Satin Drape', tags: ['Indo-western', 'Festive', 'Drape'] },
+  tailored: { category: 'Pant Sets', fabric: 'Tailored Suiting', tags: ['Tailored', 'Old Money'] },
 };
 const knit = (set: number, title: string, color: string, swatch: string, seams: string): Row =>
   [set, `${title} 4-piece Active Set`, color, swatch, `Zip jacket, sports bra, high-waist leggings and biker shorts in ${title.toLowerCase()} stretch knit, with ${seams}.`, { fabric: 'Stretch Knit' }];
@@ -252,6 +253,7 @@ const build = (list: [MoreType, Row[]][]) => list.map(([type, rows]) =>
     boutique: 'Aura Studios',
     boutiqueId: 'aura',
     ...MORE_TYPES[type],
+    price: set > 200 ? undefined : TYPES[type as DropType].price,
     ...more,
     color,
     rating: 0,

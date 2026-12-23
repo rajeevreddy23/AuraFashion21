@@ -11,7 +11,7 @@ import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
 import { useWide } from '@/components/Nav';
 import { useCatalogue } from '@/components/home/StoreFront';
-import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { toUrl } from '@/services/freeTryOn';
 import { CUTS } from '@/data/images.cut';
 import { Product } from '@/data/mock';
@@ -64,7 +64,7 @@ export default function FitSpinner() {
   const big = wide ? 104 : Math.min(74, width * 0.168);
   const art = (
     <Animated.View style={[wide ? { width: '46%', height: 540 } : { width: '100%', height: Math.min(420, width) }, { transform: [{ scale: pop }] }]}>
-      <Pressable onPress={() => router.push(`/product/${cur.id}`)} style={{ flex: 1 }} accessibilityRole="link" accessibilityLabel={`${cur.title}, ${rupee(cur.price)}`}>
+      <Pressable onPress={() => router.push(`/product/${cur.id}`)} style={{ flex: 1 }} accessibilityRole="link" accessibilityLabel={`${cur.title}, ${priceText(cur)}`}>
         <Pinned src={cur.image} bg={bg} style={{ flex: 1 }} />
       </Pressable>
     </Animated.View>
@@ -72,7 +72,7 @@ export default function FitSpinner() {
   const info = (
     <View style={{ minHeight: 64 }} accessibilityLiveRegion={busy ? 'none' : 'polite'}>
       <Text style={s.name} numberOfLines={2}>{cur.title}</Text>
-      <Text style={s.price}>{rupee(cur.price)}</Text>
+      <Text style={s.price}>{priceText(cur)}</Text>
     </View>
   );
   const actions = (

@@ -63,7 +63,7 @@ export default function LookCard() {
         if (!live) return;
         const v = p.variants[0]?.color;
         const cv = (canvas.current ??= document.createElement('canvas'));
-        const d: CardData = { p, line: title.trim() || ' ', sub: under, ground, price: price ? rupee(p.price) : '', colourName: p.color, hex: v && /^#[0-9a-f]{6}$/i.test(v) && v !== '#C98C8F' ? v : FAMILY_INFO[familyOf(p.color)].swatch, photo, more: more.filter((m): m is HTMLImageElement => !!m), cutout: p.image in CUTS && tpl !== 'contact' };
+        const d: CardData = { p, line: title.trim() || ' ', sub: under, ground, price: price && p.price !== undefined ? rupee(p.price) : '', colourName: p.color, hex: v && /^#[0-9a-f]{6}$/i.test(v) && v !== '#C98C8F' ? v : FAMILY_INFO[familyOf(p.color)].swatch, photo, more: more.filter((m): m is HTMLImageElement => !!m), cutout: p.image in CUTS && tpl !== 'contact' };
         drawCard(cv, tpl, size, d);
         setOut(cv.toDataURL('image/jpeg', 0.86));
         setFailed(false);
