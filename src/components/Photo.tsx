@@ -22,6 +22,12 @@ function hash(s: string) {
   return Math.abs(h);
 }
 
+/** Full-length collection photos (height over width). Cropping these to the middle cuts the face off, so they are laid from the top. */
+function tallness(src: string) {
+  const m = /^(black-sequin|emerald-zardozi|purple-silk|rosegold-crystal|ruffle-\w+)-(front|back|side|34|pallu)$/.exec(src);
+  return !m ? 0 : m[1] === 'emerald-zardozi' ? 1.94 : m[1] === 'purple-silk' ? 2.43 : 2.35;
+}
+
 /**
  * Shows an image by registry key (data/images.ts), a local file uri, or an https url.
  * Falls back to a branded placeholder when no image has been added yet.
@@ -51,13 +57,14 @@ export function Photo({
     if (/^(https?:|file:|data:|blob:|content:|ph:)/.test(src)) source = { uri: src };
     else source = IMAGES[src];
   }
+  const tall = src ? tallness(src) : 0;
   const [failed, setFailed] = useState<string | null>(null);
   if (failed && failed === src) source = undefined;
   const pal = PALETTES[hash(src || label || 'x') % PALETTES.length];
   return (
     <View style={[{ overflow: 'hidden', borderRadius: rounded, backgroundColor: pal[0] }, style]}>
       {source ? (
-        <Image source={source} style={styles.fill} resizeMode={contentFit} onError={() => setFailed(src ?? null)} />
+        <Image source={source} style={tall && contentFit === 'cover' ? [styles.tall, { aspectRatio: 1 / tall, height: 'auto' }] : styles.fill} resizeMode={contentFit} onError={() => setFailed(src ?? null)} />
       ) : art ? (
         <LinearGradient colors={pal} style={StyleSheet.absoluteFill}>{art}</LinearGradient>
       ) : (
@@ -78,6 +85,7 @@ export function Photo({
 const styles = StyleSheet.create({
   // explicit size: on web a bundled image otherwise keeps its own pixel size and shows only a zoomed corner
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle,
+  tall: { position: 'absolute', top: 0, left: 0, width: '100%' } as ImageStyle,
   ph: { alignItems: 'center', justifyContent: 'center', padding: 8 },
   phText: { fontFamily: fonts.bodyMedium, fontSize: 10, color: 'rgba(27,28,26,0.45)', textAlign: 'center', marginTop: 4 },
 });

@@ -77,7 +77,7 @@ export const TRYON_PRICES: Record<TryOnMode, TryOnPrice> = {
 export const WALLET_PACKS = [
   { id: 'pack50', pay: 50, bonus: 0, tag: '5 normal try-ons' },
   { id: 'pack100', pay: 100, bonus: 5, tag: '+5% bonus' },
-  { id: 'pack250', pay: 250, bonus: 20, tag: 'Most popular' },
+  { id: 'pack250', pay: 250, bonus: 20, tag: 'Best value' },
   { id: 'pack500', pay: 500, bonus: 75, tag: 'Best value +15%' },
 ];
 export const MIN_TOPUP = 50;

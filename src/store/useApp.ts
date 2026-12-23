@@ -38,27 +38,6 @@ export interface TryOnSession {
 
 export interface CartItem { productId: string; variantId: string; size: string; qty: number }
 
-export interface Bid { id: string; boutique: string; rating: number; total: number; days: number; trial: boolean; note: string }
-export interface CustomRequest {
-  id: string;
-  createdAt: number;
-  title: string;
-  designId?: string;
-  productId?: string;
-  variantId?: string;
-  budget: [number, number];
-  deadline: string;
-  fabric: 'boutique' | 'own';
-  notes: string;
-  estimate: number;
-  status: 'bidding' | 'accepted';
-  bids: Bid[];
-  acceptedBidId?: string;
-  orderId?: string;
-  /** family / group theme order: everyone, one theme, one boutique */
-  group?: GroupSpec;
-}
-
 export interface GroupSpec {
   occasion: OccasionId;
   themeId: string;
@@ -80,11 +59,6 @@ interface AppState {
   usage: { day: string; counts: Partial<Record<TryOnMode, number>>; month: string; designUsed: number; hdUsed: number };
   canStartTryOn: (mode: TryOnMode) => { ok: boolean; reason?: string; coveredByPlan: boolean };
   recordTryOn: (mode: TryOnMode, coveredByPlan: boolean) => void;
-
-  // custom stitching (customer side)
-  customRequests: CustomRequest[];
-  addCustomRequest: (r: Omit<CustomRequest, 'id' | 'createdAt' | 'status' | 'bids'>) => string;
-  acceptBid: (reqId: string, bidId: string, orderId: string) => void;
 
   // pricing (admin editable)
   prices: Record<TryOnMode, TryOnPrice>;
@@ -141,10 +115,10 @@ interface AppState {
 }
 
 const seedDesigns: Design[] = [
-  { ...newDesign('lehenga', 'Royal Peacock Bridal Lehenga'), id: 'd-royal', version: 3 },
-  { ...newDesign('saree', 'Emerald Silk Saree'), id: 'd-emerald', updatedAt: Date.now() - 86400e3 },
-  { ...newDesign('blouse', 'Ivory Zardozi Blouse'), id: 'd-ivory', updatedAt: Date.now() - 3 * 86400e3 },
-  { ...newDesign('gown', 'Sage Festive Gown'), id: 'd-sage', updatedAt: Date.now() - 7 * 86400e3 },
+  { ...newDesign('lehenga', 'Royal Peacock Bridal Lehenga (sample)'), id: 'd-royal', version: 3 },
+  { ...newDesign('saree', 'Emerald Silk Saree (sample)'), id: 'd-emerald', updatedAt: Date.now() - 86400e3 },
+  { ...newDesign('blouse', 'Ivory Zardozi Blouse (sample)'), id: 'd-ivory', updatedAt: Date.now() - 3 * 86400e3 },
+  { ...newDesign('gown', 'Sage Festive Gown (sample)'), id: 'd-sage', updatedAt: Date.now() - 7 * 86400e3 },
 ];
 seedDesigns[0].motifs = [
   { uid: 'm1', shape: 'paisley', zone: 'skirt-allover', technique: 'zari', sizeCm: 4, spacingCm: 14, color: '#E2C178' },
@@ -153,6 +127,12 @@ seedDesigns[0].motifs = [
 seedDesigns[1].fabrics.skirt.color = '#0B5D3F';
 seedDesigns[2].fabrics.blouse.color = '#F3EEE2';
 seedDesigns[3].fabrics.skirt.color = '#9DB39A';
+
+/** The four ready-made starting points; they are not the user's own work. */
+export const isSample = (d: Design) => /^d-(royal|emerald|ivory|sage)$/.test(d.id);
+
+/** Standard starting body. Shown as such until the shopper enters their own numbers. */
+export const DEFAULT_BODY: Body = { height: 165, bust: 88, underbust: 74, waist: 72, hip: 98, shoulder: 38, armLength: 42, bicep: 26, heel: 8.9 };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -174,7 +154,7 @@ export const useApp = create<AppState>((set, get) => ({
     set({ role: r });
     return true;
   },
-  logout: () => { auth.logout().catch(() => {}); firebaseSignOut(); setAuthToken(null); set({ user: null, roles: ['shopper'], role: 'shopper', studioUnlocked: false, plan: 'free', cart: [], tryOn: { mode: 'normal', consent: { self: false, terms: false } } }); },
+  logout: () => { auth.logout().catch(() => {}); firebaseSignOut(); setAuthToken(null); set({ user: null, roles: ['shopper'], role: 'shopper', studioUnlocked: false, plan: 'free', cart: [], wallet: 0, txns: [], tryOn: { mode: 'normal', consent: { self: false, terms: false } } }); },
 
   usage: { day: today(), counts: {}, month: month(), designUsed: 0, hdUsed: 0 },
   canStartTryOn: (mode) => {
@@ -200,22 +180,6 @@ export const useApp = create<AppState>((set, get) => ({
         },
       };
     }),
-
-  customRequests: [],
-  addCustomRequest: (r) => {
-    const id = 'REQ-' + Date.now().toString(36).toUpperCase();
-    // Demo bids so the flow can be tested; the server fills these from real boutiques.
-    const mid = (r.budget[0] + r.budget[1]) / 2;
-    const bids: Bid[] = [
-      { id: id + '-1', boutique: 'Shree Boutique Studio', rating: 4.9, total: Math.round(mid * 0.96 / 50) * 50, days: 14, trial: true, note: 'Includes 1 trial + 2 alterations' },
-      { id: id + '-2', boutique: 'Ananya Atelier', rating: 4.8, total: Math.round(r.budget[0] * 1.02 / 50) * 50, days: 18, trial: true, note: 'Hand zardozi, own karigars' },
-      { id: id + '-3', boutique: 'Kavya Drapes', rating: 4.6, total: Math.round(r.budget[1] * 0.99 / 50) * 50, days: 10, trial: false, note: 'Express delivery' },
-    ];
-    set((s) => ({ customRequests: [{ ...r, id, createdAt: Date.now(), status: 'bidding', bids }, ...s.customRequests] }));
-    return id;
-  },
-  acceptBid: (reqId, bidId, orderId) =>
-    set((s) => ({ customRequests: s.customRequests.map((r) => (r.id === reqId ? { ...r, status: 'accepted', acceptedBidId: bidId, orderId } : r)) })),
 
   prices: JSON.parse(JSON.stringify(TRYON_PRICES)),
   setPrice: (mode, patch) => set((s) => ({ prices: { ...s.prices, [mode]: { ...s.prices[mode], ...patch } } })),
@@ -331,7 +295,7 @@ export const useApp = create<AppState>((set, get) => ({
       };
     }),
 
-  measurements: { height: 165, bust: 88, underbust: 74, waist: 72, hip: 98, shoulder: 38, armLength: 42, bicep: 26, heel: 8.9 },
+  measurements: DEFAULT_BODY,
   setMeasurements: (b) => set((s) => ({ measurements: { ...s.measurements, ...b } })),
 
   addProduct: (p) => set((s) => ({ products: [p, ...s.products] })),

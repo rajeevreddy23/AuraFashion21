@@ -2,110 +2,112 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { colors } from '@/theme';
-import { BackHeader, Button, Card, Divider, Notice, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
+import { BackHeader, Button, Card, Notice, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { useApp } from '@/store/useApp';
-import { useCustomOrders } from '@/services/customOrders';
+import { CustomOrderCard, OrderThumb, TestTag } from '@/components/OrderBits';
+import { TestNote } from '@/components/TestNote';
+import { Empty } from '@/components/next/kit';
+import { ago, niceDay, CustomOrder, isOpen, isPaid, STATUS_LABEL, TEST_MODE, useCustomOrders, useOrderList } from '@/services/customOrders';
 import { COMMERCE, rupee } from '@/config/pricing';
-import { payments } from '@/services/api';
+import { payOnce, realDressApi } from '@/services/backend';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { OCCASIONS, OUTFITS, THEMES } from '@/data/groupThemes';
 import { ensureVerified } from '@/services/verify';
 
-/** Customer compares boutique bids and pays the chosen one into escrow. */
-export default function Bids() {
+/** Requests sent to boutiques and the quotes that came back. */
+export default function Quotes() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const reqs = useApp((s) => s.customRequests);
-  const accept = useApp((s) => s.acceptBid);
-  const req = reqs.find((r) => r.id === id) ?? reqs[0];
-  const [busy, setBusy] = useState<string | null>(null);
-
-  if (!req)
-    return (
-      <Screen header={<BackHeader title="My Quote Requests" />}>
-        <View style={{ alignItems: 'center', paddingVertical: 60, gap: 10 }}>
-          <Icon name="gavel" size={40} color={colors.outline} />
-          <T v="titleSm">No requests yet</T>
-          <Button title="Design something" onPress={() => router.replace('/(tabs)/design')} />
-        </View>
-      </Screen>
-    );
-
-  const pay = async (bidId: string, total: number) => {
-    if (!(await ensureVerified())) return;
-    setBusy(bidId);
-    const pickup = 0; // fabric pickup is booked later, only if the boutique asks for your material
-    // Server re-reads the bid amount from its DB; the client only sends ids.
-    const r = await payments.payCustomBid(req.id, bidId);
-    setBusy(null);
-    if (!r.ok) return toast('Payment failed — nothing was charged');
-    accept(req.id, bidId, r.orderId);
-    const bid = req.bids.find((b) => b.id === bidId);
-    // boutique confirms the material after acceptance; the customer's preference is only a hint
-    useCustomOrders.getState().add({ id: r.orderId, source: 'bid', title: req.title, boutiqueId: bid?.id ?? 'b1', boutiqueName: bid?.boutique ?? 'Boutique', customer: 'You',
-      status: 'paid', quote: total, feasible: true, preference: req.fabric, material: { status: 'not_set', note: '' }, createdAt: Date.now() });
-    toast(`${rupee(total + pickup)} held in escrow • order ${r.orderId}`);
-    router.replace(`/orders/${r.orderId}`);
-  };
-
-  const sorted = [...req.bids].sort((a, b) => a.total - b.total);
+  const { list, state, refresh } = useOrderList('customer');
+  const one = list.find((o) => o.id === id) ?? (!id && list.length === 1 ? list[0] : undefined);
+  if (one) return <Request o={one} refresh={refresh} />;
   return (
-    <Screen header={<BackHeader title="Boutique Bids" sub={req.title} />}>
-      <Card style={{ marginTop: 12 }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Tag label={req.status === 'accepted' ? 'Bid accepted' : `Open • closes in ${COMMERCE.bidWindowHours}h`} icon={req.status === 'accepted' ? 'check_circle' : 'timer'} color={req.status === 'accepted' ? colors.primary : colors.secondary} bg={req.status === 'accepted' ? colors.primarySoft : colors.goldSoft} />
-          <T v="labelMd" color={colors.onSurfaceVariant}>{req.id}</T>
-        </Row>
-        <Num v="bodyMd" style={{ marginTop: 8 }}>Budget {rupee(req.budget[0])} – {rupee(req.budget[1])} • {req.deadline} • {req.fabric === 'own' ? 'your fabric' : 'boutique fabric'}</Num>
-      </Card>
-      {req.group ? (() => {
-        const g = req.group;
-        const th = THEMES.find((x) => x.id === g.themeId) ?? THEMES[0];
-        return (
-          <Card style={{ marginTop: 12 }}>
-            <Row gap={6}><Icon name="family_restroom" size={18} color={colors.primary} /><T v="titleSm">{OCCASIONS.find((o) => o.id === g.occasion)?.label} · {th.name}</T></Row>
-            <FamilyPreview members={g.members} theme={th} mode={g.style} height={150} />
-            {g.members.map((m) => (
-              <Row key={m.id} style={{ justifyContent: 'space-between', marginTop: 4 }}>
-                <T v="bodyMd">{m.name}</T><T v="bodySm" color={colors.onSurfaceVariant}>{OUTFITS[m.outfit].label}</T>
-              </Row>
-            ))}
-            <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>One boutique stitches every outfit{g.oneFabric ? ', from one fabric lot' : ''}.</T>
-          </Card>
-        );
-      })() : null}
+    <Screen header={<BackHeader title="My Quote Requests" />}>
+      {list.length ? (
+        <View style={{ gap: 12, marginTop: 14 }}>
+          {[...list].sort((a, b) => Number(isOpen(b.status)) - Number(isOpen(a.status)) || b.createdAt - a.createdAt).map((o) => <CustomOrderCard key={o.id} o={o} />)}
+          <Button title="Ask for another quote" icon="add" kind="outline" onPress={() => router.push('/custom/request')} />
+        </View>
+      ) : state === 'loading' ? <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 24, textAlign: 'center' }}>Loading your requests…</T> : (
+        <Empty icon="request_quote" title="No quote requests yet" text="Pick a dress or draw your own, say what you want to spend, and boutiques answer with a price and a date.">
+          <Button title="Ask for a quote" icon="send" onPress={() => router.push('/custom/request')} />
+          <Button title="Design something first" icon="brush" kind="outline" onPress={() => router.replace('/(tabs)/design')} />
+        </Empty>
+      )}
+    </Screen>
+  );
+}
 
-      <T v="headlineSm" style={{ marginTop: 18, marginBottom: 10 }}>{sorted.length} bids received</T>
-      <View style={{ gap: 12 }}>
-        {sorted.map((b, i) => {
-          const chosen = req.acceptedBidId === b.id;
-          return (
-            <Card key={b.id} selected={chosen}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <View style={{ flex: 1 }}>
-                  <Row gap={6}><Icon name="storefront" size={18} color={colors.primary} /><T v="titleSm">{b.boutique}</T><Icon name="verified" size={16} color={colors.primary} /></Row>
-                  <Row gap={4}><Icon name="star" size={14} color={colors.gold} /><T v="bodySm" color={colors.onSurfaceVariant}>{b.rating} • ready in {b.days} days{b.trial ? ' • trial included' : ''}</T></Row>
-                </View>
-                {i === 0 ? <Tag label="Lowest" color="#fff" bg={colors.primary} /> : null}
-              </Row>
-              <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>{b.note}</T>
-              <Divider style={{ marginVertical: 10 }} />
-              <Row style={{ justifyContent: 'space-between' }}>
-                <View>
-                  <Num v="headlineSm">{rupee(b.total)}</Num>
-                  <T v="labelSm" color={colors.onSurfaceVariant}>{COMMERCE.escrowMilestones.map((m) => rupee(Math.round((b.total * m.pct) / 100))).join(' → ')}</T>
-                </View>
-                {req.status === 'accepted' ? (
-                  chosen ? <Button title="View order" small onPress={() => router.push(`/orders/${req.orderId}`)} /> : null
-                ) : (
-                  <Button title="Accept & Pay" icon="lock" small loading={busy === b.id} disabled={!!busy} onPress={() => pay(b.id, b.total)} />
-                )}
-              </Row>
-            </Card>
-          );
-        })}
-      </View>
-      <Notice style={{ marginTop: 14 }} icon="shield" title="Escrow protected" text="The full amount is held by our payment partner and released to the boutique only when you approve each stage. Disputes freeze the remaining money." />
+function Request({ o, refresh }: { o: CustomOrder; refresh: () => Promise<void> }) {
+  const patch = useCustomOrders((s) => s.patch);
+  const [busy, setBusy] = useState(false);
+  const act = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } catch (e) { toast(e instanceof Error ? e.message : 'Could not update'); } finally { setBusy(false); } };
+  const pay = () => act(async () => {
+    if (!(await ensureVerified())) return;
+    if (!TEST_MODE && o.status === 'quoted') await realDressApi.accept(o.id);
+    // the server reads the amount from its own record; only the id is sent
+    if (!(await payOnce('custom_order', o.id, o.title))) { await refresh(); return toast('Payment not completed, nothing was charged'); }
+    if (TEST_MODE) patch(o.id, { status: 'paid' }); else await refresh();
+    toast(TEST_MODE ? 'Test order started. No money was taken' : `${rupee(o.quote ?? 0)} held in escrow`);
+    router.replace(`/orders/${o.id}`);
+  });
+  const cancel = () => act(async () => {
+    if (TEST_MODE || o.id.startsWith('REQ-')) patch(o.id, { status: 'cancelled' }); else { await realDressApi.cancel(o.id); await refresh(); }
+    toast('Request cancelled');
+  });
+  const quoted = o.status === 'quoted' || o.status === 'accepted';
+  const g = o.group;
+  const theme = THEMES.find((x) => x.id === g?.themeId) ?? THEMES[0];
+
+  return (
+    <Screen header={<BackHeader title="Quote Request" sub={`#${o.id}`} />}
+      footer={quoted ? (
+        <Row gap={10}>
+          <Button title="No, thanks" kind="outline" style={{ flex: 1 }} disabled={busy} onPress={cancel} />
+          <Button title={`Pay ${rupee(o.quote ?? 0)}`} icon="lock" style={{ flex: 1.7 }} loading={busy} onPress={pay} />
+        </Row>
+      ) : isPaid(o.status) ? <Button title="Track the order" icon="receipt_long" onPress={() => router.push(`/orders/${o.id}`)} /> : undefined}>
+      <Card style={{ marginTop: 12 }}>
+        <Row gap={12} style={{ alignItems: 'flex-start' }}>
+          <OrderThumb o={o} />
+          <View style={{ flex: 1, gap: 5, minWidth: 0 }}>
+            <Row gap={6} style={{ flexWrap: 'wrap' }}><Tag label={STATUS_LABEL[o.status]} color={colors.primary} bg={colors.primarySoft} /><TestTag /></Row>
+            <T v="titleLg">{o.title}</T>
+            <T v="bodySm" color={colors.onSurfaceVariant}>{o.boutiqueName || 'Open to every boutique'} • {ago(o.createdAt)}</T>
+            {o.budget ? <Num v="bodyMd">Budget {rupee(o.budget[0])} – {rupee(o.budget[1])}</Num> : null}
+            {o.deadline ? <T v="bodySm" color={colors.onSurfaceVariant}>Needed in {o.deadline}{o.preference ? `, ${o.preference === 'own' ? 'your fabric' : 'boutique fabric'}` : ''}</T> : null}
+          </View>
+        </Row>
+        {o.notes ? <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 10 }}>“{o.notes}”</T> : null}
+      </Card>
+
+      {g ? (
+        <Card style={{ marginTop: 12 }}>
+          <Row gap={6}><Icon name="family_restroom" size={18} color={colors.primary} /><T v="titleSm">{OCCASIONS.find((x) => x.id === g.occasion)?.label} · {theme.name}</T></Row>
+          <FamilyPreview members={g.members} theme={theme} mode={g.style} height={150} />
+          {g.members.map((m) => (
+            <Row key={m.id} style={{ justifyContent: 'space-between', marginTop: 4 }}><T v="bodyMd">{m.name}</T><T v="bodySm" color={colors.onSurfaceVariant}>{OUTFITS[m.outfit]?.label}</T></Row>
+          ))}
+          <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>One boutique stitches every outfit{g.oneFabric ? ', from one fabric lot' : ''}.</T>
+        </Card>
+      ) : null}
+
+      {quoted ? (
+        <Card selected style={{ marginTop: 14 }}>
+          <Row gap={6}><Icon name="storefront" size={18} color={colors.primary} /><T v="titleSm" style={{ flex: 1 }}>{o.boutiqueName}</T></Row>
+          <Num v="headlineLg" style={{ marginTop: 8 }}>{rupee(o.quote ?? 0)}</Num>
+          {o.ready_by ? <T v="bodyMd">Ready by {niceDay(o.ready_by)}</T> : null}
+          {o.boutique_notes ? <T v="bodyMd" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>{o.boutique_notes}</T> : null}
+          <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 10 }}>Released in stages as you approve: {COMMERCE.escrowMilestones.map((m) => rupee(Math.round(((o.quote ?? 0) * m.pct) / 100))).join(', then ')}.</T>
+        </Card>
+      ) : o.status === 'requested' ? (
+        <>
+          <Empty icon="hourglass_top" title="Waiting for a quote" text="You will see the price, the date and the boutique's notes here, and get a notification. You pay nothing until you accept." />
+          <Button title="Cancel this request" kind="ghost" loading={busy} onPress={cancel} />
+        </>
+      ) : o.status === 'rejected' ? <Notice tone="maroon" icon="info" style={{ marginTop: 14 }} title={`${o.boutiqueName || 'The boutique'} cannot make this one`} text={o.boutique_notes || 'You can change the design or the budget and ask again.'} /> : null}
+      {o.status === 'rejected' || o.status === 'cancelled' ? <Button title="Ask again" icon="refresh" style={{ marginTop: 14 }} onPress={() => router.push({ pathname: '/custom/request', params: { ...(o.designId ? { designId: o.designId } : null), ...(o.productId ? { productId: o.productId } : null), ...(o.variantId ? { variantId: o.variantId } : null) } })} /> : null}
+      <TestNote about={quoted ? 'pay' : 'request'} style={{ marginTop: 14 }} />
+      {quoted ? <Notice style={{ marginTop: 10 }} icon="shield" title="Held until you approve" text="The full amount is held and released to the boutique stage by stage. If you report a problem, what is left stays on hold." /> : null}
     </Screen>
   );
 }

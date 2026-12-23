@@ -78,7 +78,7 @@ export const auth = {
       await wait(500);
       // Demo grants: boutique view = verified demo boutique; admin only via the staff link.
       const roles: ('shopper' | 'boutique' | 'admin')[] = view === 'admin' ? ['admin'] : view === 'boutique' ? ['shopper', 'boutique'] : ['shopper'];
-      return { token: 'demo', user: { name: view === 'boutique' ? 'Shree Boutique Studio' : 'Meera Sengupta', phone: id, roles } };
+      return { token: 'demo', user: { name: view === 'boutique' ? 'My boutique' : 'Dressmate shopper', phone: id, roles } };
     }
     // Server: dev mode = phone + OTP; production = Firebase phone sign-in, then POST /auth/firebase {id_token}.
     void view;
@@ -278,11 +278,6 @@ export const payments = {
     if (DEMO) { await wait(1000); return { ok: true, orderId: 'AF-' + Math.floor(9000 + Math.random() * 999) }; }
     return http<{ ok: boolean; orderId: string }>('/orders/checkout', { method: 'POST', body: JSON.stringify({ items, address }) });
   },
-  /** POST /custom/requests/:id/bids/:bidId/accept → Razorpay order for the bid amount held in escrow (Route on_hold). */
-  async payCustomBid(requestId: string, bidId: string) {
-    if (DEMO) { await wait(1000); return { ok: true, orderId: 'AF-' + Math.floor(9100 + Math.random() * 800) }; }
-    return http<{ ok: boolean; orderId: string }>(`/custom/requests/${requestId}/bids/${bidId}/accept`, { method: 'POST' });
-  },
   /** POST /subscriptions {plan} */
   async subscribe(plan: string) {
     if (DEMO) { await wait(800); return { ok: true }; }
@@ -309,20 +304,6 @@ export const groups = {
     if (DEMO) { await wait(700); return { ok: true, id: 'GRP-' + Date.now().toString(36).toUpperCase() }; }
     const body = { ...r, members: r.members.map(({ name, age, outfit }) => ({ name, age, outfit })) };
     return http<{ ok: boolean; id: string }>('/group-requests', { method: 'POST', body: JSON.stringify(body) });
-  },
-};
-
-/* ------------------------------------------------------------------ boutique */
-export const boutique = {
-  /** POST /bids {leadId, breakdown, days, note} */
-  async submitQuote(leadId: string, total: number, days: number) {
-    if (DEMO) { await wait(700); return { ok: true, leadId, total, days }; }
-    return http<{ ok: boolean }>('/bids', { method: 'POST', body: JSON.stringify({ leadId, total, days }) });
-  },
-  /** POST /payouts/withdraw {amount} (Razorpay Route / payouts on the server) */
-  async withdraw(amount: number) {
-    if (DEMO) { await wait(900); return { ok: true, amount }; }
-    return http<{ ok: boolean }>('/payouts/withdraw', { method: 'POST', body: JSON.stringify({ amount }) });
   },
 };
 

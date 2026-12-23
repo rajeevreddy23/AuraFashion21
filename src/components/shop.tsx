@@ -1,3 +1,4 @@
+import { useNotices } from '@/services/notices';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -6,7 +7,8 @@ import { rupee } from '@/config/pricing';
 import { Product } from '@/data/mock';
 import { useApp } from '@/store/useApp';
 import { Icon } from './Icon';
-import { ThemeSwitch } from './Nav';
+import { Monogram } from './Monogram';
+import { ThemeSwitch, useWide } from './Nav';
 import { Photo } from './Photo';
 import { IMAGES } from '@/data/images';
 import { productArt } from '@/data/productArt';
@@ -16,27 +18,30 @@ import { deliveryBy } from '@/data/shopFilter';
 
 const DELIVERY = deliveryBy();
 
-/** "Home" style top app bar: logo · title · search · bell · bag · avatar */
+/** "Home" style top app bar: logo · title · search · bell · bag · account (on wide screens) */
 export function TopBar({ title, onSearch }: { title: string; onSearch?: () => void }) {
   const cart = useApp((s) => s.cart.reduce((n, c) => n + c.qty, 0));
+  const name = useApp((s) => s.user?.name.trim());
+  const wide = useWide();
+  const { unread } = useNotices();
   return (
     <View style={st.top}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.goldLight }}>
-        <T style={{ fontFamily: fonts.serif, fontSize: 22, lineHeight: 24, color: colors.goldLight, marginTop: -2 }}>D</T>
-      </View>
+      <Monogram size={36} />
       <T v="headlineSmSerif" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, marginLeft: 10, fontSize: 28, lineHeight: 32 }}>{title}</T>
       <ThemeSwitch compact />
-      <IconBtn name="search" onPress={onSearch ?? (() => router.push('/(tabs)/shop'))} />
-      <IconBtn name="notifications_none" onPress={() => router.push('/notifications')} badge={2} />
+      <IconBtn name="search" onPress={onSearch ?? (() => router.push('/search'))} />
+      <IconBtn name="notifications_none" onPress={() => router.push('/notifications')} badge={unread || undefined} />
       <IconBtn name="shopping_bag" onPress={() => router.push('/cart')} badge={cart || undefined} />
-      <Pressable onPress={() => router.push('/(tabs)/profile')}>
-        <Photo src="avatar-user" icon="person" rounded={20} style={{ width: 38, height: 38, marginLeft: 4, borderWidth: 2, borderColor: colors.white }} />
-      </Pressable>
+      {wide ? (
+        <Pressable onPress={() => router.push('/(tabs)/profile')} accessibilityRole="link" accessibilityLabel="Your account" style={st.me}>
+          {name ? <T v="labelLg" color={colors.primary}>{name[0].toUpperCase()}</T> : <Icon name="person" size={20} color={colors.primary} />}
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
-export function SearchBar({ value, onChangeText, placeholder = 'Search dresses, sarees, lehenga...', onCamera, editable = true, onPress }: { value?: string; onChangeText?: (t: string) => void; placeholder?: string; onCamera?: () => void; editable?: boolean; onPress?: () => void }) {
+export function SearchBar({ value, onChangeText, placeholder = 'Search the shop', onCamera, editable = true, onPress }: { value?: string; onChangeText?: (t: string) => void; placeholder?: string; onCamera?: () => void; editable?: boolean; onPress?: () => void }) {
   const { TextInput } = require('react-native');
   return (
     <Pressable onPress={onPress} style={st.search}>
@@ -68,11 +73,14 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
   const off = p.mrp ? Math.round((1 - p.price / p.mrp) * 100) : 0;
   const best = !compact && p.reviews >= 300 && p.rating >= 4.6;
   const stock = p.variants?.length ? p.variants.reduce((a, v) => a + (v.stock ?? 5), 0) : 0;
+  // with a mouse, resting on a card shows its second photo
+  const [over, setOver] = React.useState(false);
+  const second = p.gallery?.find((g) => /-back$|-pallu$|-view-back$/.test(g));
   const few = !compact && stock > 0 && stock <= 3 ? stock : 0;
   return (
-    <Pressable onPress={() => router.push(`/product/${p.id}`)} style={[st.card, width ? { width } : { flex: 1 }]}>
-      <Photo src={p.image} label={p.title} style={{ aspectRatio: 3 / 4, width: '100%' }} art={!IMAGES[p.image] && !/^(https?:|file:|data:)/.test(p.image) ? <ProductArt p={p} /> : undefined}>
-        <IconBtn name={wish ? 'favorite' : 'favorite_border'} color={wish ? colors.maroon : colors.onSurface} bg="rgba(255,255,255,0.85)" size={18} onPress={() => toggle(p.id)} style={st.heart} />
+    <Pressable onPress={() => router.push(`/product/${p.id}`)} onHoverIn={() => setOver(true)} onHoverOut={() => setOver(false)} style={[st.card, width ? { width } : { flex: 1 }]}>
+      <Photo src={over && second ? second : p.image} label={p.title} style={{ aspectRatio: 3 / 4, width: '100%' }} art={!IMAGES[p.image] && !/^(https?:|file:|data:)/.test(p.image) ? <ProductArt p={p} /> : undefined}>
+        <IconBtn name={wish ? 'favorite' : 'favorite_border'} color={wish ? colors.maroon : colors.onSurface} bg="rgba(255,255,255,0.85)" size={18} accessibilityLabel={wish ? `Remove ${p.title} from wishlist` : `Save ${p.title} to wishlist`} onPress={() => toggle(p.id)} style={st.heart} />
         {off ? <Tag label={`${off}% OFF`} color="#fff" bg={colors.maroon} style={{ position: 'absolute', left: 8, top: 8 }} /> : null}
         {best ? <Tag label="Bestseller" color="#fff" bg="#1F1F1F" style={{ position: 'absolute', left: 8, top: off ? 34 : 8 }} /> : null}
         {few ? <View style={st.few}><T v="labelSm" color="#fff" style={{ fontFamily: fonts.bodySemi, fontSize: 11 }}>Only {few} left</T></View> : null}
@@ -89,12 +97,12 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
         </Row>
         {!compact ? (
           <Row gap={4} style={{ marginTop: 2 }}>
-            {p.rating ? (
+            {p.rating && p.reviews ? (
               <>
                 <View style={st.rate}><T v="labelSm" color="#fff" style={{ fontFamily: fonts.bodySemi }}>{p.rating.toFixed(1)}</T><Icon name="star" size={10} color="#fff" /></View>
                 <T v="labelSm" color={colors.outline}>({p.reviews >= 1000 ? `${(p.reviews / 1000).toFixed(1)}k` : p.reviews})</T>
               </>
-            ) : <T v="labelSm" color={colors.outline}>No reviews yet</T>}
+            ) : null}
             {off ? <T v="labelSm" color={colors.maroon} style={{ fontFamily: fonts.bodySemi, marginLeft: 'auto' }}>{off}% off</T> : null}
           </Row>
         ) : null}
@@ -124,6 +132,7 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
 }
 
 export const st = StyleSheet.create({
+  me: { width: 38, height: 38, borderRadius: 19, marginLeft: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: colors.surface },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surfaceLowest, borderRadius: radius.base, paddingLeft: 18, paddingRight: 8, height: 60, ...shadow, borderWidth: 1, borderColor: colors.ghost },
   card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.ghost, overflow: 'hidden' },

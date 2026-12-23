@@ -11,7 +11,7 @@ import { colors, radius } from '@/theme';
 import { BackHeader, Button, Field, Notice, Row, Screen, T, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { MaterialCard } from '@/components/MaterialCard';
-import { CustomOrder, Material, OrderStatus, useCustomOrders } from '@/services/customOrders';
+import { CustomOrder, niceDay, Material, OrderStatus, useCustomOrders } from '@/services/customOrders';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { DEMO } from '@/services/api';
 import { Measurements, payOnce, RealDressRequest, realDressApi } from '@/services/backend';
@@ -19,6 +19,8 @@ import { saveSketch } from '@/services/designSync';
 import { newIdempotencyKey } from '@/services/security';
 import { SketchArt } from '@/sketch/SketchArt';
 import { useLibrary } from '@/sketch/store';
+import { TestNote } from '@/components/TestNote';
+import { useApp } from '@/store/useApp';
 import { ensureVerified } from '@/services/verify';
 
 const STEPS = ['requested', 'quoted', 'accepted', 'paid', 'in_production', 'trial', 'delivered'] as const;
@@ -44,6 +46,7 @@ export default function RealDress() {
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState<RealDressRequest[]>([]);
+  const me = useApp((s) => s.user?.name);
   const demo = useCustomOrders();
   const key = useRef(newIdempotencyKey());
 
@@ -74,20 +77,15 @@ export default function RealDress() {
       if (DEMO) {
         const rid2 = 'RD-' + Date.now().toString().slice(-5);
         const bName = boutiques.find((b) => b.id === boutique)?.name ?? 'Boutique';
-        demo.add({ id: rid2, source: 'design', title: doc.name, boutiqueId: boutique, boutiqueName: bName, customer: 'You', status: 'requested', sketchId: doc.id, notes,
+        demo.add({ id: rid2, source: 'design', title: doc.name, boutiqueId: boutique, boutiqueName: bName, customer: me || 'Customer', status: 'requested', sketchId: doc.id, notes,
           measurements: meas as unknown as Record<string, number>, material: { status: 'not_set', note: '' }, createdAt: Date.now() });
-        // demo: the boutique replies with a quote after a few seconds (sign in as Boutique → Custom Orders to do it yourself)
-        setTimeout(() => {
-          const cur = useCustomOrders.getState().list.find((x) => x.id === rid2);
-          if (cur?.status === 'requested') useCustomOrders.getState().patch(rid2, { status: 'quoted', feasible: true, quote: 6800, ready_by: '2027-01-18', boutique_notes: 'Feasible. Zari border by hand; one trial fitting included.' });
-        }, 3500);
       } else {
         const saved = await saveSketch(doc);
         await realDressApi.create({ design_id: saved.serverId!, boutique_id: boutique, preview_asset_id: preview?.assetId, measurements: meas, notes: notes.trim().slice(0, 1000) }, key.current);
         key.current = newIdempotencyKey();
         await refresh();
       }
-      toast('Request sent — the boutique will review it');
+      toast(DEMO ? 'Request saved' : 'Request sent. The boutique will review it');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not send');
     } finally {
@@ -146,7 +144,7 @@ export default function RealDress() {
           {preview ? <Image source={{ uri: preview.uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <SketchArt view={doc.views.front} uid="rd-front" showGuide={false} />}
         </View>
         <View style={{ flex: 1 }}>
-          <T v="eyebrow" color={colors.secondary}>Phase four</T>
+          <T v="eyebrow" color={colors.secondary}>From design to dress</T>
           <T v="headlineMd" style={{ marginTop: 2 }}>Have it made by a boutique</T>
           <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 6 }}>The boutique checks your design, confirms what is possible, and quotes a final price and date. You only pay after you accept.</T>
         </View>
@@ -175,7 +173,7 @@ export default function RealDress() {
                       <T v="bodyMd">Final price</T>
                       <T v="headlineMd">{rupee(r.quote ?? 0)}</T>
                     </Row>
-                    <T v="bodySm" color={colors.onSurfaceVariant}>Ready by {r.ready_by}. {r.boutique_notes}</T>
+                    <T v="bodySm" color={colors.onSurfaceVariant}>Ready by {niceDay(r.ready_by)}. {r.boutique_notes}</T>
                     <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>Paid into escrow and released in stages ({COMMERCE.escrowMilestones.map((x) => `${x.pct}%`).join(' / ')}) as the boutique completes each step.</T>
                     <Row gap={8} style={{ marginTop: 10 }}>
                       <Button title="Decline" kind="outline" small style={{ flex: 1 }} onPress={() => decline(r)} />
@@ -218,6 +216,7 @@ export default function RealDress() {
       <TextInput value={notes} onChangeText={setNotes} maxLength={1000} multiline placeholder="Fabric preference, lining, occasion date, budget…" placeholderTextColor={colors.outline} style={st.input} />
 
       <Button title="Send for Review" kind="dark" style={{ marginTop: 14 }} loading={busy} onPress={submit} />
+      <TestNote about="request" style={{ marginTop: 14 }} />
       <Notice tone="gold" icon="info" style={{ marginTop: 14 }} title="Before anything is stitched"
         text="AI images are not sewing patterns. The boutique must review and confirm feasibility and price; exact fit is confirmed only at the trial fitting." />
       <Pressable onPress={() => router.push({ pathname: doc.kind ? '/studio/design2d' : '/studio/sketch', params: { id: doc.id } })} style={{ marginTop: 12 }}>

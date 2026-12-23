@@ -13,6 +13,7 @@ import { colors } from '@/theme';
 import { ToastHost } from '@/components/ui';
 import { restoreStash } from '@/theme/switch';
 import { startProjectPersistence } from '@/studio/projectStore';
+import { startShopPersistence } from '@/store/useShop';
 import { ShareIntentProvider } from 'expo-share-intent';
 import { ShareIntentRouter } from '@/components/ShareIntentRouter';
 import { RouteSeo } from '@/components/Seo';
@@ -24,7 +25,7 @@ rememberInvite();
 export default function RootLayout() {
   const pathname = usePathname();
   const [restored, setRestored] = useState(false);
-  useEffect(() => { restoreStash().finally(() => setRestored(true)); }, []);
+  useEffect(() => { restoreStash().then(startShopPersistence).finally(() => setRestored(true)); }, []);
   useEffect(() => { startProjectPersistence(); }, []);
   const [loaded] = useFonts({
     PlusJakartaSans_600SemiBold,

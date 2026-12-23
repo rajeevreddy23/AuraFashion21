@@ -5,6 +5,7 @@
  * Every offer here is worked out from the real catalogue (its prices and MRPs) or is something
  * the app really does (try-on price, escrow, group discount). Nothing is a made-up coupon.
  */
+import { byRank } from '@/smart/rank';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
@@ -33,7 +34,7 @@ const go = (href: string) => () => router.push(href as never);
 /** The catalogue for the current look, best photographed and best reviewed first. */
 export function useCatalogue() {
   const all = useApp((s) => s.products);
-  return useMemo(() => all.filter((p) => inMode(p, GENZ)).sort((a, b) => Number(hasPhoto(b)) - Number(hasPhoto(a)) || b.reviews - a.reviews), [all]);
+  return useMemo(() => all.filter((p) => inMode(p, GENZ)).sort((a, b) => Number(hasPhoto(b)) - Number(hasPhoto(a)) || byRank(a, b)), [all]);
 }
 
 function bestOff(list: Product[]) {
@@ -296,12 +297,12 @@ export function MiniCard({ p, w }: { p: Product; w: number }) {
             {p.mrp && p.mrp > p.price ? <Text style={s.miniM}>{rupee(p.mrp)}</Text> : null}
           </Row>
           <Row gap={4}>
-            {p.rating ? (
+            {p.rating && p.reviews ? (
               <>
                 <View style={s.rate}><Text style={s.rateT}>{p.rating.toFixed(1)}</Text><Icon name="star" size={10} color="#fff" /></View>
                 <Text style={s.rateN}>({p.reviews >= 1000 ? `${(p.reviews / 1000).toFixed(1)}k` : p.reviews})</Text>
               </>
-            ) : <Text style={s.rateN}>No reviews yet</Text>}
+            ) : null}
           </Row>
         </View>
       </View>
@@ -314,7 +315,7 @@ export function DealOfTheDay() {
   const wide = useWide();
   const { width } = useWindowDimensions();
   const [hh, mm, ss] = useCountdown();
-  const deals = useMemo(() => [...list].filter((p) => off(p) > 0).sort((a, b) => off(b) - off(a) || b.reviews - a.reviews).slice(0, 10), [list]);
+  const deals = useMemo(() => [...list].filter((p) => off(p) > 0).sort((a, b) => off(b) - off(a) || byRank(a, b)).slice(0, 10), [list]);
   if (!deals.length) return null;
   const w = wide ? 200 : Math.round(Math.min(170, Math.max(132, width * 0.38)));
   return (

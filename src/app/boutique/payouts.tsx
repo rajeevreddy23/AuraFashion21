@@ -1,93 +1,59 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { colors, radius, shadow } from '@/theme';
-import { BackHeader, Button, Card, Divider, Num, Row, Screen, T, Tag, toast } from '@/components/ui';
+import { BackHeader, Button, Card, Notice, Num, Row, Screen, T } from '@/components/ui';
 import { Icon } from '@/components/Icon';
+import { TestNote } from '@/components/TestNote';
+import { Empty } from '@/components/next/kit';
 import { COMMERCE, rupee } from '@/config/pricing';
-import { boutique } from '@/services/api';
+import { isPaid, milestones, useOrderList } from '@/services/customOrders';
+import { earnings } from '@/smart/orders';
 
+const LOOK = {
+  approved: { icon: 'check_circle', color: colors.primary, label: 'Released' },
+  ready: { icon: 'hourglass_top', color: colors.secondary, label: 'With the customer' },
+  waiting: { icon: 'lock', color: colors.outline, label: 'Held' },
+};
+
+/** What each paid order has released to the boutique, and what is still held. */
 export default function Payouts() {
-  const [available, setAvailable] = useState(38400);
-  const [busy, setBusy] = useState(false);
-  const settled = 128560;
-  const locked = 24650;
-
-  const withdraw = async () => {
-    if (available <= 0) return toast('Nothing to withdraw');
-    setBusy(true);
-    await boutique.withdraw(available);
-    setBusy(false);
-    toast(`${rupee(available)} sent to HDFC ••8921`);
-    setAvailable(0);
-  };
-
+  const { list, state } = useOrderList('boutique');
+  const jobs = list.filter((o) => isPaid(o.status));
+  const fee = COMMERCE.customCommissionPct;
+  const sum = earnings(jobs, COMMERCE.escrowMilestones, fee);
   return (
-    <Screen header={<BackHeader title="Payouts & Settlement" right={<Tag label="Escrow Guaranteed" icon="verified_user" color={colors.primary} bg={colors.primarySoft} />} />}>
-      <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 12 }}>Withdraw to your verified bank account or UPI. Settlements usually arrive within the same working day.</T>
-      <LinearGradient colors={[colors.primary, colors.primary]} style={[st.hero, shadow]}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Row gap={6}><Icon name="account_balance_wallet" color={colors.primaryFixed} /><T v="labelMd" color="rgba(255,255,255,0.85)">Available for withdrawal</T></Row>
-          <Tag label="Live" color={colors.primaryDark} bg={colors.primaryFixed} />
-        </Row>
-        <Num style={{ fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 36, color: '#fff', marginTop: 6 }}>{rupee(available, { decimals: true })}</Num>
-        <Row gap={8} style={{ marginTop: 6 }}>
-          <T v="labelMd" color="#fff">HDFC Bank ••8921</T>
-          <Tag label="GSTIN Verified" icon="check_circle" color={colors.primaryDark} bg={colors.primaryFixed} />
-        </Row>
-        <Button title={`Withdraw ${rupee(available)}`} icon="bolt" kind="gold" style={{ marginTop: 14 }} loading={busy} disabled={!available} onPress={withdraw} />
-      </LinearGradient>
-
-      <Row gap={10} style={{ marginTop: 12 }}>
-        <Card style={{ flex: 1 }}>
-          <T v="labelMd" color={colors.onSurfaceVariant}>Total Settled</T>
-          <Num v="titleLg">{rupee(settled)}</Num>
-          <T v="labelSm" color={colors.success}>+18.4% this month</T>
+    <Screen header={<BackHeader title="Payouts" />}>
+      <View style={[st.hero, shadow]}>
+        <T v="labelMd" color="rgba(255,255,255,0.85)">Released to you</T>
+        <Num style={{ fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 36, color: '#fff', marginTop: 4 }}>{rupee(sum.released)}</Num>
+        <T v="bodyMd" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>{rupee(sum.held)} still held until customers approve</T>
+      </View>
+      <TestNote about="boutique" style={{ marginTop: 14 }} />
+      {jobs.length ? jobs.map((o) => (
+        <Card key={o.id} style={{ marginTop: 14 }}>
+          <T v="titleSm">{o.title}</T>
+          <Num v="bodySm" color={colors.onSurfaceVariant}>#{o.id} • {o.customer} • {rupee(o.quote ?? 0)}</Num>
+          {milestones(o, COMMERCE.escrowMilestones).map((m) => {
+            const l = LOOK[m.state];
+            const cut = Math.round((m.amount * fee) / 100);
+            return (
+              <Row key={m.key} style={{ paddingVertical: 8 }} gap={10}>
+                <Icon name={l.icon} size={20} color={l.color} />
+                <View style={{ flex: 1 }}><T v="labelLg">{m.label}</T><Num v="bodySm" color={colors.onSurfaceVariant}>{rupee(m.amount)} less {rupee(cut)} fee</Num></View>
+                <View style={{ alignItems: 'flex-end' }}><Num v="titleSm">{rupee(m.amount - cut)}</Num><T v="labelSm" color={l.color}>{l.label}</T></View>
+              </Row>
+            );
+          })}
         </Card>
-        <Card style={{ flex: 1 }}>
-          <Row gap={4}><Icon name="lock_clock" size={14} color={colors.secondary} /><T v="labelMd" color={colors.onSurfaceVariant}>In Escrow</T></Row>
-          <Num v="titleLg">{rupee(locked)}</Num>
-          <T v="labelSm" color={colors.onSurfaceVariant}>3 active custom orders</T>
-        </Card>
-      </Row>
-
-      <T v="headlineSm" style={{ marginTop: 20, marginBottom: 10 }}>Order #AF-8942 • Milestones</T>
-      <Card>
-        <T v="titleSm">Royal Zari Bridal Lehenga • Meera Sengupta</T>
-        <Num v="bodySm" color={colors.onSurfaceVariant}>Escrow total {rupee(13500)}</Num>
-        <Divider style={{ marginVertical: 10 }} />
-        {COMMERCE.escrowMilestones.map((m, i) => {
-          const gross = Math.round((13500 * m.pct) / 100);
-          const fee = Math.round((gross * COMMERCE.customCommissionPct) / 100);
-          const state = i === 0 ? 'Released' : i === 1 ? 'Awaiting customer' : 'Locked';
-          return (
-            <Row key={m.key} style={{ paddingVertical: 8 }} gap={10}>
-              <Icon name={i === 0 ? 'check_circle' : i === 1 ? 'hourglass_top' : 'lock'} size={20} color={i === 0 ? colors.primary : i === 1 ? colors.secondary : colors.outline} />
-              <View style={{ flex: 1 }}>
-                <T v="labelLg">{m.label}</T>
-                <Num v="bodySm" color={colors.onSurfaceVariant}>{m.pct}% • gross {rupee(gross)} − {COMMERCE.customCommissionPct}% fee {rupee(fee)}</Num>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Num v="titleSm">{rupee(gross - fee)}</Num>
-                <T v="labelSm" color={i === 0 ? colors.primary : colors.onSurfaceVariant}>{state}</T>
-              </View>
-            </Row>
-          );
-        })}
-      </Card>
-
-      <Card style={{ marginTop: 12 }}>
-        <Row gap={8}><Icon name="info" color={colors.primary} /><T v="titleSm">How fees work</T></Row>
-        <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>
-          Dressmate keeps {COMMERCE.readyToWearCommissionPct}% on ready-to-wear sales and {COMMERCE.customCommissionPct}% on custom stitching (each + GST, shown on your monthly invoice). Payment-gateway and transfer charges are paid by Dressmate from this fee.
-        </T>
-      </Card>
-      <Button title="Back to dashboard" kind="ghost" style={{ marginTop: 12 }} onPress={() => router.replace('/boutique')} />
+      )) : state === 'loading' ? null : (
+        <Empty icon="account_balance_wallet" title="No earnings yet" text="Once a customer accepts your quote and pays, each stage and what you receive for it is listed here.">
+          <Button title="See waiting requests" icon="inbox" onPress={() => router.push('/boutique/leads')} />
+        </Empty>
+      )}
+      <Notice style={{ marginTop: 14 }} icon="info" title="How fees work" text={`Dressmate keeps ${COMMERCE.readyToWearCommissionPct}% on ready-to-wear sales and ${fee}% on custom stitching (each plus GST). Payment and transfer charges are paid by Dressmate from this fee.`} />
     </Screen>
   );
 }
 
-const st = StyleSheet.create({
-  hero: { marginTop: 12, borderRadius: radius.xl, padding: 18 },
-});
+const st = StyleSheet.create({ hero: { marginTop: 12, borderRadius: radius.xl, padding: 18, backgroundColor: colors.primary } });

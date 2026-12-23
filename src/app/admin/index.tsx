@@ -41,12 +41,6 @@ export default function Admin() {
         }
         footer={<Button title={losses.length ? 'Fix loss-making prices to save' : 'Save Pricing Table'} icon="save" loading={busy} disabled={losses.length > 0} onPress={save} />}
       >
-        <Row gap={10} style={{ marginTop: 12 }}>
-          {[['Try-ons today', '4,812'], ['Success rate', '97.6%'], ['Open disputes', '3']].map(([l, v]) => (
-            <Card key={l} style={{ flex: 1, padding: 12 }}><T v="labelSm" color={colors.onSurfaceVariant}>{l}</T><Num v="titleLg">{v}</Num></Card>
-          ))}
-        </Row>
-
         <SectionHeader title="Try-On Router & Profit Check" sub={`Worst case: ₹${COSTS.fxInrPerUsd}/USD, 15% wallet bonus, GST, gateway, ${COSTS.riskBufferPct}% buffer`} />
         <View style={{ gap: 12 }}>
           {MODES.map((m) => {

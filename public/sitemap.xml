@@ -8,4 +8,9 @@
   <url><loc>https://aura-fashion-hazel.vercel.app/studio/heritage</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://aura-fashion-hazel.vercel.app/studio/motifs</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://aura-fashion-hazel.vercel.app/login</loc><lastmod>2026-12-15</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://aura-fashion-hazel.vercel.app/search</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://aura-fashion-hazel.vercel.app/match</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://aura-fashion-hazel.vercel.app/planner</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://aura-fashion-hazel.vercel.app/stories</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://aura-fashion-hazel.vercel.app/lookcard</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
 </urlset>

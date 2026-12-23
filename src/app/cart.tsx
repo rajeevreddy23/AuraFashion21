@@ -5,9 +5,15 @@ import { colors, radius } from '@/theme';
 import { BackHeader, Button, Card, Divider, Field, IconBtn, Notice, Num, Radio, Row, Screen, StepBar, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
+import { useCatalogue } from '@/components/home/StoreFront';
+import { Empty, Head } from '@/components/next/kit';
+import { Grid } from '@/components/next/Grid';
 import { useApp } from '@/store/useApp';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { payments } from '@/services/api';
+import { newOrderId, TEST_MODE, useCustomOrders } from '@/services/customOrders';
+import { TestNote } from '@/components/TestNote';
+import { measured } from '@/smart/size';
 import { cleanText, isIndianMobile, isPin } from '@/services/security';
 import { ensureVerified } from '@/services/verify';
 
@@ -17,6 +23,10 @@ export default function Cart() {
   const remove = useApp((s) => s.removeFromCart);
   const clear = useApp((s) => s.clearCart);
   const m = useApp((s) => s.measurements);
+  const addBought = useCustomOrders((s) => s.addBought);
+  const list = useCatalogue();
+  const wish = useApp((s) => s.wishlist);
+  const saved = wish.flatMap((id) => products.find((p) => p.id === id) ?? []);
   const [step, setStep] = useState(1);
   const [addr, setAddr] = useState({ name: '', phone: '', line: '', pin: '' });
   const [method, setMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
@@ -39,8 +49,14 @@ export default function Cart() {
     if (!(await ensureVerified())) return;
     setBusy(true);
     try {
-      const r = await payments.checkout(items.map((x) => ({ productId: x.productId, variantId: x.v.id, size: x.size, qty: x.qty })), { name: cleanText(addr.name, 60), phone: addr.phone, line: cleanText(addr.line, 200), pin: addr.pin });
-      if (r.ok) { clear(); toast(`Order ${r.orderId} placed`); router.replace('/orders'); }
+      const to = { name: cleanText(addr.name, 60), line: cleanText(addr.line, 200), pin: addr.pin };
+      const r = await payments.checkout(items.map((x) => ({ productId: x.productId, variantId: x.v.id, size: x.size, qty: x.qty })), { ...to, phone: addr.phone });
+      if (!r.ok) return;
+      const id = TEST_MODE ? newOrderId() : r.orderId;
+      addBought({ id, at: Date.now(), test: TEST_MODE, shipping: ship, total, to, items: items.map((x) => ({ productId: x.productId, variantId: x.v.id, title: x.p.title, image: x.v.image, size: x.size, qty: x.qty, price: x.unit })) });
+      clear();
+      toast(TEST_MODE ? 'Test order saved. No money was taken' : `Order ${id} placed`);
+      router.replace(`/orders/${id}`);
     } catch (e) {
       toast((e as Error).message);
     } finally {
@@ -51,10 +67,13 @@ export default function Cart() {
   if (!items.length)
     return (
       <Screen header={<BackHeader title="Shopping Bag" />}>
-        <View style={{ alignItems: 'center', paddingVertical: 80, gap: 10 }}>
-          <Icon name="shopping_bag" size={48} color={colors.outline} />
-          <T v="headlineSm">Your bag is empty</T>
-          <Button title="Explore the shop" onPress={() => router.replace('/(tabs)/shop')} />
+        <Empty icon="shopping_bag" title="Your bag is empty" text={saved.length ? 'Your saved pieces are below, ready to add.' : 'Say what you need in your own words, or swipe a few looks and get picks made for you.'}>
+          <Button title="Search the shop" icon="search" onPress={() => router.push('/search')} />
+          <Button title="Find your style" icon="style" kind="outline" onPress={() => router.push('/match')} />
+        </Empty>
+        <View style={{ marginTop: 12 }}>
+          <Head title={saved.length ? 'From your wishlist' : 'Start with these'} more={() => router.push(saved.length ? '/wishlist' : '/(tabs)/shop')} />
+          <Grid items={(saved.length ? saved : list).slice(0, 10)} />
         </View>
       </Screen>
     );
@@ -80,7 +99,7 @@ export default function Cart() {
               }}
             />
           ) : (
-            <Button title={`Pay ${rupee(total)}`} icon="lock" loading={busy} style={{ flex: 1 }} onPress={pay} />
+            <Button title={TEST_MODE ? 'Place a test order' : `Pay ${rupee(total)}`} icon="lock" loading={busy} style={{ flex: 1 }} onPress={pay} />
           )}
         </Row>
       }
@@ -122,8 +141,8 @@ export default function Cart() {
           <Field label="House, street, area" value={addr.line} onChangeText={(t) => setAddr({ ...addr, line: t })} icon="home" />
           <Field label="PIN code" value={addr.pin} onChangeText={(t) => setAddr({ ...addr, pin: t.replace(/\D/g, '').slice(0, 6) })} keyboardType="number-pad" icon="pin_drop" />
           <Card>
-            <Row gap={8}><Icon name="straighten" color={colors.primary} /><T v="titleSm">Fit profile attached</T></Row>
-            <Num v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>Bust {m.bust} • Waist {m.waist} • Hip {m.hip} cm — boutiques use this for free hem adjustment.</Num>
+            <Row gap={8}><Icon name="straighten" color={colors.primary} /><T v="titleSm">{measured(m) ? 'Your measurements go with the order' : 'No measurements saved yet'}</T></Row>
+            <Num v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 4 }}>{measured(m) ? `Bust ${m.bust}, waist ${m.waist}, hip ${m.hip} cm. Boutiques use this for free hem adjustment.` : 'Your order goes by the size you picked. Add your measurements in Profile for a hem adjustment.'}</Num>
           </Card>
         </View>
       )}
@@ -143,6 +162,7 @@ export default function Cart() {
               </Row>
             </Card>
           ))}
+          <TestNote about="pay" />
           <Notice icon="verified_user" title="Secure payment" text="Payments are processed by Razorpay. Your card or UPI details never touch Dressmate servers. Custom-stitching orders are held in escrow until you approve each step." />
         </View>
       )}

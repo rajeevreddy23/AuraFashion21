@@ -32,7 +32,7 @@ const SHOP_LINKS: Link[] = [
   { label: 'Shop', href: '/(tabs)/shop', icon: 'storefront', match: (p) => p.startsWith('/shop') || p.startsWith('/product') },
   { label: 'Design', href: '/(tabs)/design', icon: 'draw', match: (p) => p.startsWith('/design') || p.startsWith('/studio') },
   { label: 'Try-on', href: '/tryon/share', icon: 'auto_awesome', match: (p) => p.startsWith('/tryon') },
-  { label: 'Social', href: '/(tabs)/community', icon: 'people', match: (p) => p.startsWith('/community') },
+  { label: 'Looks', href: '/(tabs)/community', icon: 'grid_view', match: (p) => p.startsWith('/community') },
   { label: 'Orders', href: '/orders', icon: 'local_shipping', match: (p) => p.startsWith('/orders') || p.startsWith('/custom') },
 ];
 export const BOUTIQUE_LINKS: Link[] = [
@@ -49,6 +49,7 @@ const go = (href: string) => router.navigate(href as never);
 export function TopNav({ area }: { area: Exclude<NavArea, 'none'> }) {
   const path = usePathname();
   const cart = useApp((s) => s.cart.reduce((n, c) => n + c.qty, 0));
+  const wish = useApp((s) => s.wishlist.length);
   const switchView = useApp((s) => s.switchView);
   const roles = useApp((s) => s.roles ?? []);
   const links = area === 'boutique' ? BOUTIQUE_LINKS : SHOP_LINKS;
@@ -76,6 +77,11 @@ export function TopNav({ area }: { area: Exclude<NavArea, 'none'> }) {
         <View style={st.right}>
           {area === 'shopper' ? (
             <>
+              <Pressable onPress={() => router.push('/search')} style={st.round} accessibilityRole="search" accessibilityLabel="Search"><Icon name="search" size={20} /></Pressable>
+              <Pressable onPress={() => router.push('/wishlist')} style={st.round} accessibilityLabel="Wishlist">
+                <Icon name="favorite_border" size={20} />
+                {wish ? <View style={st.badge}><Text style={st.badgeT}>{wish}</Text></View> : null}
+              </Pressable>
               <Pressable onPress={() => go('/notifications')} style={st.round} accessibilityLabel="Notifications"><Icon name="notifications_none" size={20} /></Pressable>
               <Pressable onPress={() => go('/cart')} style={st.round} accessibilityLabel="Cart">
                 <Icon name="shopping_bag" size={20} />
@@ -143,9 +149,9 @@ export function SiteFooter({ area }: { area: Exclude<NavArea, 'none'> }) {
         { h: 'Money', l: [['Payouts', '/boutique/payouts'], ['Escrow & fees', '/boutique/payouts']] },
       ]
     : [
-        { h: 'Shop', l: [['All dresses', '/(tabs)/shop'], ['Try any dress', '/tryon/share'], ['Cart', '/cart'], ['Wishlist', '/(tabs)/profile']] },
-        { h: 'Create', l: [['Design studio', '/(tabs)/design'], ['Free sketch', '/studio/sketch?template=custom'], ['Get it stitched', '/custom/request']] },
-        { h: 'Discover', l: [['The Lookbook', '/lookbook'], ['Our ateliers', '/ateliers'], ['Explore Dressmate', '/explore'], ['Security centre', '/security']] },
+        { h: 'Shop', l: [['All dresses', '/(tabs)/shop'], ['Try any dress', '/tryon/share'], ['Search', '/search'], ['Wishlist', '/wishlist'], ['Compare', '/compare'], ['Cart', '/cart']] },
+        { h: 'Create', l: [['Design studio', '/(tabs)/design'], ['Free sketch', '/studio/sketch?template=custom'], ['Look cards', '/lookcard'], ['Get it stitched', '/custom/request']] },
+        { h: 'Discover', l: [['Stories', '/stories'], ['Find your style', '/match'], [GENZ ? 'Outfit planner' : 'Wedding planner', '/planner'], ['The Lookbook', '/lookbook'], ['Our ateliers', '/ateliers'], ['Explore Dressmate', '/explore'], ['Security centre', '/security']] },
         { h: 'You', l: [['Orders', '/orders'], ['Wallet', '/wallet'], ['Account', '/(tabs)/profile'], ['Notifications', '/notifications']] },
       ];
   return (

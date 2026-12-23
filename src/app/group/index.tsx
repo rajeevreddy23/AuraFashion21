@@ -14,6 +14,8 @@ import {
   AGE_GROUPS, AgeGroup, groupPrice, Member, OCCASIONS, OccasionId, Outfit, OUTFITS, PRESETS, THEMES,
 } from '@/data/groupThemes';
 import { useApp } from '@/store/useApp';
+import { newRequestId, TEST_MODE, useCustomOrders } from '@/services/customOrders';
+import { TestNote } from '@/components/TestNote';
 import { rupee } from '@/config/pricing';
 import { cleanText } from '@/services/security';
 import { groups } from '@/services/api';
@@ -26,7 +28,8 @@ const newId = () => `m${Date.now().toString(36)}${(seq++).toString(36)}`;
 const withIds = (list: Omit<Member, 'id'>[]) => list.map((m) => ({ ...m, id: newId() }));
 
 export default function GroupOutfits() {
-  const addReq = useApp((s) => s.addCustomRequest);
+  const addReq = useCustomOrders((s) => s.add);
+  const me = useApp((s) => s.user?.name);
   const [occasion, setOccasion] = useState<OccasionId>('wedding');
   const [themeId, setThemeId] = useState('royal');
   const [style, setStyle] = useState<'match' | 'coordinate'>('coordinate');
@@ -65,13 +68,15 @@ export default function GroupOutfits() {
       setBusy(false);
       return toast(e instanceof Error ? e.message : 'Could not send — try again');
     }
-    const id = addReq({
+    const id = newRequestId();
+    addReq({
+      id, source: 'bid', status: 'requested', boutiqueId: '', boutiqueName: '', customer: me || 'Customer', createdAt: Date.now(), material: { status: 'not_set', note: '' },
       title, budget: [Math.round((price.total * 0.85) / 100) * 100, Math.round((price.total * 1.2) / 100) * 100], deadline,
-      fabric: 'boutique', notes: cleanText(`${theme.name}, ${style === 'match' ? 'everyone matching' : 'coordinated shades'}${oneFabric ? ', one fabric lot for all' : ''}. ${lines}. ${notes}`, 500),
-      estimate: price.total, group: spec,
+      preference: 'boutique', notes: cleanText(`${theme.name}, ${style === 'match' ? 'everyone matching' : 'coordinated shades'}${oneFabric ? ', one fabric lot for all' : ''}. ${lines}. ${notes}`, 500),
+      group: spec,
     });
     setBusy(false);
-    toast('Sent to boutiques — group quotes are coming');
+    toast(TEST_MODE ? 'Group request saved' : 'Sent to boutiques');
     router.replace({ pathname: '/custom/bids', params: { id } });
   };
 
@@ -184,6 +189,7 @@ export default function GroupOutfits() {
       </Pressable>
       <Field style={{ marginTop: 14 }} label="Notes for the boutique (optional)" placeholder="Motif, embroidery, who needs a home fitting…" value={notes} onChangeText={setNotes} multiline maxLength={500} />
       <Notice style={{ marginTop: 14 }} icon="straighten" title="Measurements" text="Add each person's measurements later, or the boutique takes them at a fitting or home visit." />
+      <TestNote about="request" style={{ marginTop: 10 }} />
       <Notice style={{ marginTop: 10, marginBottom: 8 }} icon="shield" title="Escrow protected" text="You pay only after you pick a quote. The money is held and released step by step as you approve." />
     </Screen>
   );

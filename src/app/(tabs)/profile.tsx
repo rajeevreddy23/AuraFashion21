@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors, radius, shadow } from '@/theme';
-import { Button, Card, Divider, Num, Row, Screen, SectionHeader, Segmented, T, Tag, toast } from '@/components/ui';
+import { Button, Card, Divider, Notice, Num, Row, Screen, SectionHeader, Segmented, T, Tag, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
 import { TopBar } from '@/components/shop';
@@ -10,6 +10,8 @@ import { ThemeSwitch } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
 import { PLANS, rupee } from '@/config/pricing';
 import { Body } from '@/studio/model';
+import { forgetMe } from '@/store/useShop';
+import { measured } from '@/smart/size';
 import { MemberCard } from '@/components/home/Premium';
 
 const GROUPS: { title: string; rows: { key: keyof Body; label: string }[] }[] = [
@@ -27,6 +29,7 @@ export default function Profile() {
   const roles = useApp((s) => s.roles);
   const switchView = useApp((s) => s.switchView);
   const [unit, setUnit] = useState<'cm' | 'in'>('cm');
+  const [sure, setSure] = useState(false);
   const [editing, setEditing] = useState(false);
   const fmt = (v: number) => (unit === 'cm' ? `${v.toFixed(1)} cm` : `${(v / 2.54).toFixed(1)} in`);
 
@@ -35,13 +38,13 @@ export default function Profile() {
     { icon: 'account_balance_wallet', label: 'Wallet & Plans', go: () => router.push('/wallet') },
     { icon: 'verified_user', label: 'Login & security', go: () => router.push('/security') },
     { icon: 'person_pin', label: 'My Models', go: () => router.push('/models') },
-    { icon: 'favorite_border', label: 'Wishlist', go: () => router.push('/(tabs)/shop') },
-    { icon: 'gavel', label: 'Disputes & Alterations', go: () => router.push('/orders/dispute') },
+    { icon: 'favorite_border', label: 'Wishlist', go: () => router.push('/wishlist') },
+    { icon: 'gavel', label: 'Changes and problems', go: () => router.push('/orders/dispute') },
     roles.includes('boutique')
       ? { icon: 'storefront', label: 'Switch to Boutique Studio', go: () => { switchView('boutique'); router.replace('/boutique'); } }
       : { icon: 'storefront', label: 'Become a Boutique Partner (KYC)', go: () => toast('Apply with GSTIN/PAN + bank account — verified in 48h') },
     { icon: 'palette', label: 'Appearance: Classic or Gen-Z looks', go: () => router.push('/appearance' as never) },
-    { icon: 'privacy_tip', label: 'Privacy: delete all my photos & data', go: () => toast('Deletion request sent — completed within 24h') },
+    { icon: 'privacy_tip', label: sure ? 'Tap again to delete your saved data' : 'Delete my data on this device', go: () => { if (!sure) return setSure(true); setSure(false); forgetMe(); toast('Bag, wishlist, orders, plans and measurements deleted from this device'); } },
   ];
 
   return (
@@ -65,6 +68,7 @@ export default function Profile() {
           </Row>
           <Segmented small style={{ width: 100, flexShrink: 0 }} value={unit} onChange={setUnit} items={[{ key: 'cm', label: 'CM' }, { key: 'in', label: 'IN' }]} />
         </Row>
+        {measured(m) ? null : <Notice tone="gold" icon="straighten" style={{ marginTop: 12 }} title="These are standard sizes, not yours" text="Tap Edit and enter your own, so try-on, size advice and stitching fit you." />}
         {GROUPS.map((g) => (
           <View key={g.title} style={{ marginTop: 14 }}>
             <T v="labelMd" color={colors.onSurfaceVariant} style={{ marginBottom: 6 }}>{g.title.toUpperCase()}</T>

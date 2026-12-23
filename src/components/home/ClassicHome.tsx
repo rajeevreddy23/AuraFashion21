@@ -4,6 +4,7 @@
  * Built for every visitor (all ages); Gen-Z is one tap away in the header.
  * Responsive: type and layout scale with the window; laptop gets a two-column hero.
  */
+import { byRank } from '@/smart/rank';
 import React, { useMemo, useState } from 'react';
 import { Monogram } from '@/components/Monogram';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -24,10 +25,14 @@ import { IMAGES, styleSource } from '@/data/images';
 import { TemplateId } from '@/sketch/types';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { PRESETS, THEMES } from '@/data/groupThemes';
-import { DiscoverCards, FeatureCarousel, FeatureSuite, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
+import { DiscoverCards, PremiumSection, TrustBand } from '@/components/home/Premium';
 import { DealOfTheDay } from '@/components/home/StoreFront';
 import { OfferTags, SplitBanners, SpotlightBanner } from '@/components/home/StoreBanners';
-import { BoutiqueSpotlight, CoverStory, EditorialRail, ShopByOccasion } from '@/components/home/HomeEditorial';
+import { BoutiqueSpotlight, EditorialRail, ShopByOccasion } from '@/components/home/HomeEditorial';
+import PalaceHero from '@/components/next/PalaceHero';
+import { StoryRow } from '@/components/next/StoryRow';
+import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
+import { Head } from '@/components/next/kit';
 
 const DEMO_FAMILY = PRESETS[1].members.map((m, i) => ({ ...m, id: 'f' + i }));
 
@@ -92,9 +97,9 @@ function Header({ narrow }: { narrow: boolean }) {
           </Pressable>
         </Row>
       </Row>
-      <Pressable onPress={() => router.push('/(tabs)/shop')} style={st.search} accessibilityRole="search">
+      <Pressable onPress={() => router.push('/search')} style={st.search} accessibilityRole="search" accessibilityLabel="Search the shop">
         <Icon name="search" size={19} color={MUTED} />
-        <Text style={st.searchT} numberOfLines={1}>Search sarees, lehengas, suits…</Text>
+        <Text style={st.searchT} numberOfLines={1}>Try “red saree for a wedding”</Text>
         <Pressable onPress={() => router.push('/tryon/share')} hitSlop={8} accessibilityLabel="Try a dress from a photo"><Icon name="photo_camera" size={19} color={AUB} /></Pressable>
       </Pressable>
     </View>
@@ -144,48 +149,41 @@ function Rail({ items, w }: { items: Product[]; w: number }) {
 export default function ClassicHome() {
   const wide = useWide();
   const { width } = useWindowDimensions();
-  const narrow = width < 380;
+  const narrow = width < 430;
   const all = useApp((s) => s.products);
   const prices = useApp((s) => s.prices);
   const user = useApp((s) => s.user);
   const products = useMemo(() => all.filter((p) => inMode(p, false)), [all]);
   const festive = useMemo(() => products.filter((p) => p.series?.startsWith('SR-')), [products]);
   const blossom = useMemo(() => products.filter((p) => p.tags.includes('Blossom Collection')), [products]);
-  const bestsellers = useMemo(() => [...products].sort((a, b) => b.reviews - a.reviews).slice(0, 10), [products]);
+  const picks = useMemo(() => [...products].sort(byRank).slice(0, 10), [products]);
   const pad = wide ? 32 : 18;
   const cols = width >= 1200 ? 4 : wide ? 3 : 2;
   const railW = wide ? 220 : fit(width, 0.42, 140, 190);
   const catW = wide ? 150 : fit(width, 0.27, 92, 120);
   const h1 = wide ? 58 : fit(width, 0.1, 30, 44);
   const first = user?.name?.split(' ')[0];
-  const banners = useBanners();
 
   return (
     <Screen header={<Header narrow={narrow} />} pad={false} bg={PAPER} maxW={wide ? 1240 : width >= 700 ? 780 : 600}>
-      {/* magazine cover: the Home page reads like a fashion magazine, the Shop page like a store */}
-      <CoverStory />
+      <CategoryLine />
+      <PalaceHero />
       <View style={{ paddingHorizontal: pad }}>
-        {first ? <Text style={[st.heroKick, { color: MUTED, marginTop: 18, textAlign: 'center' }]}>{`WELCOME BACK, ${first.toUpperCase()}`}</Text> : null}
-
+        <View style={{ marginTop: 26 }}><StoryRow pad={pad} /></View>
+        <View style={{ marginTop: 34 }}>
+          <Head title={first ? `Where shall we start, ${first}?` : 'Where shall we start?'} />
+          <NewDoors />
+        </View>
+        <View style={{ marginTop: 34 }}><ForYou /></View>
         <ShopByOccasion />
         <SplitBanners />
         <DealOfTheDay />
         <SpotlightBanner />
-        <EditorialRail kicker="MOST LOVED" title="Trending this week" items={bestsellers} more={shop()} />
+        <EditorialRail kicker="HANDPICKED" title="Pieces to start with" items={picks} more={shop()} />
         <BoutiqueSpotlight />
         <OfferTags />
         {festive.length > 0 ? <EditorialRail kicker="NEW IN · AURA STUDIOS" title="The Festive Edit" items={festive} more={shop('Sarees')} /> : null}
         {blossom.length > 0 ? <EditorialRail kicker="DESIGN SERIES" title="The Blossom Collection" items={blossom} more={() => router.push({ pathname: '/(tabs)/shop', params: { q: 'Blossom' } })} /> : null}
-
-        {/* what only Dressmate does */}
-        <PremiumSection kicker="ONLY ON DRESSMATE" title="Crafted around you">
-          <FeatureCarousel banners={banners} />
-        </PremiumSection>
-
-        {/* the full suite */}
-        <PremiumSection kicker="ONE APP, EVERY CRAFT" title="Everything in Dressmate" sub="From the first idea to the final fitting, every tool a modern wardrobe needs.">
-          <FeatureSuite />
-        </PremiumSection>
 
         {/* editorial pages */}
         <PremiumSection kicker="DISCOVER" title="Beyond the collection">
@@ -288,7 +286,7 @@ export default function ClassicHome() {
             <Text style={[st.brand, { color: '#fff' }]}>Dressmate</Text>
             <Text style={[st.body, { color: 'rgba(255,255,255,0.7)', marginTop: 4 }]}>Indian couture, tried on and tailored.</Text>
             <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 16 }}>
-              {[['Lookbook', '/lookbook'], ['Ateliers', '/ateliers'], ['Explore', '/explore'], ['Orders', '/orders'], ['Wallet', '/wallet'], ['Get it stitched', '/custom/request'], ['Account', '/(tabs)/profile']].map(([l, h]) => (
+              {[['Wishlist', '/wishlist'], ['Wedding planner', '/planner'], ['Lookbook', '/lookbook'], ['Ateliers', '/ateliers'], ['Explore', '/explore'], ['Orders', '/orders'], ['Wallet', '/wallet'], ['Get it stitched', '/custom/request'], ['Account', '/(tabs)/profile']].map(([l, h]) => (
                 <Pressable key={l} onPress={() => router.push(h as never)} style={st.footLink}><Text style={st.footLinkT}>{l}</Text></Pressable>
               ))}
             </Row>

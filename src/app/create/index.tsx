@@ -37,7 +37,7 @@ export default function CreateHome() {
   const go = (path: string, extra: Record<string, string> = {}) => router.push({ pathname: path as never, params: { w: world, ...extra } });
 
   return (
-    <Screen bg={look.bg} header={<BackHeader title="Create Your Dream Outfit" sub="AI Fashion Studio" />}>
+    <Screen bg={look.bg} header={<BackHeader title="Create an outfit" sub="AI Fashion Studio" />}>
       {/* the two worlds */}
       <View style={[st.switch, { backgroundColor: look.panel, borderRadius: look.r === 6 ? 6 : 999 }]}>
         {(['genz', 'classic'] as const).map((k) => (

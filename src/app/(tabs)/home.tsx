@@ -27,7 +27,10 @@ import FreshHome from '@/components/home/FreshHome';
 import { OfferTags, SplitBanners, SpotlightBanner } from '@/components/home/StoreBanners';
 import FamilyPreview from '@/components/group/FamilyPreview';
 import { THEMES } from '@/data/groupThemes';
-import { DiscoverCards, FeatureCarousel, FeatureSuite, HowItWorks, PremiumSection, TrustBand, useBanners } from '@/components/home/Premium';
+import { DiscoverCards, HowItWorks, PremiumSection, TrustBand } from '@/components/home/Premium';
+import FitSpinner from '@/components/next/FitSpinner';
+import { StoryRow } from '@/components/next/StoryRow';
+import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
 
 const SQUAD = [
   { id: 's1', name: 'you', age: 'woman' as const, outfit: 'lehenga' as const },
@@ -78,7 +81,7 @@ function useCountdown() {
 /* ------------------------------------------------------------------ phone header */
 function PhoneHeader() {
   const cart = useApp((s) => s.cart.reduce((n, c) => n + c.qty, 0));
-  const narrow = useWindowDimensions().width < 390;
+  const narrow = useWindowDimensions().width < 430;
   return (
     <View style={st.ph}>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -95,61 +98,11 @@ function PhoneHeader() {
           </Pressable>
         </Row>
       </Row>
-      <Pressable onPress={() => router.push('/(tabs)/shop')} style={[st.search, sticker(3)]} accessibilityRole="search">
+      <Pressable onPress={() => router.push('/search')} style={[st.search, sticker(3)]} accessibilityRole="search" accessibilityLabel="Search the shop">
         <Icon name="search" size={20} color={INK} />
-        <Text style={st.searchT} numberOfLines={1}>search co-ords, lehengas, crop tops…</Text>
+        <Text style={st.searchT} numberOfLines={1}>try “black co-ords under 3000”</Text>
         <Pressable onPress={() => router.push('/tryon/share')} hitSlop={8} style={st.cam} accessibilityLabel="Try a dress from a photo"><Icon name="photo_camera" size={17} color="#fff" /></Pressable>
       </Pressable>
-    </View>
-  );
-}
-
-/* ------------------------------------------------------------------ hero */
-function Hero({ wide, from }: { wide: boolean; from: string }) {
-  const user = useApp((s) => s.user);
-  const { width } = useWindowDimensions();
-  const h1 = Math.round(Math.min(48, Math.max(36, width * 0.125)));
-  return (
-    <View style={[st.hero, wide && st.heroWide]}>
-      <View style={{ flex: wide ? 1.1 : undefined, justifyContent: 'center' }}>
-        <View style={[st.hi, sticker(2)]}><Text style={st.hiT}>{user ? `hey ${user.name.split(' ')[0].toLowerCase()} 👋` : 'hey bestie 👋'}</Text></View>
-        <Text style={[st.h1, { fontSize: h1, lineHeight: h1 + 2 }, wide && st.h1Wide]}>
-          dress your{'\n'}<Text style={st.h1Pop}>vibe</Text> ✦
-        </Text>
-        <Text style={[st.lead, wide && { fontSize: 18, lineHeight: 27, maxWidth: 460 }]}>try any dress on your own photo, sketch your dream fit, and get it stitched by a real boutique.</Text>
-        <Row gap={12} style={{ marginTop: 20, flexWrap: 'wrap' }}>
-          <PressScale onPress={() => router.push('/tryon/share')}>
-            <View style={[st.cta, sticker(4), { backgroundColor: P.hot }]}>
-              <Text style={[st.ctaT, { color: '#fff' }]}>try a dress</Text>
-              <Icon name="arrow_forward" size={18} color="#fff" />
-            </View>
-          </PressScale>
-          <PressScale onPress={() => router.push('/(tabs)/design')}>
-            <View style={[st.cta, sticker(4), { backgroundColor: '#fff' }]}>
-              <Icon name="draw" size={18} color={INK} />
-              <Text style={st.ctaT}>design yours</Text>
-            </View>
-          </PressScale>
-        </Row>
-      </View>
-
-      {/* sticker collage */}
-      <View style={[st.collage, wide && st.collageWide]}>
-        <Float distance={8} duration={2100} style={[st.card, st.c1, sticker(5), { backgroundColor: P.lilac }]}>
-          <Image source={styleSource('lehenga', 0)} style={st.cardPhoto} resizeMode="cover" />
-        </Float>
-        <Float distance={6} duration={1700} style={[st.card, st.c2, sticker(5), { backgroundColor: P.butter }]}>
-          <Image source={styleSource(GENZ ? 'coord' : 'saree', 0)} style={st.cardPhoto} resizeMode="cover" />
-        </Float>
-        <Float distance={7} duration={2400} style={[st.card, st.c3, sticker(5), { backgroundColor: P.mint }]}>
-          <Image source={styleSource(GENZ ? 'bodycon' : 'anarkali', 0)} style={st.cardPhoto} resizeMode="cover" />
-        </Float>
-        <Wiggle deg={6} base={-8} style={[st.badge, sticker(3)]}>
-          <Text style={st.badgeSmall}>try-ons from</Text>
-          <Text style={st.badgeBig}>{from}</Text>
-        </Wiggle>
-        <Wiggle deg={5} base={10} duration={1100} style={[st.star, sticker(2)]}><Text style={{ fontSize: 22 }}>✦</Text></Wiggle>
-      </View>
     </View>
   );
 }
@@ -202,7 +155,6 @@ function GenZHome() {
   const prices = useApp((s) => s.prices);
   const user = useApp((s) => s.user);
   const [hh, mm, ss] = useCountdown();
-  const banners = useBanners();
   const blossom = useMemo(() => products.filter((p) => p.tags.includes('Blossom Collection')), [products]);
   const street = useMemo(() => products.filter((p) => p.tags.includes('Y2K Street')), [products]);
   const deals = useMemo(() => [...products].filter((p) => p.mrp).sort((a, b) => b.mrp! / b.price - a.mrp! / a.price).slice(0, 8), [products]);
@@ -221,12 +173,16 @@ function GenZHome() {
   return (
     <Screen header={<PhoneHeader />} pad={false} bg={pageBg} maxW={wide ? 1240 : width >= 700 ? 780 : 560}>
       <View style={{ paddingHorizontal: pad }}>
-        <FadeInUp><Hero wide={wide} from={rupee(prices.quick.price)} /></FadeInUp>
+        <CategoryLine />
+        <View style={[{ borderRadius: 28, borderWidth: BW, borderColor: EDGE, overflow: 'hidden' }, sticker(5)]}><FitSpinner /></View>
+        <View style={{ marginTop: 24, marginBottom: 20 }}><StoryRow pad={pad} wall={pageBg} /></View>
       </View>
 
       <FadeInUp delay={60}><Ticker /></FadeInUp>
 
       <View style={{ paddingHorizontal: pad }}>
+        <View style={{ marginTop: 26 }}><NewDoors /></View>
+        <View style={{ marginTop: 26 }}><ForYou /></View>
         {/* shop by vibe */}
         <FadeInUp delay={120} style={st.sec}>
           <Title k={GENZ ? 'SHOP BY VIBE' : 'SHOP BY CATEGORY'} title={GENZ ? "what's your mood?" : 'our collection'} more={() => router.push('/(tabs)/shop')} />
@@ -249,16 +205,6 @@ function GenZHome() {
         <SplitBanners />
         <SpotlightBanner />
         <OfferTags />
-
-        {/* feature banners */}
-        <PremiumSection kicker="WHAT'S NEW ✦" title="the dressmate drop" delay={150}>
-          <FeatureCarousel banners={banners} />
-        </PremiumSection>
-
-        {/* everything in the app */}
-        <PremiumSection kicker="ALL THE TOOLS" title="your whole fit toolkit 🧰" sub="every feature, one tap away." delay={170}>
-          <FeatureSuite />
-        </PremiumSection>
 
         {/* try-on modes */}
         <FadeInUp delay={180} style={st.sec}>
@@ -456,7 +402,7 @@ function GenZHome() {
             <Text style={st.pfootBrand}>dressmate</Text>
             <Text style={[st.body, { color: 'rgba(255,255,255,0.8)' }]}>your fashion mate ✦</Text>
             <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 14 }}>
-              {[['lookbook', '/lookbook'], ['boutiques', '/ateliers'], ['explore', '/explore'], ['orders', '/orders'], ['wallet', '/wallet'], ['get it stitched', '/custom/request'], ['account', '/(tabs)/profile']].map(([l, h]) => (
+              {[['wishlist', '/wishlist'], ['planner', '/planner'], ['lookbook', '/lookbook'], ['boutiques', '/ateliers'], ['explore', '/explore'], ['orders', '/orders'], ['wallet', '/wallet'], ['get it stitched', '/custom/request'], ['account', '/(tabs)/profile']].map(([l, h]) => (
                 <Pressable key={l} onPress={() => router.push(h as never)} style={st.pfootLink}><Text style={st.pfootLinkT}>{l}</Text></Pressable>
               ))}
             </Row>

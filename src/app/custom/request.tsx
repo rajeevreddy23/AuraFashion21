@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { colors, radius } from '@/theme';
@@ -10,6 +10,9 @@ import { COMMERCE, rupee } from '@/config/pricing';
 import { motifCostEstimate } from '@/studio/motifs';
 import { cleanText } from '@/services/security';
 import { customRequests } from '@/services/api';
+import { newRequestId, TEST_MODE, useCustomOrders } from '@/services/customOrders';
+import { TestNote } from '@/components/TestNote';
+import { measured } from '@/smart/size';
 
 const BASE_STITCH: Record<string, number> = { lehenga: 6500, gown: 3500, saree: 1500, blouse: 1200 };
 const DEADLINES = ['2 weeks', '3 weeks', '1 month', '6 weeks'];
@@ -20,7 +23,8 @@ export default function CustomRequestScreen() {
   const designs = useApp((s) => s.designs);
   const products = useApp((s) => s.products);
   const m = useApp((s) => s.measurements);
-  const addReq = useApp((s) => s.addCustomRequest);
+  const me = useApp((s) => s.user?.name);
+  const addReq = useCustomOrders((s) => s.add);
   const design = designs.find((d) => d.id === params.designId) ?? (params.productId ? designs.find((d) => d.sourceProductId === params.productId) : undefined);
   const product = products.find((p) => p.id === (params.productId ?? design?.sourceProductId));
   const variant = product?.variants.find((v) => v.id === params.variantId) ?? product?.variants[0];
@@ -34,21 +38,25 @@ export default function CustomRequestScreen() {
   const [fabric, setFabric] = useState<'boutique' | 'own'>('boutique');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
-  const title = design?.name ?? (product ? `${product.title} — ${variant?.name}` : 'Custom outfit');
-  const measured = useMemo(() => m.bust > 0 && m.waist > 0 && m.hip > 0, [m]);
+  const title = design?.name ?? (product ? `${product.title}, ${variant?.name}` : 'Custom outfit');
+  const sized = measured(m);
 
   const submit = async () => {
     const a = Number(lo), b = Number(hi);
     if (!a || !b || a > b) return toast('Enter a valid budget range');
     if (a < COMMERCE.minCustomQuote) return toast(`Minimum budget is ${rupee(COMMERCE.minCustomQuote)}`);
     if (b > 1000000) return toast('Budget looks too high');
-    if (!measured) return toast('Add your measurements in Profile first');
+    if (!sized) { toast('Add your measurements first'); return router.push('/(tabs)/profile'); }
     setBusy(true);
     const payload = { title: cleanText(title, 80), designId: design?.id, productId: product?.id, variantId: variant?.id, budget: [a, b] as [number, number], deadline, fabric, notes: cleanText(notes, 500), estimate };
-    await customRequests.create(payload);
-    const id = addReq(payload);
+    try { await customRequests.create(payload); } catch (e) { setBusy(false); return toast(e instanceof Error ? e.message : 'Could not send, try again'); }
+    const id = newRequestId();
+    addReq({
+      id, source: 'bid', status: 'requested', boutiqueId: '', boutiqueName: '', customer: me || 'Customer', createdAt: Date.now(), material: { status: 'not_set', note: '' },
+      title: payload.title, designId: payload.designId, productId: payload.productId, variantId: payload.variantId, budget: payload.budget, deadline, preference: fabric, notes: payload.notes, measurements: { ...m },
+    });
     setBusy(false);
-    toast('Request posted — boutiques are bidding');
+    toast(TEST_MODE ? 'Request saved' : 'Request sent to boutiques');
     router.replace({ pathname: '/custom/bids', params: { id } });
   };
 
@@ -64,7 +72,7 @@ export default function CustomRequestScreen() {
             {design ? <T v="bodySm" color={colors.onSurfaceVariant}>{design.type} • {design.pattern.kaliCount} kali • {design.motifs.length} motif layers</T> : null}
             <Row gap={6} style={{ marginTop: 6, flexWrap: 'wrap' }}>
               {design ? <Tag label="2D pattern + 3D attached" icon="view_in_ar" color={colors.primary} bg={colors.primarySoft} /> : null}
-              <Tag label={measured ? 'Measurements attached' : 'Measurements missing'} icon="straighten" color={measured ? colors.primary : colors.maroon} bg={measured ? colors.primarySoft : colors.maroonSoft} />
+              <Tag label={sized ? 'Measurements attached' : 'Measurements missing'} icon="straighten" color={sized ? colors.primary : colors.maroon} bg={sized ? colors.primarySoft : colors.maroonSoft} />
             </Row>
           </View>
         </Row>
@@ -101,7 +109,8 @@ export default function CustomRequestScreen() {
         ))}
       </Row>
       <Field style={{ marginTop: 14 }} label="Notes for the boutique (optional)" placeholder="Occasion, colour changes, sleeve style…" value={notes} onChangeText={setNotes} multiline maxLength={500} />
-      <Notice style={{ marginTop: 14 }} icon="shield" title="Escrow protected" text={`You pay only after you pick a bid. The money is held and released in 3 steps (${COMMERCE.escrowMilestones.map((x) => x.pct + '%').join(' / ')}) as you approve.`} />
+      <TestNote about="request" style={{ marginTop: 14 }} />
+      <Notice style={{ marginTop: 10 }} icon="shield" title="Escrow protected" text={`You pay only after you accept a quote. The money is held and released in 3 steps (${COMMERCE.escrowMilestones.map((x) => x.pct + '%').join(' / ')}) as you approve.`} />
     </Screen>
   );
 }

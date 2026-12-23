@@ -1,3 +1,4 @@
+import { byRank } from '@/smart/rank';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -12,11 +13,13 @@ import { Button, Chip, Row, Screen, T, useColumns } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { ProductCard, SearchBar, TopBar } from '@/components/shop';
 import { useApp } from '@/store/useApp';
+import { smartSearch } from '@/smart/search';
+import { CategoryLine } from '@/components/next/HomeBlocks';
 
 const CATS = SHOP_CATS[GENZ ? 'genz' : 'classic'];
 /** Divides by 2, 3, 4 and 5 columns, so every page ends on a full row. */
 const PAGE = 60;
-const SORTS = ['Popular', 'Price: Low', 'Price: High', 'Rating', 'Discount'] as const;
+const SORTS = ['Featured', 'Price: Low', 'Price: High', 'Rating', 'Discount'] as const;
 
 export default function Shop() {
   const params = useLocalSearchParams<{ cat?: string; q?: string; band?: string }>();
@@ -24,7 +27,7 @@ export default function Shop() {
   const products = useMemo(() => allProducts.filter((p) => inMode(p, GENZ)), [allProducts]);
   const [cat, setCat] = useState(params.cat && CATS.includes(params.cat) ? params.cat : 'All');
   const [q, setQ] = useState(typeof params.q === 'string' ? params.q.slice(0, 60) : '');
-  const [sort, setSort] = useState<(typeof SORTS)[number]>('Popular');
+  const [sort, setSort] = useState<(typeof SORTS)[number]>('Featured');
   const [showSort, setShowSort] = useState(false);
   const [filter, setFilter] = useState<ShopFilter>(NO_FILTER);
   const [showFilter, setShowFilter] = useState(false);
@@ -38,20 +41,23 @@ export default function Shop() {
 
   const list = useMemo(() => {
     const b = PRICE_BANDS.find((x) => x.id === band);
+    // the exact words first; when nothing contains them, read the request the way the Search page does
+    const plain = q ? products.filter((p) => (p.title + p.fabric + p.color + p.boutique + p.tags.join(' ')).toLowerCase().includes(q.toLowerCase())) : [];
+    const asked = q && !plain.length ? smartSearch(products, q).hits : [];
     let l = products.filter((p) => (cat === 'All' || p.category === cat)
       && (!b || ('max' in b ? p.price <= b.max : p.price >= b.min))
-      && (!q || (p.title + p.fabric + p.color + p.boutique + p.tags.join(' ')).toLowerCase().includes(q.toLowerCase())));
+      && (!q || (plain.length ? plain.includes(p) : asked.includes(p))));
     if (sort === 'Price: Low') l = [...l].sort((a, b) => a.price - b.price);
     if (sort === 'Price: High') l = [...l].sort((a, b) => b.price - a.price);
     if (sort === 'Rating') l = [...l].sort((a, b) => b.rating - a.rating);
-    if (sort === 'Popular') l = [...l].sort((a, b) => b.reviews - a.reviews);
+    if (sort === 'Featured') l = [...l].sort(byRank);
     if (sort === 'Discount') l = [...l].sort((a, b) => (b.mrp ? 1 - b.price / b.mrp : 0) - (a.mrp ? 1 - a.price / a.mrp : 0));
     return applyFilter(l, filter);
   }, [products, cat, q, sort, band, filter]);
   const nFilters = filterCount(filter);
   const browsing = !q && cat === 'All' && !band && !nFilters;
-  const topRated = useMemo(() => [...products].filter((p) => p.rating >= 4.7).sort((a, b) => b.reviews - a.reviews).slice(0, 12), [products]);
-  const value = useMemo(() => [...products].filter((p) => p.price <= 2999).sort((a, b) => b.rating - a.rating).slice(0, 12), [products]);
+  const yours = useMemo(() => [...products].filter((p) => p.customizable).sort(byRank).slice(0, 12), [products]);
+  const value = useMemo(() => [...products].filter((p) => p.price <= 2999).sort(byRank).slice(0, 12), [products]);
 
   // 2 columns on phones, up to 5 on a desktop
   const cols = useColumns(210, 5);
@@ -64,6 +70,7 @@ export default function Shop() {
 
   return (
     <Screen header={<TopBar title="Shop" />}>
+      <CategoryLine />
       <Row gap={10}>
         <View style={{ flex: 1 }}>
           <SearchBar value={q} onChangeText={setQ} />
@@ -81,7 +88,7 @@ export default function Shop() {
       <View style={{ marginTop: 12 }}>
         <CategoryCircles active={cat} onPick={setCat} />
       </View>
-      {browsing ? <><DealTiles /><SplitBanners /><OfferTags />{FRESH ? <View style={{ marginTop: 26 }}><Deals /></View> : <DealOfTheDay />}<ProductRail title="Top rated" sub="Loved by shoppers, 4.7★ and above" items={topRated} more={() => setSort('Rating')} /><ProductRail title="Best value under ₹2,999" sub="Great picks that are easy on the wallet" items={value} more={() => setBand('u5')} /></> : null}
+      {browsing ? <><DealTiles /><SplitBanners /><OfferTags />{FRESH ? <View style={{ marginTop: 26 }}><Deals /></View> : <DealOfTheDay />}<ProductRail title="Made your way" sub="Change the colour, sleeves or border before you order" items={yours} more={() => setFilter({ ...NO_FILTER, custom: true })} /><ProductRail title="Best value under ₹2,999" sub="Great picks that are easy on the wallet" items={value} more={() => setBand('u5')} /></> : null}
       <SortFilterBar sortLabel={sort} onSort={() => { setShowSort(!showSort); setShowFilter(false); }} filters={nFilters} open={showFilter} onFilter={() => { setShowFilter(!showFilter); setShowSort(false); }} />
       {showFilter ? <FilterPanel base={products} value={filter} onApply={(f) => { setFilter(f); setShowFilter(false); }} onClose={() => setShowFilter(false)} /> : null}
       <AppliedFilters f={filter} onChange={setFilter} />
@@ -90,7 +97,7 @@ export default function Shop() {
       </ScrollView>
       {showSort ? (
         <Row gap={8} style={{ marginBottom: 8, flexWrap: 'wrap' }}>
-          {SORTS.map((x) => <Chip key={x} label={x} active={sort === x} onPress={() => { setSort(x); setShowSort(false); }} />)}
+          {SORTS.filter((x) => x !== 'Rating' || products.some((p) => p.reviews)).map((x) => <Chip key={x} label={x} active={sort === x} onPress={() => { setSort(x); setShowSort(false); }} />)}
         </Row>
       ) : null}
       <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
