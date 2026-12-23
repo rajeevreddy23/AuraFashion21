@@ -11,7 +11,7 @@ import { Photo } from '@/components/Photo';
 import { FromTop, hasCut, Jharokha, Pill, Pinned, Round, useKeys, useReducedMotion } from '@/components/next/kit';
 import { Slide, useStories } from '@/smart/stories';
 import { shareLink } from '@/smart/share';
-import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { useApp } from '@/store/useApp';
 import { useShop } from '@/store/useShop';
 
@@ -153,9 +153,9 @@ export default function Stories() {
         <View style={{ position: 'absolute', left: 14, right: 14, bottom: Math.max(18, stage ? 18 : insets.bottom + 8), pointerEvents: 'box-none' }}>
           {p ? (
             <Row gap={8}>
-              <Pressable onPress={() => router.push(`/product/${p.id}`)} style={st.shop} accessibilityRole="link" accessibilityLabel={`Open ${p.title}, ${rupee(p.price)}`}>
+              <Pressable onPress={() => router.push(`/product/${p.id}`)} style={st.shop} accessibilityRole="link" accessibilityLabel={`Open ${p.title}, ${priceText(p)}`}>
                 <Photo src={p.image} label={p.title} rounded={10} style={{ width: 46, height: 56 }} />
-                <View style={{ flex: 1, minWidth: 0 }}><Text style={st.pT} numberOfLines={1}>{p.title}</Text><Text style={st.pP}>{rupee(p.price)}</Text></View>
+                <View style={{ flex: 1, minWidth: 0 }}><Text style={st.pT} numberOfLines={1}>{p.title}</Text><Text style={st.pP}>{priceText(p)}</Text></View>
                 <Icon name="chevron_right" size={22} color="#14141A" />
               </Pressable>
               <Round size={48} icon={saved ? 'favorite' : 'favorite_border'} fg={saved ? '#C2183C' : '#14141A'} label={saved ? 'Remove from wishlist' : 'Save'} onPress={() => { toggle(p.id); toast(saved ? 'Removed from your wishlist' : 'Saved to your wishlist'); }} />

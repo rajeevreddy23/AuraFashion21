@@ -12,7 +12,7 @@ import { Grid } from '@/components/next/Grid';
 import { Empty, Head, INK, MUTED, Round } from '@/components/next/kit';
 import { smartSearch, understood } from '@/smart/search';
 import { FAMILY_INFO, Family, familyOf } from '@/smart/colour';
-import { rupee } from '@/config/pricing';
+import { byPrice, priceText } from '@/data/price';
 import { useApp } from '@/store/useApp';
 import { useShop } from '@/store/useShop';
 
@@ -39,7 +39,7 @@ export default function Search() {
   const hits = useMemo(() => {
     if (!res) return [];
     if (sort === 'Best match') return res.hits;
-    return [...res.hits].sort((a, b) => (sort === 'Price: low' ? a.price - b.price : sort === 'Price: high' ? b.price - a.price : b.rating - a.rating || byRank(a, b)));
+    return [...res.hits].sort(sort === 'Price: low' ? byPrice('low') : sort === 'Price: high' ? byPrice('high') : (a, b) => b.rating - a.rating || byRank(a, b));
   }, [res, sort]);
   const suggestions = useMemo(() => {
     const t = text.trim().toLowerCase();
@@ -113,7 +113,7 @@ export default function Search() {
                 <Pressable key={p.id} onPress={() => { searched(text); router.push(`/product/${p.id}`); }} style={s.sug} accessibilityRole="link">
                   <Photo src={p.image} label={p.title} rounded={8} style={{ width: 38, height: 48 }} />
                   <Text style={[s.exT, { flex: 1 }]} numberOfLines={1}>{p.title}</Text>
-                  <Text style={s.exP}>{rupee(p.price)}</Text>
+                  <Text style={s.exP}>{priceText(p)}</Text>
                 </Pressable>
               ))}
             </View>

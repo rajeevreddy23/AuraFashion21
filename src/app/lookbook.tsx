@@ -16,7 +16,7 @@ import { useWide } from '@/components/Nav';
 import { TopImg } from '@/components/home/Premium';
 import { useApp } from '@/store/useApp';
 import { Product } from '@/data/mock';
-import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { IMAGES } from '@/data/images';
 
 /** Only pieces with a real photograph go in an editorial rail (placeholders would spoil the page). */
@@ -103,11 +103,11 @@ function StoryBlock({ x, k, items, wide }: { x: Story; k: number; items: Product
           {items.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 16, paddingRight: 8 }}>
               {items.map((p) => (
-                <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)} accessibilityRole="link" accessibilityLabel={`${p.title}, ${rupee(p.price)}`}>
+                <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)} accessibilityRole="link" accessibilityLabel={`${p.title}, ${priceText(p)}`}>
                   <View style={[{ width: 132 }, GENZ && [s.zCard, sticker(3)]]}>
                     <Photo src={p.image} label={p.title} style={[{ width: GENZ ? 116 : 132, height: GENZ ? 150 : 176 }, GENZ ? { borderRadius: 12 } : null]} />
                     <Text style={GENZ ? s.zCardT : s.cCardT} numberOfLines={1}>{GENZ ? p.title.toLowerCase() : p.title}</Text>
-                    <Text style={GENZ ? s.zCardP : s.cCardP}>{rupee(p.price)}</Text>
+                    <Text style={GENZ ? s.zCardP : s.cCardP}>{priceText(p)}</Text>
                   </View>
                 </PressScale>
               ))}

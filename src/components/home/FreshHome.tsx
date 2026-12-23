@@ -23,6 +23,7 @@ import { StoryRow } from '@/components/next/StoryRow';
 import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
 import { useApp } from '@/store/useApp';
 import { rupee } from '@/config/pricing';
+import { fromText, priceWithin } from '@/data/price';
 import { IMAGES } from '@/data/images';
 import { Product } from '@/data/mock';
 import { BoutiqueRow, CategoryCircles, MiniCard, off, PRICE_BANDS, useCatalogue } from './StoreFront';
@@ -93,7 +94,7 @@ function usePromos(): Promo[] {
   return useMemo(() => {
     const out: Promo[] = [];
     const street = photos(list.filter((p) => p.tags.includes('Y2K Street')));
-    if (street.length) out.push({ id: 'street', kicker: 'NEW DROP', title: 'Y2K street is here', offer: `From ${rupee(Math.min(...street.map((p) => p.price)))}`, cta: 'Shop the drop', img: street[0].image, img2: street[1]?.image, tone: ['#2A0FA8', '#5B2EFF'], dark: true, go: goShop({ q: 'Y2K' }) });
+    if (street.length) out.push({ id: 'street', kicker: 'NEW DROP', title: 'Y2K street is here', offer: fromText(street), cta: 'Shop the drop', img: street[0].image, img2: street[1]?.image, tone: ['#2A0FA8', '#5B2EFF'], dark: true, go: goShop({ q: 'Y2K' }) });
     const cats = new Map<string, Product[]>();
     for (const p of list) cats.set(p.category, [...(cats.get(p.category) ?? []), p]);
     const best = [...cats.entries()].map(([c, l]) => ({ c, l, o: l.reduce((m, p) => Math.max(m, off(p)), 0) })).sort((a, b) => b.o - a.o)[0];
@@ -269,7 +270,7 @@ export function Deals({ cardW: given }: { cardW?: number }) {
 function Budget() {
   const list = useCatalogue();
   const wide = useWide();
-  const bands = PRICE_BANDS.map((b) => ({ ...b, n: list.filter((p) => ('max' in b ? p.price <= b.max : p.price >= b.min)).length })).filter((b) => b.n > 0);
+  const bands = PRICE_BANDS.map((b) => ({ ...b, n: list.filter((p) => priceWithin(p, b)).length })).filter((b) => b.n > 0);
   if (!bands.length) return null;
   const tones = [pal.lilac, pal.bubble, '#F1FBD3', pal.sky];
   const per = bands.length <= 3 ? bands.length : wide ? 4 : 2;

@@ -13,7 +13,7 @@ import { adviseSize, measured } from '@/smart/size';
 import { FAMILY_INFO, familyOf } from '@/smart/colour';
 import { OCCASION_NAME, OccasionKey, suits } from '@/smart/search';
 import { Product } from '@/data/mock';
-import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { useApp } from '@/store/useApp';
 import { useShop } from '@/store/useShop';
 
@@ -28,7 +28,7 @@ export default function Compare() {
   const items = useMemo(() => ids.flatMap((id) => products.find((p) => p.id === id) ?? []), [ids, products]);
   const occasions = (p: Product) => (Object.keys(OCCASION_NAME) as OccasionKey[]).filter((o) => suits(p, o)).slice(0, 4).map((o) => OCCASION_NAME[o]).join(', ') || 'Everyday';
   const lines: Line[] = [
-    { label: 'Price', of: (p) => rupee(p.price), best: (p) => -p.price },
+    { label: 'Price', of: (p) => priceText(p), best: (p) => -(p.price ?? Infinity) },
     { label: 'Off MRP', of: (p) => (off(p) ? `${off(p)}%` : 'None'), best: off },
     { label: 'Rating', of: (p) => (p.rating && p.reviews ? `${p.rating.toFixed(1)} from ${p.reviews}` : 'No reviews yet'), best: (p) => (p.reviews ? p.rating : 0) },
     { label: 'Fabric', of: (p) => p.fabric },

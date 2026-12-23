@@ -30,7 +30,8 @@ export interface Product {
   title: string;
   boutique: string;
   boutiqueId: string;
-  price: number;
+  /** ₹. Left out while a dress has no price yet: it shows "Price coming soon" and cannot be bought. */
+  price?: number;
   mrp?: number;
   category: Category;
   fabric: string;

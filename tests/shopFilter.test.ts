@@ -12,7 +12,7 @@ test('fabric, rating and discount narrow the list', () => {
   const fab = facets(PRODUCTS).fabrics[0].value;
   const f = { ...NO_FILTER, fabrics: [fab], rating: 4 as const, discount: 20 as const };
   const out = applyFilter(PRODUCTS, f);
-  assert.ok(out.every((p) => p.fabric === fab && p.rating >= 4 && p.mrp! > p.price));
+  assert.ok(out.every((p) => p.fabric === fab && p.rating >= 4 && p.mrp! > p.price!));
   assert.equal(filterCount(f), 3);
 });
 test('each active chip removes its own filter', () => {

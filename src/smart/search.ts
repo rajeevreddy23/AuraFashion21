@@ -92,8 +92,8 @@ function wordScore(p: Product, w: string): number {
 function run(list: Product[], q: Query): Hit[] {
   const out: Hit[] = [];
   for (const p of list) {
-    if (q.max !== undefined && p.price > q.max) continue;
-    if (q.min !== undefined && p.price < q.min) continue;
+    if (q.max !== undefined && (p.price ?? Infinity) > q.max) continue;
+    if (q.min !== undefined && (p.price ?? 0) < q.min) continue;
     if (q.cats.length && !q.cats.includes(p.category)) continue;
     if (q.families.length && !q.families.includes(familyOf(p.color))) continue;
     if (q.occasion && !suits(p, q.occasion)) continue;

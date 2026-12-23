@@ -54,7 +54,7 @@ export function suggestFor(e: PlanEvent, plan: Plan, list: Product[], n = 12): P
   const others = planTotal({ ...plan, events: plan.events.filter((x) => x.id !== e.id) }, price).spent;
   const open = Math.max(1, plan.events.filter((x) => !x.productId || x.id === e.id).length);
   const share = plan.budget ? Math.max(0, plan.budget - others) / open : Infinity;
-  return list.filter((p) => !used.has(p.id) && suits(p, e.kind)).sort((a, b) => Number(b.price <= share) - Number(a.price <= share) || b.rating - a.rating || byRank(a, b)).slice(0, n);
+  return list.filter((p) => !used.has(p.id) && suits(p, e.kind)).sort((a, b) => Number((b.price ?? Infinity) <= share) - Number((a.price ?? Infinity) <= share) || b.rating - a.rating || byRank(a, b)).slice(0, n);
 }
 
 /** A calendar file (all-day events, with a reminder a week before) that any calendar app opens. */

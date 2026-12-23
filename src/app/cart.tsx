@@ -36,7 +36,8 @@ export default function Cart() {
     .map((c) => {
       const p = products.find((x) => x.id === c.productId);
       const v = p?.variants.find((x) => x.id === c.variantId) ?? p?.variants[0];
-      return p && v ? { ...c, p, v, unit: p.price + v.extra, unitMrp: (p.mrp ?? p.price) + v.extra } : null;
+      // a piece with no price yet cannot be bought, however it got into the bag
+      return p && v && p.price !== undefined ? { ...c, p, v, unit: p.price + v.extra, unitMrp: (p.mrp ?? p.price) + v.extra } : null;
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
   // Display only — the server recomputes the total from its own price table.

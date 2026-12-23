@@ -21,6 +21,7 @@ import { switchMode } from '@/theme/switch';
 import { useApp } from '@/store/useApp';
 import { inMode, Product } from '@/data/mock';
 import { rupee } from '@/config/pricing';
+import { priceText } from '@/data/price';
 import { IMAGES, styleSource } from '@/data/images';
 import { TemplateId } from '@/sketch/types';
 import FamilyPreview from '@/components/group/FamilyPreview';
@@ -136,7 +137,7 @@ function Rail({ items, w }: { items: Product[]; w: number }) {
             <Photo src={p.image} label={p.title} style={[st.railImg, { width: w, height: w * 1.45 }]} />
             <Text style={st.railT} numberOfLines={1}>{p.title}</Text>
             <Row gap={8}>
-              <Text style={st.railP}>{rupee(p.price)}</Text>
+              <Text style={st.railP}>{priceText(p)}</Text>
               {p.mrp ? <Text style={st.mrp}>{rupee(p.mrp)}</Text> : null}
             </Row>
           </View>

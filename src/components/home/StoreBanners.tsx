@@ -16,7 +16,7 @@ import { Icon } from '@/components/Icon';
 import { PressScale } from '@/components/anim';
 import { Photo } from '@/components/Photo';
 import { useWide } from '@/components/Nav';
-import { rupee } from '@/config/pricing';
+import { fromText, priceWithin } from '@/data/price';
 import { IMAGES } from '@/data/images';
 import { Product } from '@/data/mock';
 import { off, PRICE_BANDS, useCatalogue } from './StoreFront';
@@ -28,7 +28,6 @@ const hasPhoto = (p: Product) => !!IMAGES[p.image] || /^https?:/.test(p.image);
 const goShop = (params?: Record<string, string>) => () => router.push(params ? { pathname: '/(tabs)/shop', params } : '/(tabs)/shop');
 const firstPhoto = (l: Product[], skip = 0) => (l.filter(hasPhoto)[skip] ?? l.filter(hasPhoto)[0] ?? l[0])?.image;
 const bestOff = (l: Product[]) => l.reduce((m, p) => Math.max(m, off(p)), 0);
-const lowest = (l: Product[]) => (l.length ? Math.min(...l.map((p) => p.price)) : 0);
 
 /* ------------------------------------------------------------------ two half banners */
 type Half = { id: string; kicker: string; title: string; tag: string; img?: string; tone: readonly [string, string]; sticker: string; go: () => void };
@@ -37,12 +36,12 @@ function useHalves(): Half[] {
   const list = useCatalogue();
   return useMemo(() => {
     const out: Half[] = [];
-    const cheap = list.filter((p) => p.price <= 1999);
+    const cheap = list.filter((p) => priceWithin(p, { max: 1999 }));
     if (cheap.length) out.push({ id: 'budget', kicker: GENZ ? 'pocket-friendly' : 'THE BUDGET EDIT', title: GENZ ? 'under ₹1,999' : 'Under ₹1,999', tag: `${cheap.length} styles`, img: firstPhoto(cheap), tone: ['#1B1B1D', '#3A3A3E'], sticker: pal.butter, go: goShop({ band: 'u2' }) });
     const yours = list.filter((p) => p.customizable);
     if (yours.length) out.push({ id: 'yours', kicker: GENZ ? 'make it yours' : 'MADE YOUR WAY', title: GENZ ? 'tweak any detail' : 'Change the colour, sleeves or border', tag: `${yours.length} styles`, img: firstPhoto(yours, 1), tone: ['#2A0A10', '#5E1A26'], sticker: pal.bubble, go: goShop() });
     const drops = [...list].filter((p) => off(p) >= 25);
-    if (drops.length) out.push({ id: 'drop', kicker: GENZ ? 'price drop alert' : 'PRICE DROP', title: GENZ ? `up to ${bestOff(drops)}% off` : `Up to ${bestOff(drops)}% off`, tag: `From ${rupee(lowest(drops))}`, img: firstPhoto(drops, 2), tone: ['#0B2A22', '#184A3B'], sticker: pal.mint, go: goShop() });
+    if (drops.length) out.push({ id: 'drop', kicker: GENZ ? 'price drop alert' : 'PRICE DROP', title: GENZ ? `up to ${bestOff(drops)}% off` : `Up to ${bestOff(drops)}% off`, tag: fromText(drops), img: firstPhoto(drops, 2), tone: ['#0B2A22', '#184A3B'], sticker: pal.mint, go: goShop() });
     return out.slice(0, 2);
   }, [list]);
 }
@@ -94,7 +93,7 @@ export function OfferTags() {
   const tags = useMemo(() => {
     const out: { id: string; label: string; sub: string; icon: string; go: () => void }[] = [];
     for (const b of PRICE_BANDS) {
-      const n = list.filter((p) => ('max' in b ? p.price <= b.max : p.price >= b.min)).length;
+      const n = list.filter((p) => priceWithin(p, b)).length;
       if (n) out.push({ id: b.id, label: b.label, sub: `${n} styles`, icon: 'sell', go: goShop({ band: b.id }) });
     }
     const cats = new Map<string, Product[]>();

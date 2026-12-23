@@ -7,6 +7,7 @@ import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
 import { useApp, useProduct } from '@/store/useApp';
 import { COMMERCE, rupee } from '@/config/pricing';
+import { NO_PRICE, priceText } from '@/data/price';
 import { customiseProduct } from '@/studio/fromProduct';
 import { useWide } from '@/components/Nav';
 import { ProductRails, ServiceStrip } from '@/components/product/Extras';
@@ -50,9 +51,9 @@ export default function ProductDetail() {
   if (!p) return <Screen header={<BackHeader title="Product Detail" />}><T>Product not found</T></Screen>;
   const variant = p.variants[Math.min(vi, p.variants.length - 1)];
   const shots = [variant.image, ...(p.gallery ?? [])];
-  const price = p.price + variant.extra;
-  const mrp = p.mrp ? p.mrp + variant.extra : undefined;
-  const off = mrp ? Math.round((1 - price / mrp) * 100) : 0;
+  const price = p.price === undefined ? undefined : p.price + variant.extra;
+  const mrp = p.mrp && price !== undefined ? p.mrp + variant.extra : undefined;
+  const off = mrp && price !== undefined ? Math.round((1 - price / mrp) * 100) : 0;
   const outOfStock = variant.stock <= 0;
 
   const tryOn = (mode: 'normal' | 'dual' | 'hd') => {
@@ -71,7 +72,7 @@ export default function ProductDetail() {
           right={
             <>
               <IconBtn name={wish ? 'favorite' : 'favorite_border'} accessibilityLabel={wish ? 'Remove from wishlist' : 'Save to wishlist'} color={wish ? colors.maroon : colors.onSurface} onPress={() => { toggle(p.id); toast(wish ? 'Removed from your wishlist' : 'Saved to your wishlist'); }} />
-              <IconBtn name="share" accessibilityLabel="Share" onPress={() => shareLink(p.title, `/product/${p.id}`, `${p.title}, ${rupee(price)} on Dressmate`)} />
+              <IconBtn name="share" accessibilityLabel="Share" onPress={() => shareLink(p.title, `/product/${p.id}`, `${p.title}, ${price === undefined ? '' : `${rupee(price)} `}on Dressmate`)} />
             </>
           }
         />
@@ -82,9 +83,10 @@ export default function ProductDetail() {
         <Row gap={10}>
           <Button title={`Try On (${rupee(prices.normal.price)})`} icon="auto_awesome" kind="outline" style={{ flex: 1 }} onPress={() => tryOn('normal')} />
           <Button
-            title="Add to Cart"
+            title={price === undefined ? 'Coming soon' : 'Add to Cart'}
             icon="shopping_bag"
             style={{ flex: 1 }}
+            disabled={price === undefined}
             onPress={() => {
               if (!size) { toast('Select a size first'); return; }
               if (outOfStock) { toast('This design is out of stock'); return; }
@@ -96,7 +98,7 @@ export default function ProductDetail() {
         </View>
       }
     >
-      <Seo title={p.title} description={`${p.title} in ${p.fabric.toLowerCase()}, ${rupee(p.price)}. Try it on your own photo before you buy.`} path={`/product/${p.id}`} />
+      <Seo title={p.title} description={`${p.title} in ${p.fabric.toLowerCase()}, ${priceText(p)}. Try it on your own photo before you buy.`} path={`/product/${p.id}`} />
       <Closer shots={shots} at={closer} onClose={() => setCloser(null)} />
       <View style={wide ? st.wideRow : null}>
       <View style={wide ? st.galleryWide : null}>
@@ -147,7 +149,7 @@ export default function ProductDetail() {
           </Row>
         </Pressable>
         <Row gap={10}>
-          <Num v="headlineLg">{rupee(price)}</Num>
+          <Num v="headlineLg">{price === undefined ? NO_PRICE : rupee(price)}</Num>
           {mrp ? <Num v="bodyLg" color={colors.outline} style={{ textDecorationLine: 'line-through' }}>{rupee(mrp)}</Num> : null}
           {off ? <Tag label={`${off}% OFF`} color="#fff" bg={colors.maroon} /> : null}
         </Row>
@@ -168,7 +170,7 @@ export default function ProductDetail() {
                 {v.stock <= 0 ? <View style={st.vSold}><T v="labelSm" color="#fff">Sold out</T></View> : null}
               </Photo>
               <T v="labelSm" numberOfLines={1} style={{ width: 72, marginTop: 4 }}>{v.name.split(' • ')[0]}</T>
-              <T v="labelSm" color={v.extra ? colors.secondary : colors.onSurfaceVariant}>{v.extra ? `+${rupee(v.extra)}` : 'Base price'}</T>
+              <T v="labelSm" color={v.extra ? colors.secondary : colors.onSurfaceVariant}>{v.extra ? `+${rupee(v.extra)}` : price === undefined ? '' : 'Base price'}</T>
             </Pressable>
           ))}
         </ScrollView>

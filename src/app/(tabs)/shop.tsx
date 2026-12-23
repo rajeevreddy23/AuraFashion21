@@ -4,7 +4,8 @@ import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { CategoryCircles, DealOfTheDay, DealTiles, OfferTicker, PRICE_BANDS, ProductRail, PromoCarousel } from '@/components/home/StoreFront';
 import { AppliedFilters, FilterPanel, SortFilterBar } from '@/components/ShopFilters';
-import { applyFilter, filterCount, NO_FILTER, ShopFilter } from '@/data/shopFilter';
+import { applyFilter, discountOf, filterCount, NO_FILTER, ShopFilter } from '@/data/shopFilter';
+import { byPrice, priceWithin } from '@/data/price';
 import { colors, FRESH, GENZ } from '@/theme';
 import { Deals, PromoBanner } from '@/components/home/FreshHome';
 import { OfferTags, SplitBanners } from '@/components/home/StoreBanners';
@@ -45,19 +46,19 @@ export default function Shop() {
     const plain = q ? products.filter((p) => (p.title + p.fabric + p.color + p.boutique + p.tags.join(' ')).toLowerCase().includes(q.toLowerCase())) : [];
     const asked = q && !plain.length ? smartSearch(products, q).hits : [];
     let l = products.filter((p) => (cat === 'All' || p.category === cat)
-      && (!b || ('max' in b ? p.price <= b.max : p.price >= b.min))
+      && (!b || priceWithin(p, b))
       && (!q || (plain.length ? plain.includes(p) : asked.includes(p))));
-    if (sort === 'Price: Low') l = [...l].sort((a, b) => a.price - b.price);
-    if (sort === 'Price: High') l = [...l].sort((a, b) => b.price - a.price);
+    if (sort === 'Price: Low') l = [...l].sort(byPrice('low'));
+    if (sort === 'Price: High') l = [...l].sort(byPrice('high'));
     if (sort === 'Rating') l = [...l].sort((a, b) => b.rating - a.rating);
     if (sort === 'Featured') l = [...l].sort(byRank);
-    if (sort === 'Discount') l = [...l].sort((a, b) => (b.mrp ? 1 - b.price / b.mrp : 0) - (a.mrp ? 1 - a.price / a.mrp : 0));
+    if (sort === 'Discount') l = [...l].sort((a, b) => discountOf(b) - discountOf(a));
     return applyFilter(l, filter);
   }, [products, cat, q, sort, band, filter]);
   const nFilters = filterCount(filter);
   const browsing = !q && cat === 'All' && !band && !nFilters;
   const yours = useMemo(() => [...products].filter((p) => p.customizable).sort(byRank).slice(0, 12), [products]);
-  const value = useMemo(() => [...products].filter((p) => p.price <= 2999).sort(byRank).slice(0, 12), [products]);
+  const value = useMemo(() => [...products].filter((p) => priceWithin(p, { max: 2999 })).sort(byRank).slice(0, 12), [products]);
 
   // 2 columns on phones, up to 5 on a desktop
   const cols = useColumns(210, 5);

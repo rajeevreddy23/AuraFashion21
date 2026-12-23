@@ -18,7 +18,7 @@ export function useGarment() {
   const p = t.productId ? products.find((x) => x.id === t.productId) : undefined;
   const v = p ? p.variants.find((x) => x.id === t.variantId) ?? p.variants[0] : undefined;
   const d = t.designId ? designs.find((x) => x.id === t.designId) : undefined;
-  if (p && v) return { title: `${p.title} — ${v.name}`, by: p.boutique, image: v.image, category: p.category, verified: true, price: p.price + v.extra };
+  if (p && v) return { title: `${p.title} — ${v.name}`, by: p.boutique, image: v.image, category: p.category, verified: true, price: (p.price ?? 0) + v.extra };
   if (d) return { title: d.name, by: 'Your Studio Design', image: undefined as string | undefined, category: d.type, verified: false, price: 0, design: d };
   if (t.shared) return { title: t.shared.title, by: 'Private upload', image: t.shared.uri, category: t.shared.category, verified: false, price: 0 };
   return { title: 'Choose a dress', by: '', image: undefined, category: 'Lehenga', verified: false, price: 0 };

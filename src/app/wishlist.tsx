@@ -12,6 +12,7 @@ import { Empty, INK, MUTED } from '@/components/next/kit';
 import { shareLink } from '@/smart/share';
 import { goesWith } from '@/smart/pairing';
 import { rupee } from '@/config/pricing';
+import { NO_PRICE, priceText } from '@/data/price';
 import { useApp } from '@/store/useApp';
 import { useShop } from '@/store/useShop';
 
@@ -26,12 +27,13 @@ export default function Wishlist() {
   const cats = useMemo(() => ['All', ...new Set(saved.map((p) => p.category as string))], [saved]);
   const active = cats.includes(cat) ? cat : 'All';
   const shown = active === 'All' ? saved : saved.filter((p) => p.category === active);
-  const total = shown.reduce((s, p) => s + p.price, 0);
-  const less = shown.reduce((s, p) => s + (off(p) ? p.mrp! - p.price : 0), 0);
+  const total = shown.reduce((s, p) => s + (p.price ?? 0), 0);
+  const unpriced = shown.filter((p) => p.price === undefined).length;
+  const less = shown.reduce((s, p) => s + (off(p) ? p.mrp! - p.price! : 0), 0);
   const more = useMemo(() => (saved[0] ? goesWith(saved[0], list.filter((p) => !ids.includes(p.id))) : []), [saved, list, ids]);
 
   return (
-    <Screen header={<BackHeader title={GENZ ? 'Saved fits' : 'Your wishlist'} right={saved.length ? <IconBtn name="share" accessibilityLabel="Share your wishlist as text" onPress={() => shareLink('My Dressmate wishlist', '/shop', `My Dressmate wishlist\n${saved.slice(0, 12).map((p) => `${p.title}, ${rupee(p.price)}`).join('\n')}`)} /> : undefined} />} footer={compare.length ? <CompareTray /> : undefined}>
+    <Screen header={<BackHeader title={GENZ ? 'Saved fits' : 'Your wishlist'} right={saved.length ? <IconBtn name="share" accessibilityLabel="Share your wishlist as text" onPress={() => shareLink('My Dressmate wishlist', '/shop', `My Dressmate wishlist\n${saved.slice(0, 12).map((p) => `${p.title}, ${priceText(p)}`).join('\n')}`)} /> : undefined} />} footer={compare.length ? <CompareTray /> : undefined}>
       {!saved.length ? (
         <Empty icon="favorite_border" title={GENZ ? 'No saves yet' : 'Nothing saved yet'} text="Tap the heart on any piece and it waits for you here, even after you close the app.">
           <Button title="Find your style" onPress={() => router.push('/match')} small />
@@ -41,8 +43,8 @@ export default function Wishlist() {
         <>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginVertical: 12, flexWrap: 'wrap' }} gap={12}>
             <View>
-              <Text style={s.total}>{rupee(total)}</Text>
-              <Text style={s.sub}>{shown.length} {shown.length === 1 ? 'piece' : 'pieces'}{less ? `, ${rupee(less)} below MRP` : ''}</Text>
+              <Text style={s.total}>{unpriced === shown.length ? NO_PRICE : rupee(total)}</Text>
+              <Text style={s.sub}>{shown.length} {shown.length === 1 ? 'piece' : 'pieces'}{less ? `, ${rupee(less)} below MRP` : ''}{unpriced && unpriced < shown.length ? `, ${unpriced} with no price yet` : ''}</Text>
             </View>
             {cats.length > 2 ? <Row gap={6} style={{ flexWrap: 'wrap' }}>{cats.map((c) => <Chip key={c} label={c} active={active === c} onPress={() => setCat(c)} />)}</Row> : null}
           </Row>
