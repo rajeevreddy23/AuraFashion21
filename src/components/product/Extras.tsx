@@ -10,7 +10,6 @@ import { Row } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { PressScale } from '@/components/anim';
 import { Photo } from '@/components/Photo';
-import { ProductArt } from '@/components/shop';
 import { useApp } from '@/store/useApp';
 import { inMode, Product } from '@/data/mock';
 import { rupee } from '@/config/pricing';
@@ -56,7 +55,7 @@ function Rail({ title, kicker, items }: { title: string; kicker: string; items: 
         {items.map((p) => (
           <PressScale key={p.id} onPress={() => router.push(`/product/${p.id}`)} accessibilityRole="link" accessibilityLabel={`${p.title}, ${priceText(p)}`}>
             <View style={[{ width: 136 }, GENZ && [s.zCard, sticker(3)]]}>
-              <Photo src={p.image} label={p.title} art={hasPhoto(p) ? undefined : <ProductArt p={p} />} style={[{ width: GENZ ? 120 : 136, height: GENZ ? 156 : 180 }, GENZ ? { borderRadius: 12 } : { borderRadius: 2 }]} />
+              <Photo src={p.image} label={p.title} style={[{ width: GENZ ? 120 : 136, height: GENZ ? 156 : 180 }, GENZ ? { borderRadius: 12 } : { borderRadius: 2 }]} />
               <Text style={GENZ ? s.zCardT : s.cCardT} numberOfLines={1}>{GENZ ? p.title.toLowerCase() : p.title}</Text>
               <Row gap={6}>
                 <Text style={GENZ ? s.zCardP : s.cCardP}>{priceText(p)}</Text>
