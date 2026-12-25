@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { BW, colors, EDGE, fonts, GENZ, sticker } from '@/theme';
 import { Icon } from '@/components/Icon';
 import { T, toast } from '@/components/ui';
@@ -20,7 +20,11 @@ import { lookOf } from '@/sketch/SketchArt';
 import { CAD, CadTool, PartCanvas, PartThumb, STAMPS, ZOOM_MAX, ZOOM_MIN } from '@/sketch/PartCanvas';
 import { COLOUR_BOOK, colourName, defaultsFor, FABRIC_INFO, isHex, measureFields, normHex, PRINT_SIZES, QUICK_LOOKS, QuickLook, SIZES } from '@/sketch/looks';
 import { StudioBoundary } from '@/sketch/StudioBoundary';
+import { HERO_CREDIT, HERO_PRINTS } from '@/sketch/heroPrints';
+import { LIB_MOTIFS, MOTIF_CATS, MOTIF_SIZES, MotifCat, Placement, PLACEMENTS, placeMotifs } from '@/sketch/motifLib';
+import { partBox } from '@/sketch/partsPlan';
 import { garmentById, partName, partsOf } from '@/sketch/partsPlan';
+import { rid } from '@/sketch/store';
 import { STREET_CUTS, STREET_FITS, STYLE_PACKS, StylePack } from '@/sketch/street';
 import { downloadPng, exportPng } from '@/sketch/exportImage';
 import { ExportHost } from '@/sketch/ExportHost';
@@ -29,7 +33,7 @@ import { DesignSpec, FabricTexture, GarmentSpec, PartKey, PartLook, PatternFill,
 import type { MotifShape } from '@/studio/motifs';
 
 type Stage = 'parts' | 'draw' | 'combine';
-type Tab = 'shape' | 'colour' | 'print' | 'fabric' | 'pen' | 'layers';
+type Tab = 'shape' | 'colour' | 'print' | 'designs' | 'fabric' | 'pen' | 'layers';
 
 const UI = {
   bg: colors.surface,
@@ -374,6 +378,7 @@ export default function Design2D() {
     ...(shapeOpts.length || (part === 'dupatta' && !TEMPLATES[g.template].saree) ? [{ k: 'shape' as Tab, label: 'Shape' }] : []),
     { k: 'colour', label: 'Colour' },
     { k: 'print', label: 'Print' },
+    { k: 'designs', label: 'Designs' },
     { k: 'fabric', label: 'Fabric' },
     { k: 'pen', label: 'Pen' },
     { k: 'layers', label: 'Layers' },
@@ -410,11 +415,41 @@ export default function Design2D() {
         <>
           <T style={st.label}>Print on the {name(part).toLowerCase()}</T>
           <View style={st.wrap}>{OPTIONS.pattern.map((p) => chip(pretty(p), (look(part).pattern ?? g.pattern) === p, () => setLook(part, { pattern: p as PatternFill }), `pat-${p}`))}</View>
+          <T style={st.label}>Print library ({HERO_PRINTS.length})</T>
+          <View style={st.swRow}>
+            {HERO_PRINTS.map((hp) => {
+              const on = (look(part).pattern ?? g.pattern) === `hp:${hp.id}`;
+              return (
+                <Pressable key={hp.id} onPress={() => setLook(part, { pattern: `hp:${hp.id}` as PatternFill })} style={[st.printTile, on && st.printOn]} accessibilityLabel={`${hp.name} print`} {...(Platform.OS === 'web' ? ({ title: hp.name } as object) : {})}>
+                  <Svg width={44} height={44} viewBox="0 0 44 44">
+                    <Defs><Pattern id={`pt-${hp.id}`} width={hp.w} height={hp.h} patternUnits="userSpaceOnUse" patternTransform="scale(0.5)">{hp.d.map((d, i) => <Path key={i} d={d} fill={look(part).accent ?? g.accent} fillRule="evenodd" />)}</Pattern></Defs>
+                    <Rect x={0} y={0} width={44} height={44} fill={baseColour(part)} />
+                    <Rect x={0} y={0} width={44} height={44} fill={`url(#pt-${hp.id})`} opacity={0.75} />
+                  </Svg>
+                </Pressable>
+              );
+            })}
+          </View>
+          <T style={st.mini}>{HERO_CREDIT}</T>
           <T style={st.label}>Print size</T>
           <View style={st.wrap}>{PRINT_SIZES.map((x) => chip(x.label, Math.abs(curScale - x.k) < 0.05, () => setLook(part, { printScale: x.k }), `ps-${x.label}`))}</View>
           <T style={st.label}>Print and motif colour</T>
           {colourPicker(look(part).accent ?? g.accent, (c) => pickPart({ accent: c }), 'accent')}
         </>
+      ) : curTab === 'designs' ? (
+        <DesignsPanel key={part} part={part} partLabel={name(part)} onAdd={(id, pl, k) => {
+          const b = partBox(g, side, part);
+          if (!b) return toast('This part has no outline yet');
+          const spots = placeMotifs(b, pl, k);
+          const lid = ed.layerId;
+          ed.edit((_d, v) => {
+            const layer = v.layers.find((l) => l.id === lid) ?? v.layers[v.layers.length - 1];
+            if (!layer || layer.locked) return;
+            for (const sp of spots) layer.shapes.push({ id: rid(), kind: 'stamp', stamp: `lib:${id}`, box: { x: sp.x - sp.s / 2, y: sp.y - sp.s / 2, w: sp.s, h: sp.s }, stroke: ed.stroke, width: 0, fill: ed.stroke, opacity: 1, xf: { tx: 0, ty: 0, sx: 1, sy: 1, rot: 0 }, part });
+          });
+          toast(`Added ${spots.length} to the ${name(part).toLowerCase()}`);
+        }} onClear={() => ed.edit((_d, v) => v.layers.forEach((l) => { if (!l.locked) l.shapes = l.shapes.filter((x) => !(x.part === part && x.stamp?.startsWith('lib:'))); }))}
+          colour={colourPicker(ed.stroke, (c) => ed.pickColour(c), 'motif')} ink={ed.stroke} />
       ) : curTab === 'fabric' ? (
         <>
           <T style={st.label}>Fabric</T>
@@ -511,6 +546,7 @@ export default function Design2D() {
       <View style={st.zSep} />
       <Pressable onPress={() => ed.set({ grid: !ed.grid })} style={[st.zBtn, ed.grid && st.zOn]} accessibilityLabel="Show grid (G)"><Icon name="grid" size={17} color={ed.grid ? UI.onText : UI.text} /></Pressable>
       <Pressable onPress={() => ed.set({ snap: !ed.snap })} style={[st.zBtn, ed.snap && st.zOn]} accessibilityLabel="Snap to 1 cm"><Icon name="magnet" size={17} color={ed.snap ? UI.onText : UI.text} /></Pressable>
+      <Pressable onPress={() => ed.set({ look: ed.look === 'sketch' ? 'fabric' : 'sketch' })} style={[st.zBtn, ed.look === 'sketch' && st.zOn]} accessibilityLabel={ed.look === 'sketch' ? 'Show fabric colours' : 'Show as fashion sketch'}><Icon name="draw-pen" size={17} color={ed.look === 'sketch' ? UI.onText : UI.text} /></Pressable>
     </View>
   );
 
@@ -608,6 +644,10 @@ export default function Design2D() {
       <T style={st.h1}>Combined outfit</T>
       <T style={st.sub}>Your {parts.length} parts joined into one garment. Add the size, then send it to boutiques for a stitching quote.</T>
       {packRow}
+      <View style={[st.wrap, { marginBottom: 4 }]}>
+        {chip('Fabric view', ed.look !== 'sketch', () => ed.set({ look: 'fabric' }), 'lk-f')}
+        {chip('Fashion sketch', ed.look === 'sketch', () => ed.set({ look: 'sketch' }), 'lk-s')}
+      </View>
       <View style={[st.combineRow, { height: wide ? Math.min(640, Math.max(420, height * 0.62)) : Math.min(520, Math.max(360, height * 0.55)) }]}>
         {wide ? (<>{combineSide('front')}{combineSide('back')}</>) : combineSide(side)}
       </View>
@@ -664,7 +704,7 @@ export default function Design2D() {
       {header}
       <View style={{ flex: 1 }}>{stage === 'parts' ? partsStage : stage === 'draw' ? drawStage : combineStage}</View>
       {footer}
-      <ExportHost />
+      <ExportHost pencil={ed.look === 'sketch'} />
     </View>
   );
 }
@@ -749,6 +789,56 @@ function LayersPanel() {
         );
       })}
       <T style={st.mini}>New drawings go on the layer marked “drawing here”. Locked or hidden layers can't be changed.</T>
+    </View>
+  );
+}
+
+/** Design library: pick a motif, how it is placed and how big, then add it to the part in one tap. */
+function DesignsPanel({ part, partLabel, onAdd, onClear, colour, ink }: { part: PartKey; partLabel: string; onAdd: (id: string, pl: Placement, k: number) => void; onClear: () => void; colour: React.ReactNode; ink: string }) {
+  const [cat, setCat] = useState<MotifCat | 'all'>('all');
+  const [pick, setPick] = useState(LIB_MOTIFS[0].id);
+  const [pl, setPl] = useState<Placement>(part === 'bottom' || part === 'border' ? 'hem' : part === 'top' ? 'yoke' : 'allover');
+  const [k, setK] = useState(1);
+  const [shown, setShown] = useState(36);
+  const list = LIB_MOTIFS.filter((m) => cat === 'all' || m.cat === cat);
+  const cur = LIB_MOTIFS.find((m) => m.id === pick);
+  return (
+    <View style={{ gap: 10 }}>
+      <T style={st.label}>Design library ({LIB_MOTIFS.length} motifs × {PLACEMENTS.length} placements)</T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+        {MOTIF_CATS.map((c) => (
+          <Pressable key={c.k} onPress={() => { setCat(c.k); setShown(36); }} style={[st.chip, cat === c.k && st.chipOn]}><T style={[st.chipText, cat === c.k && { color: UI.onText }]}>{c.label}</T></Pressable>
+        ))}
+      </ScrollView>
+      <View style={st.swRow}>
+        {list.slice(0, shown).map((m) => (
+          <Pressable key={m.id} onPress={() => setPick(m.id)} style={[st.motifTile, pick === m.id && st.printOn]} accessibilityLabel={m.name} {...(Platform.OS === 'web' ? ({ title: m.name } as object) : {})}>
+            <Svg width={34} height={34} viewBox="0 0 100 100"><Path d={m.d} fill={pick === m.id ? UI.on : UI.text} fillRule="evenodd" /></Svg>
+          </Pressable>
+        ))}
+      </View>
+      {list.length > shown ? <Pressable onPress={() => setShown((n) => n + 48)} style={st.linkBtn}><T style={st.linkText}>Show more ({list.length - shown} left)</T></Pressable> : null}
+      <T style={st.mini} numberOfLines={1}>{cur?.name}</T>
+      <T style={st.label}>Placement</T>
+      <View style={st.wrap}>
+        {PLACEMENTS.map((x) => (
+          <Pressable key={x.k} onPress={() => setPl(x.k)} style={[st.chip, pl === x.k && st.chipOn]}><T style={[st.chipText, pl === x.k && { color: UI.onText }]}>{x.label}</T></Pressable>
+        ))}
+      </View>
+      <T style={st.label}>Size</T>
+      <View style={st.wrap}>
+        {MOTIF_SIZES.map((x) => (
+          <Pressable key={x.label} onPress={() => setK(x.k)} style={[st.chip, k === x.k && st.chipOn]}><T style={[st.chipText, k === x.k && { color: UI.onText }]}>{x.label}</T></Pressable>
+        ))}
+      </View>
+      <T style={st.label}>Colour</T>
+      {colour}
+      <Pressable onPress={() => onAdd(pick, pl, k)} style={st.addBtn} accessibilityLabel={`Add to the ${partLabel}`}>
+        <View style={[st.hexDot, { backgroundColor: ink, width: 18, height: 18, borderRadius: 9 }]} />
+        <T style={st.primaryText}>Add to the {partLabel.toLowerCase()}</T>
+      </Pressable>
+      <Pressable onPress={onClear} style={st.linkBtn}><T style={st.linkText}>Remove library designs from this part</T></Pressable>
+      <T style={st.mini}>Each design is a separate drawing, so you can move, resize or delete any one with the Select tool.</T>
     </View>
   );
 }
@@ -840,6 +930,10 @@ const st = StyleSheet.create({
   ghostText: { color: UI.text, fontFamily: fonts.bodySemi, fontSize: 14 },
   footer: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingTop: 10, backgroundColor: UI.bar, borderTopWidth: BW, borderTopColor: UI.line },
   footGhost: { paddingHorizontal: 18, paddingVertical: 14, borderRadius: 999, borderWidth: BW, borderColor: GENZ ? UI.line : colors.outlineVariant, backgroundColor: colors.surfaceLowest, alignItems: 'center', justifyContent: 'center' },
+  printTile: { width: 48, height: 48, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  printOn: { borderColor: UI.on },
+  motifTile: { width: 46, height: 46, borderRadius: 12, backgroundColor: UI.chip, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: UI.on, borderRadius: 999, paddingVertical: 13, marginTop: 4 },
   offline: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: UI.chip },
   offlineText: { color: UI.muted, fontFamily: fonts.bodySemi, fontSize: 11 },
   savedDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: UI.done, marginLeft: 2 },

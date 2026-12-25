@@ -1,11 +1,15 @@
 /** Pure renderer for one view of a sketch. Used by the editor canvas, thumbnails and export. */
 import React from 'react';
-import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Platform } from 'react-native';
+import Svg, { ClipPath, Defs, Ellipse, FeDisplacementMap, FeTurbulence, Filter, G, Line, LinearGradient, Mask, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { motifPath, MotifShape } from '@/studio/motifs';
+import { libMotif } from './motifLib';
 import { buildGarment, TEMPLATES } from './garment';
 import { STREET_INK } from './street';
 import { FabricOverlay, FillDefs, fabricOpacity } from './Fills';
 import { ART_H, ART_W, GarmentSpec, PartKey, Shape, SketchView } from './types';
+
+const GRAPHITE = '#2E2B28';
 
 export function xfString(s: Shape) {
   const cx = s.box.x + s.box.w / 2, cy = s.box.y + s.box.h / 2;
@@ -18,6 +22,11 @@ export function ShapeNode({ s }: { s: Shape }) {
   let el: React.ReactNode;
   if (s.kind === 'rect') el = <Rect x={s.box.x} y={s.box.y} width={s.box.w} height={s.box.h} rx={2} {...common} />;
   else if (s.kind === 'ellipse') el = <Ellipse cx={s.box.x + s.box.w / 2} cy={s.box.y + s.box.h / 2} rx={s.box.w / 2} ry={s.box.h / 2} {...common} />;
+  else if (s.kind === 'stamp' && s.stamp?.startsWith('lib:')) {
+    const m = libMotif(s.stamp);
+    const k = Math.min(s.box.w, s.box.h) / 100;
+    el = m ? <Path d={m.d} transform={`translate(${s.box.x + s.box.w / 2 - 50 * k} ${s.box.y + s.box.h / 2 - 50 * k}) scale(${k})`} fill={s.fill === 'none' ? s.stroke : s.fill} fillRule="evenodd" opacity={s.opacity} /> : null;
+  }
   else if (s.kind === 'stamp') el = <Path d={motifPath((s.stamp || 'butti') as MotifShape, s.box.x + s.box.w / 2, s.box.y + s.box.h / 2, Math.min(s.box.w, s.box.h) / 2)} {...common} fill={s.fill === 'none' ? s.stroke : s.fill} strokeWidth={0} />;
   else el = <Path d={s.d || ''} {...common} />;
   return <G transform={xfString(s)}>{el}</G>;
@@ -38,13 +47,15 @@ export const partShapes = (parts: ReturnType<typeof buildGarment>, k: PartKey) =
  * A shape drawn for one part (shape.part) is clipped to that part's outline, so parts drawn one by one combine into
  * the whole outfit. `focus` shows one part alone (others as faint dashed guides); `cad` draws a flat technical style.
  */
-export function SketchArt({ view, uid, width, height, showGuide: _showGuide = true, background = '#FBF9F6', children, svgRef, highlight, focus, cad, viewBox, side, soft }: {
+export function SketchArt({ view, uid, width, height, showGuide: _showGuide = true, background = '#FBF9F6', children, svgRef, highlight, focus, cad, viewBox, side, soft, pencil }: {
   view: SketchView; uid: string; width?: number | string; height?: number | string; showGuide?: boolean; background?: string;
   children?: React.ReactNode; svgRef?: React.Ref<any>; highlight?: PartKey | null; focus?: PartKey | null; cad?: boolean; viewBox?: string;
   /** hide the faint outlines of the other parts (thumbnails) */
   soft?: boolean;
   /** which side this view is (defaults to the uid ending in "back") */
   side?: 'front' | 'back';
+  /** fashion-sketch look: graphite outlines, a light marker wash of the colour, hatched shading */
+  pencil?: boolean;
 }) {
   const g = view.garment;
   const street = !!TEMPLATES[g.template]?.street;
@@ -89,10 +100,49 @@ export function SketchArt({ view, uid, width, height, showGuide: _showGuide = tr
           </Mask>
         ))}
       </Defs>
+      {pencil ? (
+        <Defs>
+          <Pattern id={`${uid}-hatch`} width={5} height={5} patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+            <Line x1={0} y1={0} x2={0} y2={5} stroke={GRAPHITE} strokeWidth={0.7} opacity={0.55} />
+          </Pattern>
+          {Platform.OS === 'web' ? (
+            <Filter id={`${uid}-pencil`} x="-5%" y="-5%" width="110%" height="110%">
+              <FeTurbulence type="fractalNoise" baseFrequency={0.04} numOctaves={2} seed={3} result="n" />
+              <FeDisplacementMap in="SourceGraphic" in2="n" scale={2.2} xChannelSelector="R" yChannelSelector="G" />
+            </Filter>
+          ) : null}
+        </Defs>
+      ) : null}
       <Rect x={0} y={0} width={ART_W} height={ART_H} fill={background} />
       {ghosts.map((p) => <Path key={`gh-${p.id}`} d={p.d} fill="none" stroke="#A8A29A" strokeWidth={1.1} strokeDasharray="5 6" opacity={0.45} />)}
       <G>
-      {parts.map((p) => {
+      {pencil ? parts.map((p) => {
+        // fashion sketch: hatched shadows, a light wash of the fabric colour with its print, graphite lines on top
+        if (p.shade) return <Path key={p.id} d={p.d} fill={`url(#${uid}-hatch)`} opacity={0.5} />;
+        const own = !!p.part && styled.includes(p.part);
+        const lg = own ? lookOf(g, p.part) : g;
+        const fill = own && g.looks![p.part!]!.colour && p.fill !== 'none' ? g.looks![p.part!]!.colour! : p.fill;
+        const pid = own ? `${uid}-${p.part}` : uid;
+        const flowing = p.part === 'bottom' || p.part === 'dupatta';
+        return (
+          <G key={p.id}>
+            {p.fill !== 'none' ? <Path d={p.d} fill={fill} opacity={0.3} /> : null}
+            {p.fill !== 'none' && lg.pattern !== 'solid' ? <Path d={p.d} fill={`url(#${pid}-${lg.pattern === 'butti' ? 'butti' : 'pat'})`} opacity={0.5} /> : null}
+            {p.fill !== 'none' && flowing ? <Path d={p.d} fill={`url(#${uid}-hatch)`} opacity={0.12} /> : null}
+          </G>
+        );
+      }) : null}
+      {pencil ? (
+        <G filter={Platform.OS === 'web' ? `url(#${uid}-pencil)` : undefined}>
+          {parts.filter((p) => !p.shade).map((p) => (
+            <G key={`pl-${p.id}`}>
+              <Path d={p.d} fill="none" stroke={GRAPHITE} strokeWidth={p.fill === 'none' ? 0.9 : 1.6} strokeDasharray={p.dash} strokeLinejoin="round" strokeLinecap="round" opacity={0.92} />
+              {p.fill !== 'none' && !p.dash ? <Path d={p.d} fill="none" stroke={GRAPHITE} strokeWidth={0.7} opacity={0.35} transform="translate(0.9 0.6)" /> : null}
+            </G>
+          ))}
+        </G>
+      ) : null}
+      {!pencil && parts.map((p) => {
         if (p.shade) return <Path key={p.id} d={p.d} fill={p.fill} opacity={p.opacity ?? 1} stroke={p.stroke ?? 'none'} strokeWidth={p.width ?? 1} strokeLinecap="round" />;
         const own = !!p.part && styled.includes(p.part);
         const lg = own ? lookOf(g, p.part) : g;

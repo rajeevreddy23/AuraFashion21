@@ -121,6 +121,7 @@ export function PartCanvas({ part, tool, stamp, inset = 0, insetTop = 0 }: { par
   const pan = useEditor((s) => s.pan);
   const grid = useEditor((s) => s.grid);
   const selected = useEditor((s) => s.selected);
+  const look = useEditor((s) => s.look);
   const [size, setSize] = useState({ w: 1, h: 1 });
   const sizeRef = useRef(size);
   sizeRef.current = size;
@@ -371,7 +372,7 @@ export function PartCanvas({ part, tool, stamp, inset = 0, insetTop = 0 }: { par
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <GridPaper frame={frame} uid={`pc-${side}-${part}`} dots={grid} />
         <View style={StyleSheet.absoluteFill}>
-        <SketchArt view={v} uid={`pc-${side}-${part}`} side={side} focus={part} background="none" viewBox={vb}>
+        <SketchArt view={v} uid={`pc-${side}-${part}`} side={side} focus={part} background="none" viewBox={vb} pencil={look === 'sketch'}>
           {box ? <Dimensions box={box} scale={scale} /> : null}
           {mirror ? <Line x1={ART_W / 2} y1={frame.y - frame.h} x2={ART_W / 2} y2={frame.y + frame.h * 2} stroke={CAD.dim} strokeWidth={1 / scale} strokeDasharray={`${6 / scale} ${5 / scale}`} opacity={0.6} /> : null}
           {preview}
@@ -388,6 +389,7 @@ export function PartCanvas({ part, tool, stamp, inset = 0, insetTop = 0 }: { par
 /** Small static picture of one part (or the whole garment when part is null), on grid paper. */
 export function PartThumb({ part, side, uid }: { part: PartKey | null; side: 'front' | 'back'; uid: string }) {
   const doc = useEditor((s) => s.doc);
+  const look = useEditor((s) => s.look);
   const [aspect, setAspect] = useState(1);
   const g = doc?.views[side].garment;
   const box = useMemo(() => (g ? (part ? partBox(g, side, part) : garmentBox(g, side)) : null), [g, side, part]);
@@ -397,7 +399,7 @@ export function PartThumb({ part, side, uid }: { part: PartKey | null; side: 'fr
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; if (w > 0 && h > 0) setAspect(w / h); }}>
       <GridPaper frame={frame} uid={`${uid}-gp`} />
       <View style={StyleSheet.absoluteFill}>
-        <SketchArt view={doc.views[side]} uid={uid} side={side} focus={part} soft background="none" viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`} />
+        <SketchArt view={doc.views[side]} uid={uid} side={side} focus={part} soft background="none" viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`} pencil={look === 'sketch'} />
       </View>
     </View>
   );

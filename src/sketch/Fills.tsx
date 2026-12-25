@@ -2,6 +2,7 @@
 import React from 'react';
 import { Circle, Defs, G, LinearGradient, Line, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { motifPath } from '@/studio/motifs';
+import { heroById } from './heroPrints';
 import { GarmentSpec } from './types';
 
 export function FillDefs({ id, g }: { id: string; g: GarmentSpec }) {
@@ -96,6 +97,15 @@ export function FillDefs({ id, g }: { id: string; g: GarmentSpec }) {
           <Rect x={0} y={0} width={1.2} height={12} fill={a} opacity={0.6} />
         </Pattern>
       )}
+      {g.pattern.startsWith('hp:') ? (() => {
+        const hp = heroById(g.pattern.slice(3));
+        if (!hp) return null;
+        return (
+          <Pattern id={`${id}-pat`} width={hp.w} height={hp.h} patternUnits="userSpaceOnUse" patternTransform={`scale(${0.55 * k})`}>
+            {hp.d.map((d, i) => <Path key={i} d={d} fill={a} fillRule="evenodd" opacity={0.55} />)}
+          </Pattern>
+        );
+      })() : null}
       {/* fabric textures */}
       <LinearGradient id={`${id}-sheen`} x1="0" y1="0" x2="1" y2="1">
         <Stop offset="0" stopColor="#ffffff" stopOpacity={0} />

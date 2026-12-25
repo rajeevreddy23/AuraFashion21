@@ -6,7 +6,7 @@ import { SketchArt } from './SketchArt';
 import { SketchDoc } from './types';
 import { useEditor } from './store';
 
-export function ExportHost({ doc: given }: { doc?: SketchDoc | null }) {
+export function ExportHost({ doc: given, pencil }: { doc?: SketchDoc | null; pencil?: boolean }) {
   const edDoc = useEditor((s) => s.doc);
   const doc = given ?? edDoc;
   const front = useRef<any>(null);
@@ -18,8 +18,8 @@ export function ExportHost({ doc: given }: { doc?: SketchDoc | null }) {
   if (!doc) return null;
   return (
     <View pointerEvents="none" style={st.host}>
-      <View nativeID="export-front" style={st.box}><SketchArt view={doc.views.front} uid="x-front" svgRef={front} showGuide={false} width={300} height={400} /></View>
-      <View nativeID="export-back" style={st.box}><SketchArt view={doc.views.back} uid="x-back" svgRef={back} showGuide={false} width={300} height={400} /></View>
+      <View nativeID="export-front" style={st.box}><SketchArt view={doc.views.front} uid="x-front" svgRef={front} showGuide={false} width={300} height={400} pencil={pencil} /></View>
+      <View nativeID="export-back" style={st.box}><SketchArt view={doc.views.back} uid="x-back" svgRef={back} showGuide={false} width={300} height={400} pencil={pencil} /></View>
     </View>
   );
 }

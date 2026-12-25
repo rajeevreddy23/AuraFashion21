@@ -3,6 +3,7 @@
  * Every component (neckline, sleeve, collar, waistline, skirt, length, border, embroidery…) changes
  * real geometry, so the drawing stays a garment that a boutique can read — not a random doodle.
  */
+import { printName } from './heroPrints';
 import { ART_W, GarmentSpec, Length, PartKey, TemplateId } from './types';
 import { buildStreet, describeStreet } from './street';
 
@@ -406,13 +407,13 @@ export const PALETTE = ['#0B5D3F', '#7A2E3A', '#B8475A', '#C9A24D', '#795905', '
 /** Short text description used to build the generation prompt (keeps the AI aligned to the drawing). */
 export function describe(s: GarmentSpec): string {
   const t = TEMPLATES[s.template];
-  if (t.street) return [describeStreet(s), s.pattern !== 'solid' ? `${s.pattern} pattern` : ''].filter(Boolean).join(', ');
+  if (t.street) return [describeStreet(s), s.pattern !== 'solid' ? `${printName(s.pattern).toLowerCase()} pattern` : ''].filter(Boolean).join(', ');
   const bits = [t.label.toLowerCase()];
   if (t.top) bits.push(`${pretty(s.neckline).toLowerCase()} neckline`, s.sleeve === 'none' ? 'sleeveless' : `${pretty(s.sleeve).toLowerCase()} sleeves`);
   if (s.collar !== 'none') bits.push(`${pretty(s.collar).toLowerCase()} collar`);
   if (t.skirt) bits.push(`${pretty(s.skirt).toLowerCase()} skirt`, `${s.length} length`);
   if (s.border !== 'none') bits.push(`${s.border} border`);
   if (s.embroidery !== 'none') bits.push(`${pretty(s.embroidery).toLowerCase()} embroidery`);
-  if (s.pattern !== 'solid') bits.push(`${s.pattern} pattern`);
+  if (s.pattern !== 'solid') bits.push(`${printName(s.pattern).toLowerCase()} pattern`);
   return bits.join(', ');
 }

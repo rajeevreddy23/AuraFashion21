@@ -69,7 +69,9 @@ interface Editor {
   open: (d: SketchDoc) => void;
   setTool: (t: Tool) => void;
   setView: (v: ViewKey) => void;
-  set: (p: Partial<Pick<Editor, 'stroke' | 'width' | 'fill' | 'zoom' | 'pan' | 'selected' | 'layerId' | 'partSel' | 'mirror' | 'grid' | 'snap' | 'recent'>>) => void;
+  set: (p: Partial<Pick<Editor, 'stroke' | 'width' | 'fill' | 'zoom' | 'pan' | 'selected' | 'layerId' | 'partSel' | 'mirror' | 'grid' | 'snap' | 'recent' | 'look'>>) => void;
+  /** how garments are drawn: coloured fabric, or a fashion sketch in graphite */
+  look: 'fabric' | 'sketch';
   /** drawing paper dots and snapping shapes to the 1 cm grid */
   grid: boolean;
   snap: boolean;
@@ -111,7 +113,7 @@ export const activeLayer = (e: Pick<Editor, 'doc' | 'view' | 'layerId'>) =>
 export const useEditor = create<Editor>((set, get) => ({
   doc: null, view: 'front', tool: 'pen', layerId: null, selected: null,
   stroke: '#1A1A1A', width: 3, fill: 'none', zoom: 1, pan: { x: 0, y: 0 },
-  past: [], future: [], dirty: false, partSel: null, mirror: false, grid: true, snap: false, recent: [],
+  past: [], future: [], dirty: false, partSel: null, mirror: false, grid: true, snap: false, recent: [], look: 'fabric',
   pickColour: (c) => {
     const { selected, recent } = get();
     set({ stroke: c, recent: [c, ...recent.filter((x) => x.toLowerCase() !== c.toLowerCase())].slice(0, 8) });

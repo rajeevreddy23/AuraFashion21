@@ -29,7 +29,9 @@ export type Length = 'crop' | 'hip' | 'knee' | 'midi' | 'ankle' | 'floor';
 export type Border = 'none' | 'thin' | 'broad' | 'double' | 'scallop';
 export type Embroidery = 'none' | 'butti' | 'yoke' | 'all_over' | 'hem_band';
 export type PatternFill = 'solid' | 'stripes' | 'checks' | 'polka' | 'butti' | 'paisley' | 'floral' | 'ikat'
-  | 'chevron' | 'leheriya' | 'bandhani' | 'houndstooth' | 'temple' | 'geometric' | 'kalamkari' | 'pinstripe';
+  | 'chevron' | 'leheriya' | 'bandhani' | 'houndstooth' | 'temple' | 'geometric' | 'kalamkari' | 'pinstripe'
+  /** a seamless print from the print library (heroPrints.ts), e.g. 'hp:moroccan' */
+  | `hp:${string}`;
 export type FabricTexture = 'silk' | 'cotton' | 'velvet' | 'georgette' | 'net' | 'brocade' | 'denim' | 'linen'
   | 'chiffon' | 'organza' | 'satin' | 'crepe' | 'chanderi' | 'khadi';
 export type PantStyle = 'straight' | 'palazzo' | 'churidar' | 'salwar';
