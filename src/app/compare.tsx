@@ -6,7 +6,7 @@ import { colors, fonts, GENZ } from '@/theme';
 import { BackHeader, Button, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
-import { ProductArt } from '@/components/shop';
+
 import { off } from '@/components/home/StoreFront';
 import { Empty, hasPhoto, INK, MUTED, Round } from '@/components/next/kit';
 import { adviseSize, measured } from '@/smart/size';
@@ -59,7 +59,7 @@ export default function Compare() {
               {items.map((p) => (
                 <View key={p.id} style={{ width: col }}>
                   <Pressable onPress={() => router.push(`/product/${p.id}`)} accessibilityRole="link" accessibilityLabel={p.title}>
-                    <Photo src={p.image} label={p.title} rounded={14} style={{ width: col, height: col * 1.32 }} art={hasPhoto(p) ? undefined : <ProductArt p={p} />} />
+                    <Photo src={p.image} label={p.title} rounded={14} style={{ width: col, height: col * 1.32 }} />
                     <Text style={s.name} numberOfLines={2}>{p.title}</Text>
                   </Pressable>
                   <Round icon="close" label={`Remove ${p.title}`} size={36} onPress={() => toggle(p.id)} style={{ position: 'absolute', right: 8, top: 8 }} />

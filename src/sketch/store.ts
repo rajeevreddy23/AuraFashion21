@@ -69,7 +69,20 @@ interface Editor {
   open: (d: SketchDoc) => void;
   setTool: (t: Tool) => void;
   setView: (v: ViewKey) => void;
-  set: (p: Partial<Pick<Editor, 'stroke' | 'width' | 'fill' | 'zoom' | 'pan' | 'selected' | 'layerId' | 'partSel' | 'mirror'>>) => void;
+  set: (p: Partial<Pick<Editor, 'stroke' | 'width' | 'fill' | 'zoom' | 'pan' | 'selected' | 'layerId' | 'partSel' | 'mirror' | 'grid' | 'snap' | 'recent'>>) => void;
+  /** drawing paper dots and snapping shapes to the 1 cm grid */
+  grid: boolean;
+  snap: boolean;
+  /** colours used lately, newest first */
+  recent: string[];
+  pickColour: (c: string) => void;
+  /** layer actions (each one goes through undo) */
+  addLayer: () => void;
+  removeLayer: (id: string) => void;
+  patchLayer: (id: string, p: Partial<Pick<Layer, 'name' | 'visible' | 'locked' | 'opacity'>>) => void;
+  moveLayer: (id: string, dir: -1 | 1) => void;
+  /** move the selected drawing up or down inside its layer */
+  orderSelected: (dir: -1 | 1) => void;
   /** garment piece being designed in the Parts panel (highlighted on the canvas) */
   partSel: PartKey | null;
   /** symmetry: every new stroke or shape is mirrored across the centre line (CLO-style symmetric drawing) */
@@ -98,7 +111,39 @@ export const activeLayer = (e: Pick<Editor, 'doc' | 'view' | 'layerId'>) =>
 export const useEditor = create<Editor>((set, get) => ({
   doc: null, view: 'front', tool: 'pen', layerId: null, selected: null,
   stroke: '#1A1A1A', width: 3, fill: 'none', zoom: 1, pan: { x: 0, y: 0 },
-  past: [], future: [], dirty: false, partSel: null, mirror: false,
+  past: [], future: [], dirty: false, partSel: null, mirror: false, grid: true, snap: false, recent: [],
+  pickColour: (c) => {
+    const { selected, recent } = get();
+    set({ stroke: c, recent: [c, ...recent.filter((x) => x.toLowerCase() !== c.toLowerCase())].slice(0, 8) });
+    if (selected) get().updateShape(selected, { stroke: c, ...(get().doc?.views[get().view].layers.some((l) => l.shapes.some((s) => s.id === selected && (s.fill !== 'none' || s.kind === 'stamp'))) ? { fill: c } : {}) });
+  },
+  addLayer: () => {
+    let id = '';
+    get().edit((_d, v) => { const l = newLayer(`Layer ${v.layers.length + 1}`); id = l.id; v.layers.push(l); });
+    if (id) set({ layerId: id });
+  },
+  removeLayer: (id) => {
+    const v = get().doc?.views[get().view];
+    if (!v || v.layers.length <= 1) return;
+    get().edit((_d, vv) => { vv.layers = vv.layers.filter((l) => l.id !== id); });
+    const left = get().doc?.views[get().view].layers;
+    set({ layerId: left?.at(-1)?.id ?? null, selected: null });
+  },
+  patchLayer: (id, p) => get().edit((_d, v) => { const l = v.layers.find((x) => x.id === id); if (l) Object.assign(l, p); }),
+  moveLayer: (id, dir) => get().edit((_d, v) => {
+    const i = v.layers.findIndex((l) => l.id === id), j = i + dir;
+    if (i < 0 || j < 0 || j >= v.layers.length) return;
+    [v.layers[i], v.layers[j]] = [v.layers[j], v.layers[i]];
+  }),
+  orderSelected: (dir) => {
+    const id = get().selected;
+    if (!id) return;
+    get().edit((_d, v) => v.layers.forEach((l) => {
+      const i = l.shapes.findIndex((s) => s.id === id), j = i + dir;
+      if (i < 0 || j < 0 || j >= l.shapes.length) return;
+      [l.shapes[i], l.shapes[j]] = [l.shapes[j], l.shapes[i]];
+    }));
+  },
   setLook: (part, patch) => get().edit((_d, v) => {
     const looks = { ...(v.garment.looks ?? {}) };
     if (patch === null) delete looks[part];

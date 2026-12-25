@@ -395,8 +395,8 @@ export const OPTIONS = {
   pants: ['straight', 'palazzo', 'churidar', 'salwar'],
   border: ['none', 'thin', 'broad', 'double', 'scallop'],
   embroidery: ['none', 'butti', 'yoke', 'all_over', 'hem_band'],
-  pattern: ['solid', 'stripes', 'checks', 'polka', 'butti', 'paisley', 'floral', 'ikat'],
-  fabric: ['silk', 'cotton', 'velvet', 'georgette', 'net', 'brocade', 'denim', 'linen'],
+  pattern: ['solid', 'stripes', 'pinstripe', 'checks', 'houndstooth', 'polka', 'butti', 'paisley', 'floral', 'kalamkari', 'ikat', 'leheriya', 'bandhani', 'chevron', 'temple', 'geometric'],
+  fabric: ['silk', 'cotton', 'velvet', 'georgette', 'chiffon', 'organza', 'satin', 'crepe', 'chanderi', 'khadi', 'net', 'brocade', 'denim', 'linen'],
 } as const;
 
 export const pretty = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());

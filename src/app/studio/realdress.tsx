@@ -19,6 +19,7 @@ import { saveSketch } from '@/services/designSync';
 import { newIdempotencyKey } from '@/services/security';
 import { SketchArt } from '@/sketch/SketchArt';
 import { useLibrary } from '@/sketch/store';
+import type { DesignSpec } from '@/sketch/types';
 import { TestNote } from '@/components/TestNote';
 import { useApp } from '@/store/useApp';
 import { ensureVerified } from '@/services/verify';
@@ -37,6 +38,19 @@ type Row2 = { id: string; status: OrderStatus; boutique_id: string; quote?: numb
 const fromLive = (r: RealDressRequest): Row2 => ({ ...r, status: r.status as OrderStatus, material: r.material ?? { status: 'not_set', note: '' }, title: r.design?.name });
 const fromDemo = (o: CustomOrder): Row2 => ({ id: o.id, status: o.status, boutique_id: o.boutiqueId, quote: o.quote, feasible: o.feasible, ready_by: o.ready_by, boutique_notes: o.boutique_notes, material: o.material, title: o.title });
 
+/** Tailor's sheet from the studio written as plain notes for the boutique. */
+function specNotes(spec: DesignSpec, ms: Record<string, number>) {
+  const label: Record<string, string> = { armhole: 'Armhole', sleeveLen: 'Sleeve length', upperArm: 'Upper arm', topLen: 'Top/blouse length', frontNeck: 'Front neck depth', backNeck: 'Back neck depth', bottomLen: 'Skirt/pant length' };
+  const extra = Object.entries(ms).filter(([k]) => label[k]).map(([k, v]) => `${label[k]} ${v} cm`);
+  return [
+    spec.size ? `Size ${spec.size}` : '',
+    extra.length ? extra.join(', ') : '',
+    spec.work && spec.work !== 'None' ? `Hand work: ${spec.work}` : '',
+    spec.lining ? 'With lining' : '',
+    spec.notes ?? '',
+  ].filter(Boolean).join('. ');
+}
+
 export default function RealDress() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const doc = useLibrary((s) => s.sketches.find((x) => x.id === id));
@@ -49,6 +63,18 @@ export default function RealDress() {
   const me = useApp((s) => s.user?.name);
   const demo = useCustomOrders();
   const key = useRef(newIdempotencyKey());
+
+  // the studio's tailor's sheet fills the measurements and notes, so the user doesn't type them twice
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!doc?.spec || prefilled.current) return;
+    prefilled.current = true;
+    const ms = doc.spec.measures ?? {};
+    const len = ms.bottomLen ?? ms.topLen;
+    const pick: Record<string, number | undefined> = { bust: ms.bust, waist: ms.waist, hips: ms.hips, shoulder: ms.shoulder, length: len, height: ms.height };
+    setM(Object.fromEntries(Object.entries(pick).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])));
+    setNotes(specNotes(doc.spec, ms).slice(0, 1000));
+  }, [doc]);
 
   const requests: Row2[] = DEMO ? demo.list.filter((r) => r.sketchId === id).map(fromDemo) : live.map(fromLive);
   const refresh = async () => { if (!DEMO) setLive(await realDressApi.mine().catch(() => [])); };
@@ -193,6 +219,7 @@ export default function RealDress() {
 
       <T v="eyebrow" color={colors.onSurfaceVariant} style={{ marginTop: 20 }}>1 • Choose a boutique</T>
       <View style={{ gap: 8, marginTop: 8 }}>
+        {!boutiques.length ? <T v="bodySm" color={colors.onSurfaceVariant}>Loading boutiques that take custom orders…</T> : null}
         {boutiques.map((b) => (
           <Pressable key={b.id} onPress={() => setBoutique(b.id)} style={[st.bq, boutique === b.id && st.bqOn]}>
             <Icon name="storefront" size={20} color={boutique === b.id ? colors.charcoal : colors.onSurfaceVariant} />

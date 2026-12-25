@@ -14,7 +14,7 @@ import { frameBox, Box } from './pathBox';
 import { garmentBox, partBox } from './partsPlan';
 import { ART_W, PartKey } from './types';
 
-export type CadTool = 'pen' | 'brush' | 'line' | 'rect' | 'ellipse' | 'stamp' | 'eraser';
+export type CadTool = 'select' | 'pan' | 'pen' | 'brush' | 'line' | 'rect' | 'ellipse' | 'stamp' | 'eraser';
 type Pt = { x: number; y: number };
 
 /** artboard units per cm: the croquis is about 800 units for 170 cm */
@@ -46,7 +46,7 @@ const bounds = (pts: Pt[]) => {
 };
 
 /** Drawing paper: a soft warm sheet with a faint dot every 5 cm and a light pool in the middle. */
-export function GridPaper({ frame, uid }: { frame: Box; uid: string }) {
+export function GridPaper({ frame, uid, dots = true }: { frame: Box; uid: string; dots?: boolean }) {
   const g = UNITS_PER_CM * 5;
   const r = Math.max(0.6, frame.w / 420);
   return (
@@ -61,7 +61,7 @@ export function GridPaper({ frame, uid }: { frame: Box; uid: string }) {
         </Pattern>
       </Defs>
       <Rect x={frame.x - frame.w} y={frame.y - frame.h} width={frame.w * 3} height={frame.h * 3} fill={`url(#${uid}-glow)`} />
-      <Rect x={frame.x - frame.w} y={frame.y - frame.h} width={frame.w * 3} height={frame.h * 3} fill={`url(#${uid}-dots)`} opacity={0.8} />
+      {dots ? <Rect x={frame.x - frame.w} y={frame.y - frame.h} width={frame.w * 3} height={frame.h * 3} fill={`url(#${uid}-dots)`} opacity={0.8} /> : null}
     </Svg>
   );
 }
@@ -89,32 +89,71 @@ function Dimensions({ box, scale }: { box: Box; scale: number }) {
   );
 }
 
+/** Hit test: the topmost drawing of this part under a point (box based, generous for thin lines). */
+export function hitShape(part: PartKey, p: Pt, pad: number) {
+  const st = useEditor.getState();
+  const v = st.doc?.views[st.view];
+  if (!v) return null;
+  for (const l of [...v.layers].reverse()) {
+    if (l.locked || !l.visible) continue;
+    const hit = [...l.shapes].reverse().find((s) => {
+      if (s.part !== part) return false;
+      const cx = s.box.x + s.box.w / 2 + s.xf.tx, cy = s.box.y + s.box.h / 2 + s.xf.ty;
+      const hw = (s.box.w * Math.abs(s.xf.sx)) / 2 + pad + s.width, hh = (s.box.h * Math.abs(s.xf.sy)) / 2 + pad + s.width;
+      return Math.abs(p.x - cx) <= hw && Math.abs(p.y - cy) <= hh;
+    });
+    if (hit) return hit;
+  }
+  return null;
+}
+
+export const ZOOM_MIN = 0.5;
+export const ZOOM_MAX = 8;
+const clampZ = (z: number) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+const fmtCm = (u: number) => (u / UNITS_PER_CM).toFixed(1);
+
 /** inset: pixels on the left kept clear for the floating tool dock */
 export function PartCanvas({ part, tool, stamp, inset = 0 }: { part: PartKey; tool: CadTool; stamp: MotifShape; inset?: number }) {
   const doc = useEditor((s) => s.doc);
   const side = useEditor((s) => s.view);
   const mirror = useEditor((s) => s.mirror);
+  const zoom = useEditor((s) => s.zoom);
+  const pan = useEditor((s) => s.pan);
+  const grid = useEditor((s) => s.grid);
+  const selected = useEditor((s) => s.selected);
   const [size, setSize] = useState({ w: 1, h: 1 });
   const sizeRef = useRef(size);
   sizeRef.current = size;
   const [live, setLive] = useState<{ pts: Pt[] } | null>(null);
   const drag = useRef<{ pts: Pt[] } | null>(null);
+  /** what the current gesture does: draw, move a drawing, pan the board, or pinch-zoom */
+  const mode = useRef<'draw' | 'move' | 'pan' | 'pinch' | null>(null);
+  const gest = useRef<{ x: number; y: number; pan: { x: number; y: number }; zoom: number; dist: number; id?: string; xf?: { tx: number; ty: number }; pushed?: boolean }>({ x: 0, y: 0, pan: { x: 0, y: 0 }, zoom: 1, dist: 1 });
   const toolRef = useRef(tool);
   toolRef.current = tool;
   const stampRef = useRef(stamp);
   stampRef.current = stamp;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const hostRef = useRef<any>(null);
 
   const g = doc?.views[side].garment;
   const box = useMemo(() => (g ? partBox(g, side, part) : null), [g, side, part]);
-  const frame = useMemo(() => {
+  const base = useMemo(() => {
     const avail = Math.max(1, size.w - inset);
     const f0 = frameBox(box ?? { x: 0, y: 0, w: ART_W, h: 800 }, Math.max(0.3, avail / Math.max(1, size.h)), 0.12);
     const k = f0.w / avail; // artboard units per pixel
     return { x: f0.x - inset * k, y: f0.y, w: f0.w + inset * k, h: f0.h };
   }, [box, size, inset]);
+  const frame = useMemo(() => {
+    const w = base.w / zoom, h = base.h / zoom;
+    return { x: base.x + (base.w - w) / 2 + pan.x, y: base.y + (base.h - h) / 2 + pan.y, w, h };
+  }, [base, zoom, pan]);
   const frameRef = useRef(frame);
   frameRef.current = frame;
   const scale = size.w / frame.w;
+
+  // a new part (or side) opens framed to fit, with nothing selected
+  useEffect(() => { useEditor.getState().set({ zoom: 1, pan: { x: 0, y: 0 }, selected: null }); }, [part, side]);
 
   const toArt = (lx: number, ly: number): Pt => {
     const f = frameRef.current, { w, h } = sizeRef.current;
@@ -123,30 +162,97 @@ export function PartCanvas({ part, tool, stamp, inset = 0 }: { part: PartKey; to
     return { x: f.x + (lx - ox) / s, y: f.y + (ly - oy) / s };
   };
   const point = (e: GestureResponderEvent) => toArt(e.nativeEvent.locationX, e.nativeEvent.locationY);
+  const snapPt = (p: Pt): Pt => {
+    if (!useEditor.getState().snap) return p;
+    const q = UNITS_PER_CM;
+    return { x: Math.round(p.x / q) * q, y: Math.round(p.y / q) * q };
+  };
+  const unitsPerPx = () => frameRef.current.w / Math.max(1, sizeRef.current.w);
+
+  const touches = (e: GestureResponderEvent) => (e.nativeEvent.touches ?? []) as unknown as { pageX: number; pageY: number }[];
+  const startPinch = (e: GestureResponderEvent) => {
+    const t = touches(e);
+    const st = useEditor.getState();
+    drag.current = null;
+    setLive(null);
+    mode.current = 'pinch';
+    gest.current = { x: (t[0].pageX + t[1].pageX) / 2, y: (t[0].pageY + t[1].pageY) / 2, pan: st.pan, zoom: st.zoom, dist: Math.max(1, Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY)) };
+  };
 
   const begin = (e: GestureResponderEvent) => {
+    if (touches(e).length >= 2) return startPinch(e);
     const p = point(e);
     const t = toolRef.current;
     const st = useEditor.getState();
+    const ne = e.nativeEvent as unknown as { pageX: number; pageY: number; button?: number };
+    if (t === 'pan' || ne.button === 1) {
+      mode.current = 'pan';
+      gest.current = { ...gest.current, x: ne.pageX, y: ne.pageY, pan: st.pan };
+      return;
+    }
+    if (t === 'select') {
+      const hit = hitShape(part, p, 10 * unitsPerPx());
+      if (!hit) { st.set({ selected: null }); mode.current = 'pan'; gest.current = { ...gest.current, x: ne.pageX, y: ne.pageY, pan: st.pan }; return; }
+      st.set({ selected: hit.id });
+      mode.current = 'move';
+      gest.current = { ...gest.current, x: p.x, y: p.y, id: hit.id, xf: { tx: hit.xf.tx, ty: hit.xf.ty }, pushed: false };
+      return;
+    }
+    mode.current = 'draw';
     if (t === 'stamp') {
       const r = 8 + st.width * 3;
-      st.addShape({ kind: 'stamp', stamp: stampRef.current, box: { x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 }, stroke: st.stroke, width: 0, fill: st.stroke, opacity: 1, part });
+      const q = snapPt(p);
+      st.addShape({ kind: 'stamp', stamp: stampRef.current, box: { x: q.x - r, y: q.y - r, w: r * 2, h: r * 2 }, stroke: st.stroke, width: 0, fill: st.stroke, opacity: 1, part });
+      mode.current = null;
       return;
     }
     if (t === 'eraser') { eraseAt(p); drag.current = { pts: [p] }; return; }
-    drag.current = { pts: [p] };
-    setLive({ pts: [p] });
+    const q = t === 'pen' || t === 'brush' ? p : snapPt(p);
+    drag.current = { pts: [q] };
+    setLive({ pts: [q] });
   };
   const move = (e: GestureResponderEvent) => {
+    const t = touches(e);
+    if (t.length >= 2 && mode.current !== 'pinch') return startPinch(e);
+    const st = useEditor.getState();
+    if (mode.current === 'pinch' && t.length >= 2) {
+      const g0 = gest.current;
+      const dist = Math.max(1, Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY));
+      const z = clampZ(g0.zoom * (dist / g0.dist));
+      const mx = (t[0].pageX + t[1].pageX) / 2, my = (t[0].pageY + t[1].pageY) / 2;
+      const upp = base.w / z / Math.max(1, sizeRef.current.w);
+      st.set({ zoom: z, pan: { x: g0.pan.x - (mx - g0.x) * upp, y: g0.pan.y - (my - g0.y) * upp } });
+      return;
+    }
+    const ne = e.nativeEvent as unknown as { pageX: number; pageY: number };
+    if (mode.current === 'pan') {
+      const upp = unitsPerPx();
+      st.set({ pan: { x: gest.current.pan.x - (ne.pageX - gest.current.x) * upp, y: gest.current.pan.y - (ne.pageY - gest.current.y) * upp } });
+      return;
+    }
+    if (mode.current === 'move' && gest.current.id && gest.current.xf) {
+      const p = point(e);
+      let dx = p.x - gest.current.x, dy = p.y - gest.current.y;
+      if (st.snap) { dx = Math.round(dx / UNITS_PER_CM) * UNITS_PER_CM; dy = Math.round(dy / UNITS_PER_CM) * UNITS_PER_CM; }
+      if (!dx && !dy) return;
+      if (!gest.current.pushed) { gest.current.pushed = true; st.edit(() => { /* one undo step for the whole move */ }); }
+      const sh = useEditor.getState().doc?.views[st.view].layers.flatMap((l) => l.shapes).find((x) => x.id === gest.current.id);
+      if (sh) st.updateShape(sh.id, { xf: { ...sh.xf, tx: gest.current.xf.tx + dx, ty: gest.current.xf.ty + dy } }, false);
+      return;
+    }
     const d = drag.current;
     if (!d) return;
     const p = point(e);
     if (toolRef.current === 'eraser') { eraseAt(p); return; }
     if (toolRef.current === 'pen' || toolRef.current === 'brush') d.pts.push(p);
-    else d.pts = [d.pts[0], p];
+    else d.pts = [d.pts[0], snapPt(p)];
     setLive({ pts: [...d.pts] });
   };
   const end = () => {
+    const m = mode.current;
+    mode.current = null;
+    if (m === 'move') return;
+    if (m !== 'draw') return;
     const d = drag.current;
     drag.current = null;
     setLive(null);
@@ -169,22 +275,8 @@ export function PartCanvas({ part, tool, stamp, inset = 0 }: { part: PartKey; to
 
   /** object eraser: removes the topmost drawing of this part under the finger */
   const eraseAt = (p: Pt) => {
-    const st = useEditor.getState();
-    const v = st.doc?.views[st.view];
-    if (!v) return;
-    const pad = 8 / Math.max(0.01, sizeRef.current.w / frameRef.current.w);
-    for (const l of [...v.layers].reverse()) {
-      if (l.locked || !l.visible) continue;
-      const hit = [...l.shapes].reverse().find((s) => s.part === part && (() => {
-        const cx = s.box.x + s.box.w / 2 + s.xf.tx, cy = s.box.y + s.box.h / 2 + s.xf.ty;
-        const hw = (s.box.w * Math.abs(s.xf.sx)) / 2 + pad + s.width, hh = (s.box.h * Math.abs(s.xf.sy)) / 2 + pad + s.width;
-        return Math.abs(p.x - cx) <= hw && Math.abs(p.y - cy) <= hh;
-      })());
-      if (hit) {
-        st.edit((_d, vv) => vv.layers.forEach((ll) => { ll.shapes = ll.shapes.filter((s) => s.id !== hit.id); }));
-        return;
-      }
-    }
+    const hit = hitShape(part, p, 8 * unitsPerPx());
+    if (hit) useEditor.getState().edit((_d, vv) => vv.layers.forEach((ll) => { ll.shapes = ll.shapes.filter((s) => s.id !== hit.id); }));
   };
 
   const responder = useMemo(() => PanResponder.create({
@@ -196,7 +288,34 @@ export function PartCanvas({ part, tool, stamp, inset = 0 }: { part: PartKey; to
     onPanResponderRelease: end,
     onPanResponderTerminate: end,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [part]);
+  }), [part, base]);
+
+  // web: ctrl / pinch-trackpad wheel zooms at the pointer, plain wheel or two-finger scroll pans (like Figma)
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = hostRef.current as unknown as HTMLElement | null;
+    if (!el?.addEventListener) return;
+    const onWheel = (ev: WheelEvent) => {
+      ev.preventDefault();
+      const st = useEditor.getState();
+      const r = el.getBoundingClientRect();
+      if (ev.ctrlKey || ev.metaKey) {
+        const lx = ev.clientX - r.left, ly = ev.clientY - r.top;
+        const at = toArt(lx, ly);
+        const z = clampZ(st.zoom * Math.exp(-ev.deltaY * 0.01));
+        const w = base.w / z, h = base.h / z;
+        const s = r.width / w;
+        const x = at.x - lx / s, y = at.y - (ly - (r.height - h * s) / 2) / s;
+        st.set({ zoom: z, pan: { x: x - (base.x + (base.w - w) / 2), y: y - (base.y + (base.h - h) / 2) } });
+      } else {
+        const upp = frameRef.current.w / Math.max(1, r.width);
+        st.set({ pan: { x: st.pan.x + ev.deltaX * upp, y: st.pan.y + ev.deltaY * upp } });
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base]);
 
   useEffect(() => {
     const st = useEditor.getState();
@@ -208,8 +327,10 @@ export function PartCanvas({ part, tool, stamp, inset = 0 }: { part: PartKey; to
   const v = doc.views[side];
   const st = useEditor.getState();
   const vb = `${frame.x} ${frame.y} ${frame.w} ${frame.h}`;
+  const fs = 11 / scale;
 
   let preview: React.ReactNode = null;
+  let readout: React.ReactNode = null;
   if (live && live.pts.length) {
     const t = tool;
     const a = live.pts[0], c = live.pts[live.pts.length - 1];
@@ -219,18 +340,44 @@ export function PartCanvas({ part, tool, stamp, inset = 0 }: { part: PartKey; to
       : t === 'line' ? <Line x1={a.x} y1={a.y} x2={c.x} y2={c.y} stroke={st.stroke} strokeWidth={st.width} />
         : t === 'ellipse' ? <Ellipse cx={b.x + b.w / 2} cy={b.y + b.h / 2} rx={b.w / 2} ry={b.h / 2} stroke={st.stroke} strokeWidth={st.width} fill={st.fill} />
           : <Rect x={b.x} y={b.y} width={b.w} height={b.h} stroke={st.stroke} strokeWidth={st.width} fill={st.fill} />;
+    if (t === 'line' || t === 'rect' || t === 'ellipse') {
+      const label = t === 'line' ? `${fmtCm(Math.hypot(c.x - a.x, c.y - a.y))} cm` : `${fmtCm(b.w)} × ${fmtCm(b.h)} cm`;
+      const lw = (label.length * 6.4 + 14) / scale;
+      readout = (
+        <G>
+          <Rect x={c.x + 10 / scale} y={c.y + 10 / scale} width={lw} height={20 / scale} rx={10 / scale} fill={CAD.ink} opacity={0.9} />
+          <SvgText x={c.x + 10 / scale + lw / 2} y={c.y + 24 / scale} fontSize={fs} fill="#FFFFFF" textAnchor="middle" fontWeight="600" fontFamily="DMSans_600SemiBold, Arial, sans-serif">{label}</SvgText>
+        </G>
+      );
+    }
   }
+  const sel = selected ? v.layers.flatMap((l) => l.shapes).find((x) => x.id === selected && x.part === part) : undefined;
+  const selBox = sel ? (() => {
+    const pad = 6 / scale;
+    const w = sel.box.w * Math.abs(sel.xf.sx) + pad * 2 + sel.width, h = sel.box.h * Math.abs(sel.xf.sy) + pad * 2 + sel.width;
+    const cx = sel.box.x + sel.box.w / 2 + sel.xf.tx, cy = sel.box.y + sel.box.h / 2 + sel.xf.ty;
+    const hs = 7 / scale;
+    return (
+      <G transform={`translate(${cx} ${cy}) rotate(${sel.xf.rot})`}>
+        <Rect x={-w / 2} y={-h / 2} width={w} height={h} fill="none" stroke="#2F6FED" strokeWidth={1.4 / scale} strokeDasharray={`${5 / scale} ${4 / scale}`} />
+        {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy], i) => <Rect key={i} x={(sx * w) / 2 - hs / 2} y={(sy * h) / 2 - hs / 2} width={hs} height={hs} fill="#FFFFFF" stroke="#2F6FED" strokeWidth={1.4 / scale} />)}
+      </G>
+    );
+  })() : null;
 
+  const cursor = tool === 'pan' ? 'grab' : tool === 'select' ? 'default' : 'crosshair';
   return (
-    <View style={sty.host} onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...responder.panHandlers} testID="part-canvas">
+    <View ref={hostRef} style={[sty.host, Platform.OS === 'web' ? ({ cursor } as object) : null]} onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...responder.panHandlers} testID="part-canvas">
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <GridPaper frame={frame} uid={`pc-${side}-${part}`} />
+        <GridPaper frame={frame} uid={`pc-${side}-${part}`} dots={grid} />
         <View style={StyleSheet.absoluteFill}>
         <SketchArt view={v} uid={`pc-${side}-${part}`} side={side} focus={part} background="none" viewBox={vb}>
           {box ? <Dimensions box={box} scale={scale} /> : null}
-          {mirror ? <Line x1={ART_W / 2} y1={frame.y} x2={ART_W / 2} y2={frame.y + frame.h} stroke={CAD.dim} strokeWidth={1 / scale} strokeDasharray={`${6 / scale} ${5 / scale}`} opacity={0.6} /> : null}
+          {mirror ? <Line x1={ART_W / 2} y1={frame.y - frame.h} x2={ART_W / 2} y2={frame.y + frame.h * 2} stroke={CAD.dim} strokeWidth={1 / scale} strokeDasharray={`${6 / scale} ${5 / scale}`} opacity={0.6} /> : null}
           {preview}
           {mirror && preview ? <G transform={`translate(${ART_W} 0) scale(-1 1)`} opacity={0.6}>{preview}</G> : null}
+          {selBox}
+          {readout}
         </SketchArt>
         </View>
       </View>
@@ -260,5 +407,5 @@ export const STAMPS: MotifShape[] = ['butti', 'paisley', 'lotus', 'peacock', 'st
 export { motifPath };
 
 const sty = StyleSheet.create({
-  host: { flex: 1, overflow: 'hidden', backgroundColor: CAD.paper, ...(Platform.OS === 'web' ? ({ touchAction: 'none', cursor: 'crosshair', userSelect: 'none' } as object) : {}) },
+  host: { flex: 1, overflow: 'hidden', backgroundColor: CAD.paper, ...(Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none' } as object) : {}) },
 });

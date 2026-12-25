@@ -11,7 +11,7 @@ import { BackHeader, Row, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { FadeInUp, PressScale } from '@/components/anim';
 import { Photo } from '@/components/Photo';
-import { ProductArt } from '@/components/shop';
+
 import { useWide } from '@/components/Nav';
 import { useApp } from '@/store/useApp';
 import { inMode, Product } from '@/data/mock';
@@ -124,7 +124,7 @@ function Card({ a, k }: { a: Atelier; k: number }) {
         <Row gap={8} style={{ marginTop: 12 }}>
           {a.items.slice(0, 3).map((p) => (
             <View key={p.id} style={{ flex: 1 }}>
-              <Photo src={p.image} label={p.title} art={hasPhoto(p) ? undefined : <ProductArt p={p} />} style={[{ width: '100%', aspectRatio: 0.75 }, GENZ ? { borderRadius: 12, borderWidth: 2, borderColor: INK } : { borderRadius: 2 }]} />
+              <Photo src={p.image} label={p.title} style={[{ width: '100%', aspectRatio: 0.75 }, GENZ ? { borderRadius: 12, borderWidth: 2, borderColor: INK } : { borderRadius: 2 }]} />
             </View>
           ))}
           {a.items.length < 3 ? Array.from({ length: 3 - a.items.length }).map((_, i) => <View key={i} style={{ flex: 1 }} />) : null}

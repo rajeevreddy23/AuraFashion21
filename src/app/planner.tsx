@@ -6,7 +6,7 @@ import { colors, fonts, GENZ, pal, radius } from '@/theme';
 import { BackHeader, Button, Chip, Row, Screen, toast } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
-import { ProductArt } from '@/components/shop';
+
 import { useCatalogue } from '@/components/home/StoreFront';
 import { useWide } from '@/components/Nav';
 import { hasPhoto, Head, INK, MUTED, Round, Sheet } from '@/components/next/kit';
@@ -107,7 +107,7 @@ export default function Planner() {
             const on = cur?.productId === p.id;
             return (
               <Pressable key={p.id} onPress={() => { patch(cur!.id, { productId: p.id }); setOpen(null); }} style={{ width: '33.33%', padding: 5 }} accessibilityRole="button" accessibilityLabel={`Wear ${p.title}, ${priceText(p)}`}>
-                <Photo src={p.image} label={p.title} rounded={12} style={[{ width: '100%', aspectRatio: 0.76 }, on && { borderWidth: 3, borderColor: colors.primary }]} art={hasPhoto(p) ? undefined : <ProductArt p={p} />} />
+                <Photo src={p.image} label={p.title} rounded={12} style={[{ width: '100%', aspectRatio: 0.76 }, on && { borderWidth: 3, borderColor: colors.primary }]} />
                 <Text style={s.pt} numberOfLines={1}>{p.title}</Text><Text style={s.pp}>{priceText(p)}</Text>
               </Pressable>
             );
@@ -166,7 +166,7 @@ export default function Planner() {
                   </Row>
                 </View>
                 <Pressable onPress={() => (p ? router.push(`/product/${p.id}`) : setOpen({ kind: 'outfit', id: e.id }))} style={s.evImg} accessibilityLabel={p ? `Open ${p.title}` : `Choose an outfit for ${e.name}`}>
-                  {p ? <Photo src={p.image} label={p.title} style={{ flex: 1 }} art={hasPhoto(p) ? undefined : <ProductArt p={p} />} /> : <View style={s.hole}><Icon name="add" size={26} color={MUTED} /></View>}
+                  {p ? <Photo src={p.image} label={p.title} style={{ flex: 1 }} /> : <View style={s.hole}><Icon name="add" size={26} color={MUTED} /></View>}
                 </Pressable>
               </View>
             );

@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { colors, fonts, FRESH, GENZ, pal, radius } from '@/theme';
 import { Button, Chip, Row, Screen, useColumns } from '@/components/ui';
 import { Photo } from '@/components/Photo';
-import { ProductArt, SearchBar, TopBar } from '@/components/shop';
+import { SearchBar, TopBar } from '@/components/shop';
 import { useCatalogue } from '@/components/home/StoreFront';
 import { useWide } from '@/components/Nav';
 import { Empty, hasCut, hasPhoto, Head, INK, isBundled, MUTED, Pinned, Round } from '@/components/next/kit';
@@ -35,7 +35,7 @@ function useWall() {
 function Picture({ p, i, children, style }: { p: Product; i: number; children?: React.ReactNode; style: object }) {
   return hasCut(p.image)
     ? <View style={style}><Pinned src={p.image} bg={GROUNDS[i % GROUNDS.length]} style={StyleSheet.absoluteFill} />{children}</View>
-    : <Photo src={p.image} label={p.title} style={style} art={hasPhoto(p) ? undefined : <ProductArt p={p} />}>{children}</Photo>;
+    : <Photo src={p.image} label={p.title} style={style}>{children}</Photo>;
 }
 
 /** Two looks, one choice. Every answer sharpens the picks on the home page. */

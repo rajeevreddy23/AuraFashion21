@@ -18,7 +18,7 @@ export type TemplateId =
 /** Separately designable pieces of a garment. */
 export type PartKey = 'top' | 'sleeves' | 'collar' | 'bottom' | 'dupatta' | 'border';
 /** Per-part overrides: any piece can have its own colour, print, print colour and fabric. */
-export interface PartLook { colour?: string; pattern?: PatternFill; accent?: string; fabric?: FabricTexture }
+export interface PartLook { colour?: string; pattern?: PatternFill; accent?: string; fabric?: FabricTexture; printScale?: number }
 
 export type Neckline = 'round' | 'v' | 'sweetheart' | 'boat' | 'square' | 'high' | 'halter' | 'deep_u' | 'keyhole' | 'closed';
 export type Sleeve = 'none' | 'cap' | 'short' | 'elbow' | 'three_quarter' | 'full' | 'puff' | 'bell' | 'cold_shoulder';
@@ -28,8 +28,10 @@ export type SkirtShape = 'a_line' | 'flared' | 'straight' | 'mermaid' | 'ball' |
 export type Length = 'crop' | 'hip' | 'knee' | 'midi' | 'ankle' | 'floor';
 export type Border = 'none' | 'thin' | 'broad' | 'double' | 'scallop';
 export type Embroidery = 'none' | 'butti' | 'yoke' | 'all_over' | 'hem_band';
-export type PatternFill = 'solid' | 'stripes' | 'checks' | 'polka' | 'butti' | 'paisley' | 'floral' | 'ikat';
-export type FabricTexture = 'silk' | 'cotton' | 'velvet' | 'georgette' | 'net' | 'brocade' | 'denim' | 'linen';
+export type PatternFill = 'solid' | 'stripes' | 'checks' | 'polka' | 'butti' | 'paisley' | 'floral' | 'ikat'
+  | 'chevron' | 'leheriya' | 'bandhani' | 'houndstooth' | 'temple' | 'geometric' | 'kalamkari' | 'pinstripe';
+export type FabricTexture = 'silk' | 'cotton' | 'velvet' | 'georgette' | 'net' | 'brocade' | 'denim' | 'linen'
+  | 'chiffon' | 'organza' | 'satin' | 'crepe' | 'chanderi' | 'khadi';
 export type PantStyle = 'straight' | 'palazzo' | 'churidar' | 'salwar';
 
 export interface GarmentSpec {
@@ -49,6 +51,8 @@ export interface GarmentSpec {
   colour2: string; // border / pants / blouse
   accent: string; // embroidery / motifs
   dupatta: boolean;
+  /** print size: 0.6 small, 1 medium, 1.6 large */
+  printScale?: number;
   /** Gen-Z street garments: fit (oversized / regular / boxy) and cut (e.g. zip_up, parachute, barrel) */
   fit?: 'oversized' | 'regular' | 'boxy';
   cut?: string;
@@ -130,5 +134,15 @@ export interface SketchDoc {
   views: { front: SketchView; back: SketchView };
   /** results of realistic generation, newest first */
   renders: { view: 'front' | 'back'; assetId?: string; uri: string; at: number; saved?: boolean }[];
+  /** tailor's sheet: size, body and garment measurements (cm) and notes for the boutique */
+  spec?: DesignSpec;
   updatedAt: number;
+}
+
+export interface DesignSpec {
+  size?: string;
+  measures?: Record<string, number>;
+  notes?: string;
+  lining?: boolean;
+  work?: string; // hand work: zari, mirror, aari, sequins, none
 }
