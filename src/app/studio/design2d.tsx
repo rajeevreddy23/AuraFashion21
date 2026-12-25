@@ -520,7 +520,7 @@ export default function Design2D() {
       <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
         <View style={[st.canvasCard, !wide && st.canvasCardPhone]}>
           <StudioBoundary key={`${part}-${side}`} label="This part could not be drawn" onReset={() => ed.set({ zoom: 1, pan: { x: 0, y: 0 }, selected: null })}>
-            <PartCanvas part={part} tool={tool} stamp={stamp} inset={wide ? 70 : 60} />
+            <PartCanvas part={part} tool={tool} stamp={stamp} inset={wide ? 70 : 60} insetTop={wide ? 0 : 46} />
           </StudioBoundary>
           {toolRail}
           {selBar}

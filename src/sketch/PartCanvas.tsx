@@ -113,7 +113,7 @@ const clampZ = (z: number) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
 const fmtCm = (u: number) => (u / UNITS_PER_CM).toFixed(1);
 
 /** inset: pixels on the left kept clear for the floating tool dock */
-export function PartCanvas({ part, tool, stamp, inset = 0 }: { part: PartKey; tool: CadTool; stamp: MotifShape; inset?: number }) {
+export function PartCanvas({ part, tool, stamp, inset = 0, insetTop = 0 }: { part: PartKey; tool: CadTool; stamp: MotifShape; inset?: number; insetTop?: number }) {
   const doc = useEditor((s) => s.doc);
   const side = useEditor((s) => s.view);
   const mirror = useEditor((s) => s.mirror);
@@ -139,11 +139,11 @@ export function PartCanvas({ part, tool, stamp, inset = 0 }: { part: PartKey; to
   const g = doc?.views[side].garment;
   const box = useMemo(() => (g ? partBox(g, side, part) : null), [g, side, part]);
   const base = useMemo(() => {
-    const avail = Math.max(1, size.w - inset);
-    const f0 = frameBox(box ?? { x: 0, y: 0, w: ART_W, h: 800 }, Math.max(0.3, avail / Math.max(1, size.h)), 0.12);
+    const avail = Math.max(1, size.w - inset), availH = Math.max(1, size.h - insetTop);
+    const f0 = frameBox(box ?? { x: 0, y: 0, w: ART_W, h: 800 }, Math.max(0.3, avail / availH), 0.12);
     const k = f0.w / avail; // artboard units per pixel
-    return { x: f0.x - inset * k, y: f0.y, w: f0.w + inset * k, h: f0.h };
-  }, [box, size, inset]);
+    return { x: f0.x - inset * k, y: f0.y - insetTop * k, w: f0.w + inset * k, h: f0.h + insetTop * k };
+  }, [box, size, inset, insetTop]);
   const frame = useMemo(() => {
     const w = base.w / zoom, h = base.h / zoom;
     return { x: base.x + (base.w - w) / 2 + pan.x, y: base.y + (base.h - h) / 2 + pan.y, w, h };
