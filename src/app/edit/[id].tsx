@@ -7,7 +7,7 @@
  * - portfolio: a portfolio wall in columns of different heights, with a pull quote set into the wall
  * Every picture is a real catalogue photo. The pieces come from the current look's collection.
  */
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -265,7 +265,9 @@ export default function EditPage() {
     const here = mine.filter((p) => inMode(p, GENZ));
     return here.length >= 3 ? here : mine;
   }, [all, e]);
-  const inner = Math.min(width, wide ? 1240 : 780) - (wide ? 64 : 32);
+  // Measure the real column: the window width also counts the scrollbar, which made grids wrap to one card a row.
+  const [measured, setMeasured] = useState(0);
+  const inner = measured || Math.min(width, wide ? 1240 : 780) - (wide ? 64 : 32);
   const others = EDITS.filter((x) => x.id !== e.id);
   const thumbOf = (x: Edit) => all.find((p) => hasPhoto(p) && x.pick(p));
 
@@ -278,7 +280,7 @@ export default function EditPage() {
 
   return (
     <Screen header={<BackHeader title={e.title} sub={TEMPLATE_NAMES[e.page]} />} maxW={wide ? 1240 : 780}>
-      <View key={e.id}>{body}</View>
+      <View key={e.id} onLayout={(ev) => { const w = Math.floor(ev.nativeEvent.layout.width); if (w > 0 && Math.abs(w - measured) > 1) setMeasured(w); }}>{body}</View>
       <View style={{ marginTop: 40, marginBottom: 24 }}>
         <Text style={s.kick}>MORE EDITS</Text>
         <Text style={[s.h2, { fontSize: wide ? 26 : 21, marginTop: 4 }]}>Turn the page</Text>
