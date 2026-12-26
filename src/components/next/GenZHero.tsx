@@ -102,7 +102,9 @@ export default function GenZHero() {
         </View>
         <View style={[s.strip, { backgroundColor: colors.primary }]}>
           <Marquee width={Math.max(bw, 1120)} speed={36}>
-            <Text style={[s.stripT, { width: Math.max(bw, 1120), flexShrink: 0 }]} numberOfLines={1}>{'  new drop ✦ streetwear ✦ party ✦ winter layers ✦ for him ✦ indo-western ✦ sharara ✦'}</Text>
+            <View style={{ width: Math.max(bw, 1120), flexShrink: 0 }}>
+              <Text style={[s.stripT, Platform.OS === 'web' ? ({ whiteSpace: 'nowrap' } as any) : null]}>{'  new drop ✦ streetwear ✦ party ✦ winter layers ✦ for him ✦ indo-western ✦ sharara ✦'}</Text>
+            </View>
           </Marquee>
         </View>
       </Pressable>
