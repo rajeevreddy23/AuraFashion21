@@ -8,7 +8,7 @@
  * Colours come from the chosen Gen-Z palette, so Fresh Drop, Y2K Street and Grape Pop each get their own version.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, fonts, gradients, pal } from '@/theme';
@@ -101,8 +101,8 @@ export default function GenZHero() {
           <Cta label="shop the drop" onPress={shop({ q: 'New In' })} />
         </View>
         <View style={[s.strip, { backgroundColor: colors.primary }]}>
-          <Marquee width={bw} speed={36}>
-            <Text style={s.stripT}>{'  new drop ✦ streetwear ✦ party ✦ winter layers ✦ for him ✦ indo-western ✦ sharara ✦'}</Text>
+          <Marquee width={Math.max(bw, 840)} speed={36}>
+            <Text style={[s.stripT, { width: Math.max(bw, 840) }]} numberOfLines={1}>{'  new drop ✦ streetwear ✦ party ✦ winter layers ✦ for him ✦ indo-western ✦ sharara ✦'}</Text>
           </Marquee>
         </View>
       </Pressable>
@@ -188,7 +188,8 @@ export default function GenZHero() {
       <View style={[s.frame, { height: h }]} {...pan.panHandlers}>
         <Animated.View style={{ flex: 1, opacity: fade, transform: [{ translateY: still ? 0 : fade.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>{body}</Animated.View>
       </View>
-      <Row gap={8} style={{ marginTop: 10, flexWrap: 'wrap' }}>
+      <Row gap={8} style={{ marginTop: 10 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
         {TEMPLATES.map((x, k) => {
           const on = x.id === t;
           return (
@@ -198,7 +199,7 @@ export default function GenZHero() {
             </Pressable>
           );
         })}
-        <View style={{ flex: 1 }} />
+        </ScrollView>
         <Pressable onPress={() => go(idx + 1)} style={[s.tab, { borderColor: colors.outlineVariant, backgroundColor: colors.surfaceLowest }]} accessibilityLabel="Next hero"><Icon name="arrow_forward" size={16} color={INK} /></Pressable>
       </Row>
     </View>
