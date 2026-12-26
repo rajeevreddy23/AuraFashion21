@@ -53,7 +53,6 @@ const ROWS: [string, Kind, string, 'w' | 'm', string][] = [
   ['1794684375505-8336da147b90', 'saree', 'Yellow & Red Saree', 'w', 'Navyatha Buchala'],
   ['1769275061721-bb6439d24ebc', 'saree', 'Patterned Silk Saree', 'w', 'Unsplash'],
   ['1610030469668-8e9f641aaf27', 'saree', 'Black & Grey Saree', 'w', 'Unsplash'],
-  ['1551854716-8b811be39e7e', 'saree', 'Green, Gold & Red Silk Saree', 'w', 'Unsplash'],
   ['1610047614301-13c63f00c032', 'saree', 'Red & Gold Bridal Saree', 'w', 'Unsplash'],
   ['1619516388835-2b60acc4049e', 'saree', 'Red & White Saree', 'w', 'Unsplash'],
   ['1684868268327-7e5590bcfbd6', 'lehenga', 'Red & Gold Bridal Outfit', 'w', 'Unsplash'],
@@ -110,6 +109,6 @@ export const PHOTO_DROP: (Omit<Product, 'variants' | 'customizable' | 'collectio
     title, boutique: t.boutique, boutiqueId: t.boutiqueId, price: t.price, mrp: t.mrp, category: t.category, fabric: t.fabric,
     color: colourOf(title), tags: [...t.tags, 'New In', who === 'm' ? 'Men' : 'Women'], rank: 300 - i, rating: 0, reviews: 0,
     image: unsplash(photo), sizes: SIZES[who], tryOnReady: true, collection: t.collection, credit,
-    description: `${title}. ${t.fabric} finish, made to order by ${t.boutique} in your size.`,
+    description: `${title} in ${t.fabric.toLowerCase()}, made to order by ${t.boutique}. Ask the boutique to change the colour, fit or length before it is stitched.`,
   };
 });

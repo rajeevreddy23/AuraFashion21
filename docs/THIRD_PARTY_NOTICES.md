@@ -53,7 +53,7 @@ Photos from Unsplash under the Unsplash License (https://unsplash.com/license): 
 - Shamim Nakhaei: Brown Trench Coat
 - Srinivas JD: Black & White Saree
 - Sunil Chandra Sharma: Black & Red Saree
-- Unsplash: Patterned Silk Saree, Black & Grey Saree, Green, Gold & Red Silk Saree, Red & Gold Bridal Saree, Red & White Saree, Red & Gold Bridal Outfit, Red & Gold Zari Bridal Lehenga, Red Long-Sleeve Anarkali, White Long-Sleeve Anarkali, Ivory Anarkali Gown, Green & White Anarkali, Blue Kurta & Pants
+- Unsplash: Patterned Silk Saree, Black & Grey Saree, Red & Gold Bridal Saree, Red & White Saree, Red & Gold Bridal Outfit, Red & Gold Zari Bridal Lehenga, Red Long-Sleeve Anarkali, White Long-Sleeve Anarkali, Ivory Anarkali Gown, Green & White Anarkali, Blue Kurta & Pants
 - Version Lens: Cream Ruffle Gown
 - Yilmaz Akin: Long Denim Skirt Look
 - Yogesh Shinde: White Kurta Set
