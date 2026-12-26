@@ -44,6 +44,7 @@ export function Head({ title, sub, more, moreLabel = 'View all', big }: { title:
   return (
     <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 14 }} gap={12}>
       <View style={{ flex: 1 }}>
+        {GENZ ? null : <View style={k.rule} />}
         <Text accessibilityRole="header" style={[k.h, big && k.hBig]}>{title}</Text>
         {sub ? <Text style={k.sub}>{sub}</Text> : null}
       </View>
@@ -141,7 +142,8 @@ export function Empty({ icon, title, text, children }: { icon: string; title: st
 
 export const k = StyleSheet.create({
   fill: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
-  h: { fontFamily: GENZ ? fonts.headExtra : fonts.serif, fontSize: GENZ ? 20 : 26, lineHeight: GENZ ? 25 : 30, letterSpacing: GENZ ? -0.5 : 0, color: INK },
+  h: { fontFamily: GENZ ? fonts.headExtra : fonts.serif, fontSize: GENZ ? 20 : 28, lineHeight: GENZ ? 25 : 32, letterSpacing: GENZ ? -0.5 : 0, color: INK },
+  rule: { width: 28, height: 1.5, backgroundColor: colors.gold, marginBottom: 10, opacity: 0.8 },
   hBig: { fontSize: GENZ ? 30 : 38, lineHeight: GENZ ? 34 : 42 },
   sub: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: MUTED, marginTop: 3 },
   more: { flexDirection: 'row', alignItems: 'center', height: 32 },

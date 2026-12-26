@@ -19,11 +19,11 @@ export const FRESH = GENZ && PALETTE === 'fresh';
 
 const classic = {
   // white surfaces
-  surface: '#FFFFFF', // page background
+  surface: '#FCFBF9', // page background: soft pearl, so white cards and photos lift off it
   surfaceDim: '#E6E4DF',
   surfaceLowest: '#FFFFFF', // cards
-  surfaceLow: '#F6F6F7',
-  surfaceContainer: '#F1F0EC',
+  surfaceLow: '#F6F4F0',
+  surfaceContainer: '#F1EFEA',
   surfaceHigh: '#E9E7E2',
   surfaceHighest: '#DFDCD5',
   onSurface: '#111111', // near-black type
@@ -63,7 +63,7 @@ const classic = {
   warning: '#D98A1C',
   charcoal: '#111111',
   ivory: '#FFFFFF',
-  hairline: '#ECEAE5',
+  hairline: '#ECE8E1',
   white: '#ffffff',
   black: '#000000',
 };

@@ -42,7 +42,7 @@ const PAGES: Record<string, { title: string; description: string }> = {
   '/': { title: 'Dressmate — Design, try on and stitch Indian outfits', description: 'Design sarees, lehengas, kurtis and more in a 3D studio, try them on virtually, and get them stitched by verified boutiques with secure escrow payments.' },
   '/shop': { title: 'Shop sarees, lehengas and kurtis', description: 'Shop boutique sarees, lehengas, kurtis and sherwanis, try any of them on virtually and order with secure escrow payments.' },
   '/design': { title: 'Design your own outfit', description: 'Sketch, pick fabric, borders and motifs, and see your design in 3D on a realistic model.' },
-  '/community': { title: 'Looks', description: 'Browse outfits by occasion, colour and fabric, save the ones you like and turn any look into a card to share.' },
+  '/community': { title: 'Social', description: 'Designs shared by Dressmate shoppers and boutiques, each with its price. Like the ones you love, or share your own.' },
   '/studio/pro': { title: 'Pro 3D design studio', description: 'Pattern drafting, sewing, fabric simulation, colourways, tech packs and photoreal renders for designers and boutiques.' },
   '/studio/heritage': { title: 'Indian heritage motifs', description: 'Paisley, buta and other traditional Indian motifs from public-domain museum collections, ready to place on your design.' },
   '/studio/motifs': { title: 'Motifs and embroidery', description: 'Add zari, mirror work, block prints and embroidery motifs to any part of your outfit.' },

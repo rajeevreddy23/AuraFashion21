@@ -1,140 +1,328 @@
-/** Looks: the catalogue as a picture wall. Search it, filter by occasion, save, or turn a look into a card to share. */
+/**
+ * Social: people share their designs with their own price, and everyone can like them.
+ * The wall mixes posts made by shoppers with pieces from the Dressmate shop (real photos only).
+ */
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { colors, fonts, FRESH, GENZ, pal, radius } from '@/theme';
-import { Button, Chip, Row, Screen, useColumns } from '@/components/ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, fonts, FRESH, GENZ, radius } from '@/theme';
+import { Button, Check, Chip, Row, Screen, toast, useColumns } from '@/components/ui';
+import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
-import { SearchBar, TopBar } from '@/components/shop';
+import { TopBar } from '@/components/shop';
 import { useCatalogue } from '@/components/home/StoreFront';
 import { useWide } from '@/components/Nav';
-import { Empty, hasCut, hasPhoto, Head, INK, isBundled, MUTED, Pinned, Round } from '@/components/next/kit';
-import { StoryRow } from '@/components/next/StoryRow';
-import { OCCASION_NAME, OccasionKey, smartSearch, suits } from '@/smart/search';
-import { deckFor, EMPTY_TASTE } from '@/smart/taste';
-import { priceText } from '@/data/price';
+import { Empty, Head, INK, isBundled, MUTED, Round, Sheet } from '@/components/next/kit';
+import { rupee } from '@/config/pricing';
+import { NO_PRICE } from '@/data/price';
 import type { Product } from '@/data/mock';
 import { useApp } from '@/store/useApp';
-import { useShop } from '@/store/useShop';
+import { pickPhoto } from '@/services/photo';
+import { likeCount, photoForPost, SOCIAL_CATEGORIES, SocialCategory, SocialPost, useSocial } from '@/social/store';
 
-const OCCASIONS: OccasionKey[] = GENZ ? ['festival', 'party', 'date', 'daily', 'gym', 'sangeet', 'haldi'] : ['wedding', 'sangeet', 'haldi', 'mehendi', 'reception', 'festive', 'daily', 'office'];
-const GROUNDS = GENZ ? ['#C8F53B', '#FFB3C7', '#9ED8FF', '#FFD95A', FRESH ? '#CDBBFF' : pal.lilac] : ['#EADFD0', '#E3D3DF', '#D9E3DB'];
-/** height over width; varied so the wall has rhythm */
-const SHAPES = [1.5, 1.2, 1.35, 1.62, 1.25];
+type Filter = 'trending' | 'newest' | 'liked' | 'mine' | SocialCategory;
+const SHAPES = [1.32, 1.18, 1.45, 1.25, 1.38];
 const PAGE = 24;
+const LINE = colors.hairline;
 
-/** Collection photos that ship with the app first, kinds mixed, so the top of the wall is always the strongest. */
-function useWall() {
+const catOf = (p: Product): SocialCategory =>
+  p.category === 'Sarees' ? 'Sarees'
+    : p.category === 'Lehenga' ? 'Lehenga'
+      : p.category === 'Kurtis' || p.category === 'Anarkali' || p.category === 'Salwar' ? 'Suits & Kurtis'
+        : p.category === 'Gowns' || p.category === 'Dresses' ? 'Gowns'
+          : p.category === 'Blouses' || p.category === 'Crop Tops' ? 'Blouses' : 'Other';
+
+const priceOf = (x: SocialPost) => (x.price === undefined ? NO_PRICE : rupee(x.price));
+const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || 'D';
+function ago(t: number) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  return `${Math.round(h / 24)} d ago`;
+}
+
+/** Shop pieces with photos that ship with the app, shown as posts from their boutique. */
+function useShowcase(): SocialPost[] {
   const list = useCatalogue();
-  return useMemo(() => {
-    const own = deckFor(list.filter(isBundled), EMPTY_TASTE, list.length);
-    return [...own, ...list.filter((p) => !isBundled(p))];
-  }, [list]);
+  return useMemo(() => list.filter(isBundled).map((p, i) => ({
+    id: `shop-${p.id}`, title: p.title, price: p.price, category: catOf(p), image: p.image, author: p.boutique, boutique: p.boutique,
+    productId: p.id, createdAt: 0 - i, note: p.description,
+  })), [list]);
 }
 
-function Picture({ p, i, children, style }: { p: Product; i: number; children?: React.ReactNode; style: object }) {
-  return hasCut(p.image)
-    ? <View style={style}><Pinned src={p.image} bg={GROUNDS[i % GROUNDS.length]} style={StyleSheet.absoluteFill} />{children}</View>
-    : <Photo src={p.image} label={p.title} style={style}>{children}</Photo>;
-}
-
-/** Two looks, one choice. Every answer sharpens the picks on the home page. */
-function ThisOrThat() {
-  const list = useWall();
-  const taste = useShop((s) => s.taste);
-  const wide = useWide();
-  const judged = taste.likes.length + taste.passes.length;
-  const pair = useMemo(() => deckFor(list, taste, 2), [list, taste]);
-  if (pair.length < 2) return null;
-  const pick = (a: Product, b: Product) => { const { judge } = useShop.getState(); judge(b.id, false); judge(a.id, true); };
+function Avatar({ name, size = 26, dark }: { name: string; size?: number; dark?: boolean }) {
   return (
-    <View style={{ width: '100%', maxWidth: 820, alignSelf: 'center' }}>
-      <Head title="This or that?" sub={judged ? 'Your picks on the home page follow your answers' : 'Tap the one you would wear'} more={() => router.push('/match')} moreLabel="Your style" />
-      <Row gap={12} style={{ alignItems: 'stretch' }}>
-        {pair.map((p, i) => (
-          <Pressable key={p.id} onPress={() => pick(p, pair[1 - i])} style={({ pressed }) => ({ flex: 1, minWidth: 0, transform: [{ scale: pressed ? 0.98 : 1 }] })} accessibilityRole="button" accessibilityLabel={`I prefer ${p.title}`}>
-            <Picture p={p} i={judged + i} style={{ height: wide ? 420 : 250, borderRadius: radius.lg, overflow: 'hidden' }} />
-            <Text style={s.name} numberOfLines={1}>{p.title}</Text>
-          </Pressable>
-        ))}
-      </Row>
+    <View style={[s.av, { width: size, height: size, borderRadius: size / 2 }, dark && { backgroundColor: colors.primary }]}>
+      <Text style={[s.avT, { fontSize: size * 0.38 }, dark && { color: '#fff' }]}>{initials(name)}</Text>
     </View>
   );
 }
 
-function Look({ p, i }: { p: Product; i: number }) {
-  const saved = useApp((x) => x.wishlist.includes(p.id));
-  const toggle = useApp((x) => x.toggleWish);
-  // the buttons sit beside the link, not inside it, so each one can be reached and pressed on its own
+function Heart({ post, size = 34 }: { post: SocialPost; size?: number }) {
+  const liked = useSocial((x) => x.liked.includes(post.id));
+  const toggle = useSocial((x) => x.toggleLike);
+  const n = likeCount(post, liked);
   return (
-    <View style={s.look}>
-      <Pressable onPress={() => router.push(`/product/${p.id}`)} accessibilityRole="link" accessibilityLabel={`${p.title}, ${priceText(p)}`}>
-        <Picture p={p} i={i} style={{ width: '100%', aspectRatio: 1 / SHAPES[i % SHAPES.length], borderRadius: radius.lg, overflow: 'hidden' }} />
-        <Text style={s.name} numberOfLines={1}>{p.title}</Text>
-        <Text style={s.price}>{priceText(p)}</Text>
+    <Pressable onPress={() => toggle(post.id)} hitSlop={6} style={[s.heart, { height: size, minWidth: size }]} accessibilityRole="button" accessibilityState={{ selected: liked }} accessibilityLabel={liked ? `Unlike ${post.title}` : `Like ${post.title}`}>
+      <Icon name={liked ? 'favorite' : 'favorite_border'} size={size * 0.5} color={liked ? colors.maroon : INK} />
+      {n ? <Text style={s.heartN}>{n}</Text> : null}
+    </Pressable>
+  );
+}
+
+function PostCard({ post, i, onOpen }: { post: SocialPost; i: number; onOpen: (p: SocialPost) => void }) {
+  return (
+    <View style={s.card}>
+      <Pressable onPress={() => onOpen(post)} accessibilityRole="button" accessibilityLabel={`${post.title} by ${post.author}, ${priceOf(post)}`}>
+        <Photo src={post.image} label={post.title} style={{ width: '100%', aspectRatio: 1 / SHAPES[i % SHAPES.length] }}>
+          <View style={[s.kind, post.productId ? null : { backgroundColor: colors.primary }]}>
+            <Icon name={post.productId ? 'storefront' : 'draw'} size={11} color={post.productId ? INK : '#fff'} />
+            <Text style={[s.kindT, !post.productId && { color: '#fff' }]}>{post.productId ? 'Shop piece' : 'Own design'}</Text>
+          </View>
+        </Photo>
+        <View style={s.body}>
+          <Text style={s.title} numberOfLines={1}>{post.title}</Text>
+          <Text style={s.price}>{priceOf(post)}</Text>
+          <Row gap={7} style={{ marginTop: 8, alignItems: 'center' }}>
+            <Avatar name={post.author} size={22} dark={!post.productId} />
+            <Text style={s.by} numberOfLines={1}>{post.mine ? 'You' : post.author}</Text>
+          </Row>
+        </View>
       </Pressable>
-      <Row gap={6} style={s.acts}>
-        <Round icon="ios_share" label={`Make a look card with ${p.title}`} size={36} onPress={() => router.push({ pathname: '/lookcard', params: { p: p.id } })} />
-        <Round icon={saved ? 'favorite' : 'favorite_border'} fg={saved ? colors.maroon : undefined} label={saved ? `Remove ${p.title} from wishlist` : `Save ${p.title} to wishlist`} size={36} onPress={() => toggle(p.id)} />
-      </Row>
+      <View style={s.heartAt}><Heart post={post} /></View>
     </View>
   );
 }
 
-export default function Looks() {
+function ShareCard({ onShare, mine }: { onShare: () => void; mine: number }) {
+  const wide = useWide();
+  return (
+    <LinearGradient colors={GENZ ? (FRESH ? ['#2A0FA8', '#5B2EFF'] : [colors.night, colors.primary]) : ['#0C0C0E', '#1C1C20', '#2E2A2B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.share, wide && { flexDirection: 'row', alignItems: 'center', padding: 30 }]}>
+      <View style={{ flex: wide ? 1 : undefined }}>
+        <Text style={s.shareK}>DRESSMATE SOCIAL</Text>
+        <Text style={[s.shareH, wide && { fontSize: 36, lineHeight: 40 }]}>Share your design.{'\n'}Set your price.</Text>
+        <Text style={s.shareP}>Post a photo of a dress you designed or stitched, with the price you want. People like it, save it and ask for it to be made.</Text>
+      </View>
+      <View style={{ marginTop: wide ? 0 : 18, gap: 10, alignItems: wide ? 'flex-end' : 'flex-start' }}>
+        <Pressable onPress={onShare} style={s.shareBtn} accessibilityRole="button" accessibilityLabel="Share a design">
+          <Icon name="add_photo_alternate" size={19} color={INK} />
+          <Text style={s.shareBtnT}>Share a design</Text>
+        </Pressable>
+        {mine ? <Text style={s.shareNote}>{mine === 1 ? 'You have 1 post' : `You have ${mine} posts`}</Text> : null}
+      </View>
+    </LinearGradient>
+  );
+}
+
+function Composer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const user = useApp((x) => x.user);
+  const share = useSocial((x) => x.share);
+  const [image, setImage] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [price, setPrice] = useState('');
+  const [cat, setCat] = useState<SocialCategory>('Sarees');
+  const [note, setNote] = useState('');
+  const [name, setName] = useState('');
+  const [own, setOwn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const shownAs = (name.trim() || user?.name?.trim() || 'Dressmate member').slice(0, 40);
+  const amount = Number(price.replace(/[^0-9]/g, ''));
+  const ok = !!image && title.trim().length >= 3 && amount >= 50 && amount <= 500000 && own;
+
+  const choose = async (camera: boolean) => {
+    try {
+      const uri = await pickPhoto(camera);
+      if (!uri) return;
+      setBusy(true);
+      setImage(await photoForPost(uri));
+    } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+  };
+  const reset = () => { setImage(null); setTitle(''); setPrice(''); setNote(''); setOwn(false); setCat('Sarees'); };
+  const post = () => {
+    if (!ok || !image) return;
+    share({ title: title.trim().slice(0, 60), price: amount, category: cat, image, note: note.trim().slice(0, 280) || undefined, author: shownAs });
+    toast('Your design is on Social');
+    reset();
+    onClose();
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Share a design">
+      <Pressable onPress={() => choose(false)} style={s.pick} accessibilityRole="button" accessibilityLabel={image ? 'Change the photo' : 'Choose a photo'}>
+        {image ? <Image source={{ uri: image }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : (
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <Icon name="add_photo_alternate" size={30} color={MUTED} />
+            <Text style={s.pickT}>{busy ? 'Getting the photo ready…' : 'Choose a photo of your design'}</Text>
+            <Text style={s.hint}>A real photo of the dress works best</Text>
+          </View>
+        )}
+      </Pressable>
+      {Platform.OS !== 'web' ? <Button title="Take a photo" icon="photo_camera" kind="ghost" small style={{ alignSelf: 'center', marginTop: 6 }} onPress={() => choose(true)} /> : null}
+
+      <Text style={s.label}>Name of the design</Text>
+      <TextInput value={title} onChangeText={setTitle} maxLength={60} placeholder="e.g. Ivory chikankari anarkali" placeholderTextColor={colors.outline} style={s.input} />
+      <Text style={s.label}>Your price (₹)</Text>
+      <TextInput value={price} onChangeText={(t) => setPrice(t.replace(/[^0-9]/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="e.g. 4500" placeholderTextColor={colors.outline} style={s.input} />
+      {price && (amount < 50 || amount > 500000) ? <Text style={s.warn}>Use a price between ₹50 and ₹5,00,000</Text> : null}
+      <Text style={s.label}>Type</Text>
+      <Row gap={8} style={{ flexWrap: 'wrap' }}>
+        {SOCIAL_CATEGORIES.map((c) => <Chip key={c} label={c} active={cat === c} onPress={() => setCat(c)} />)}
+      </Row>
+      <Text style={s.label}>A few words (optional)</Text>
+      <TextInput value={note} onChangeText={setNote} maxLength={280} multiline placeholder="Fabric, work, sizes, how long it takes to make…" placeholderTextColor={colors.outline} style={[s.input, { height: 84, textAlignVertical: 'top', paddingTop: 10 }]} />
+      <Text style={s.label}>Shown as</Text>
+      <TextInput value={name} onChangeText={setName} maxLength={40} placeholder={user?.name?.trim() || 'Dressmate member'} placeholderTextColor={colors.outline} style={s.input} />
+      <View style={{ marginTop: 14 }}>
+        <Check checked={own} onPress={() => setOwn(!own)} label="This is my own design or my own photo, and I am happy for people to see it" />
+      </View>
+      <Button title="Post to Social" icon="send" disabled={!ok} style={{ marginTop: 16 }} onPress={post} />
+      <Text style={[s.hint, { marginTop: 10, textAlign: 'center' }]}>Your post is saved on this device. Posting to everyone opens once the Dressmate server is on.</Text>
+    </Sheet>
+  );
+}
+
+function Detail({ post, onClose }: { post: SocialPost | null; onClose: () => void }) {
+  const remove = useSocial((x) => x.remove);
+  const wide = useWide();
+  if (!post) return null;
+  return (
+    <Sheet open={!!post} onClose={onClose} title={post.title}>
+      <View style={[wide && { flexDirection: 'row', gap: 18 }]}>
+        <Photo src={post.image} label={post.title} style={[{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surfaceLow }, wide ? { width: 240, height: 340 } : { width: '100%', aspectRatio: 4 / 5 }]} />
+        <View style={{ flex: wide ? 1 : undefined, marginTop: wide ? 0 : 14 }}>
+          <Row gap={10} style={{ alignItems: 'center' }}>
+            <Avatar name={post.author} size={34} dark={!post.productId} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.title}>{post.mine ? 'You' : post.author}</Text>
+              <Text style={s.hint}>{post.productId ? 'Verified boutique on Dressmate' : `Shared ${ago(post.createdAt)}`}</Text>
+            </View>
+            <Heart post={post} size={40} />
+          </Row>
+          <Text style={[s.price, { fontSize: 22, marginTop: 14, color: INK, fontFamily: fonts.bodyBold }]}>{priceOf(post)}</Text>
+          <Text style={[s.hint, { marginTop: 2 }]}>{post.productId ? 'Shop price' : 'Price set by the designer'} · {post.category}</Text>
+          {post.note ? <Text style={s.note} numberOfLines={6}>{post.note}</Text> : null}
+          <View style={{ gap: 10, marginTop: 16 }}>
+            {post.productId ? (
+              <Button title="See the piece" icon="arrow_forward" onPress={() => { onClose(); router.push(`/product/${post.productId}`); }} />
+            ) : (
+              <Button title="Get one stitched like this" icon="content_cut" onPress={() => { onClose(); router.push('/custom/request'); }} />
+            )}
+            {post.mine ? <Button title="Delete my post" icon="delete_outline" kind="ghost" onPress={() => { remove(post.id); onClose(); toast('Post deleted'); }} /> : null}
+          </View>
+        </View>
+      </View>
+    </Sheet>
+  );
+}
+
+export default function Social() {
   // every tab is mounted at startup; the wall waits until this one is opened, so other pages never load its photos
   const [opened, setOpened] = useState(false);
   useFocusEffect(useCallback(() => setOpened(true), []));
-  return opened ? <Wall /> : <Screen header={<TopBar title="Looks" />}>{null}</Screen>;
+  return opened ? <Feed /> : <Screen header={<TopBar title="Social" />}>{null}</Screen>;
 }
 
-function Wall() {
-  const all = useWall();
+function Feed() {
+  const showcase = useShowcase();
+  const mine = useSocial((x) => x.posts);
+  const liked = useSocial((x) => x.liked);
+  const [filter, setFilter] = useState<Filter>('trending');
   const [q, setQ] = useState('');
-  const [occasion, setOccasion] = useState<OccasionKey | null>(null);
   const [n, setN] = useState(PAGE);
-  const cols = useColumns(220, 5);
+  const [composing, setComposing] = useState(false);
+  const [open, setOpen] = useState<SocialPost | null>(null);
+  const cols = useColumns(200, 5);
+
+  const all = useMemo(() => [...mine, ...showcase], [mine, showcase]);
   const found = useMemo(() => {
-    const base = q.trim() ? smartSearch(all, q).hits : all;
-    return occasion ? base.filter((p) => suits(p, occasion)) : base;
-  }, [all, q, occasion]);
+    const t = q.trim().toLowerCase();
+    let list = t ? all.filter((p) => `${p.title} ${p.author} ${p.category}`.toLowerCase().includes(t)) : all;
+    if (filter === 'liked') list = list.filter((p) => liked.includes(p.id));
+    else if (filter === 'mine') list = list.filter((p) => p.mine);
+    else if (filter !== 'trending' && filter !== 'newest') list = list.filter((p) => p.category === filter);
+    if (filter === 'newest') return [...list].sort((a, b) => b.createdAt - a.createdAt);
+    if (filter === 'trending') return [...list].sort((a, b) => likeCount(b, liked.includes(b.id)) - likeCount(a, liked.includes(a.id)) || Number(!!b.mine) - Number(!!a.mine));
+    return list;
+  }, [all, q, filter, liked]);
   const shown = found.slice(0, n);
   const columns = useMemo(() => {
-    const c = Array.from({ length: cols }, () => ({ h: 0, items: [] as { p: Product; i: number }[] }));
-    shown.forEach((p, i) => { const t = c.reduce((a, b) => (b.h < a.h - 0.01 ? b : a)); t.items.push({ p, i }); t.h += SHAPES[i % SHAPES.length] + 0.25; });
+    const c = Array.from({ length: cols }, () => ({ h: 0, items: [] as { p: SocialPost; i: number }[] }));
+    shown.forEach((p, i) => { const t = c.reduce((a, b) => (b.h < a.h - 0.01 ? b : a)); t.items.push({ p, i }); t.h += SHAPES[i % SHAPES.length] + 0.45; });
     return c;
   }, [shown, cols]);
-  const quiet = !q.trim() && !occasion;
-  const choose = (o: OccasionKey | null) => { setOccasion(o); setN(PAGE); };
+  const pick = (f: Filter) => { setFilter(f); setN(PAGE); };
+  const chips: { f: Filter; label: string; icon?: string }[] = [
+    { f: 'trending', label: 'Trending', icon: 'local_fire_department' },
+    { f: 'newest', label: 'Newest', icon: 'schedule' },
+    ...SOCIAL_CATEGORIES.filter((c) => c !== 'Other').map((c) => ({ f: c as Filter, label: c })),
+    { f: 'liked', label: liked.length ? `Liked · ${liked.length}` : 'Liked', icon: 'favorite_border' },
+    { f: 'mine', label: 'My posts', icon: 'person_outline' },
+  ];
 
   return (
-    <Screen header={<TopBar title="Looks" />}>
-      <SearchBar value={q} onChangeText={(t) => { setQ(t); setN(PAGE); }} placeholder={GENZ ? 'Try “pink for a party”' : 'Try “green silk saree”'} />
+    <Screen header={<TopBar title="Social" />}>
+      <ShareCard onShare={() => setComposing(true)} mine={mine.length} />
+      <View style={s.search}>
+        <Icon name="search" size={20} color={MUTED} />
+        <TextInput value={q} onChangeText={(t) => { setQ(t); setN(PAGE); }} placeholder="Search designs, designers, sarees…" placeholderTextColor={MUTED} style={[s.searchIn, { outlineStyle: 'none' } as object]} />
+        {q ? <Round icon="close" label="Clear the search" size={30} bg={colors.surfaceLow} fg={INK} onPress={() => setQ('')} /> : null}
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 14 }}>
-        <Chip label="All looks" active={!occasion} onPress={() => choose(null)} />
-        {OCCASIONS.map((o) => <Chip key={o} label={OCCASION_NAME[o]} active={occasion === o} onPress={() => choose(occasion === o ? null : o)} />)}
+        {chips.map((c) => <Chip key={c.f} label={c.label} icon={c.icon} active={filter === c.f} onPress={() => pick(c.f)} />)}
       </ScrollView>
-      {quiet ? <View style={{ gap: 28, marginBottom: 28, marginTop: 4 }}><StoryRow /><ThisOrThat /></View> : null}
       {found.length ? (
         <>
-          <Head title={occasion ? `${OCCASION_NAME[occasion]} looks` : q.trim() ? 'What we found' : 'The wall'} sub={`${found.length} ${found.length === 1 ? 'look' : 'looks'}`} />
+          <Head title={filter === 'mine' ? 'Your posts' : filter === 'liked' ? 'Designs you liked' : filter === 'newest' ? 'Newest designs' : filter === 'trending' ? 'Trending on Dressmate' : filter} sub={`${found.length} ${found.length === 1 ? 'design' : 'designs'}`} />
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-            {columns.map((c, k) => <View key={k} style={{ flex: 1, minWidth: 0, gap: 18 }}>{c.items.map(({ p, i }) => <Look key={p.id} p={p} i={i} />)}</View>)}
+            {columns.map((c, k) => <View key={k} style={{ flex: 1, minWidth: 0, gap: 14 }}>{c.items.map(({ p, i }) => <PostCard key={p.id} post={p} i={i} onOpen={setOpen} />)}</View>)}
           </View>
-          {found.length > n ? <Button title="Show more looks" kind="outline" style={{ marginTop: 22, alignSelf: 'center' }} onPress={() => setN(n + PAGE)} /> : null}
+          {found.length > n ? <Button title="Show more designs" kind="outline" style={{ marginTop: 22, alignSelf: 'center' }} onPress={() => setN(n + PAGE)} /> : null}
         </>
+      ) : filter === 'mine' ? (
+        <Empty icon="add_photo_alternate" title="No posts yet" text="Share a photo of a dress you designed, with your price.">
+          <Button title="Share a design" onPress={() => setComposing(true)} />
+        </Empty>
       ) : (
-        <Empty icon="search" title="No looks like that yet" text="Try another colour or occasion.">
-          <Button title="Show all looks" onPress={() => { setQ(''); choose(null); }} />
+        <Empty icon={filter === 'liked' ? 'favorite_border' : 'search'} title={filter === 'liked' ? 'Nothing liked yet' : 'No designs like that yet'} text={filter === 'liked' ? 'Tap the heart on any design to keep it here.' : 'Try another word or type.'}>
+          <Button title="Show all designs" onPress={() => { setQ(''); pick('trending'); }} />
         </Empty>
       )}
+      <Composer open={composing} onClose={() => setComposing(false)} />
+      <Detail post={open} onClose={() => setOpen(null)} />
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  look: { position: 'relative' },
-  acts: { position: 'absolute', right: 8, top: 8 },
-  name: { fontFamily: fonts.bodySemi, fontSize: 13.5, color: INK, marginTop: 8 },
-  price: { fontFamily: fonts.bodyMedium, fontSize: 13, color: MUTED, marginTop: 1 },
+  share: { borderRadius: radius.xl, padding: 22, overflow: 'hidden', marginBottom: 14 },
+  shareK: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 2.4, color: GENZ ? '#C8F53B' : '#C9CDD4' },
+  shareH: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 32, color: '#fff', marginTop: 8 },
+  shareP: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: 'rgba(255,255,255,0.78)', marginTop: 8, maxWidth: 520 },
+  shareBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 22, borderRadius: 999, backgroundColor: '#fff' },
+  shareBtnT: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: INK },
+  shareNote: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: 'rgba(255,255,255,0.7)' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, borderRadius: 999, borderWidth: 1, borderColor: LINE, backgroundColor: colors.surfaceLowest, paddingLeft: 16, paddingRight: 8 },
+  searchIn: { flex: 1, fontFamily: fonts.body, fontSize: 14.5, color: INK },
+  card: { backgroundColor: colors.surfaceLowest, borderRadius: radius.lg, borderWidth: 1, borderColor: LINE, overflow: 'hidden' },
+  body: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12 },
+  title: { fontFamily: fonts.bodySemi, fontSize: 14, color: INK },
+  price: { fontFamily: fonts.bodySemi, fontSize: 14.5, color: GENZ ? colors.primary : INK, marginTop: 2 },
+  by: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 12.5, color: MUTED },
+  kind: { position: 'absolute', left: 8, top: 8, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.92)' },
+  kindT: { fontFamily: fonts.bodySemi, fontSize: 10.5, color: INK, letterSpacing: 0.2 },
+  heartAt: { position: 'absolute', right: 8, top: 8 },
+  heart: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 9, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.94)' },
+  heartN: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: INK },
+  av: { backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  avT: { fontFamily: fonts.bodyBold, color: INK },
+  pick: { height: 220, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.outlineVariant, backgroundColor: colors.surfaceLow, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  pickT: { fontFamily: fonts.bodySemi, fontSize: 14, color: INK },
+  label: { fontFamily: fonts.bodySemi, fontSize: 13, color: INK, marginTop: 14, marginBottom: 6 },
+  input: { height: 46, borderRadius: radius.base, borderWidth: 1, borderColor: colors.inputBorder, paddingHorizontal: 12, fontFamily: fonts.body, fontSize: 14.5, color: INK, backgroundColor: colors.surfaceLowest },
+  hint: { fontFamily: fonts.body, fontSize: 12.5, color: MUTED },
+  warn: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: colors.error, marginTop: 4 },
+  note: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: MUTED, marginTop: 12 },
 });

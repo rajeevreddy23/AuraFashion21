@@ -2,7 +2,7 @@ import { useNotices } from '@/services/notices';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { colors, fonts, radius, shadow } from '@/theme';
+import { colors, fonts, GENZ, radius, shadow } from '@/theme';
 import { rupee } from '@/config/pricing';
 import { priceText } from '@/data/price';
 import { Product } from '@/data/mock';
@@ -100,7 +100,7 @@ export function ProductCard({ p, width, compact }: { p: Product; width?: number;
         ) : null}
         {!compact ? (
           <Row gap={4} style={{ marginTop: 2 }}>
-            <Icon name="verified" size={12} color="#2874F0" />
+            <Icon name="verified" size={12} color={GENZ ? '#2874F0' : colors.primary} />
             <T v="labelSm" color={colors.onSurfaceVariant} numberOfLines={1}>Verified boutique</T>
           </Row>
         ) : null}

@@ -30,7 +30,7 @@ import { DiscoverCards, PremiumSection, TrustBand } from '@/components/home/Prem
 import { DealOfTheDay } from '@/components/home/StoreFront';
 import { OfferTags, SplitBanners, SpotlightBanner } from '@/components/home/StoreBanners';
 import { BoutiqueSpotlight, EditorialRail, ShopByOccasion } from '@/components/home/HomeEditorial';
-import PalaceHero from '@/components/next/PalaceHero';
+import CoutureHero from '@/components/next/CoutureHero';
 import { StoryRow } from '@/components/next/StoryRow';
 import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
 import { Head } from '@/components/next/kit';
@@ -168,7 +168,7 @@ export default function ClassicHome() {
   return (
     <Screen header={<Header narrow={narrow} />} pad={false} bg={PAPER} maxW={wide ? 1240 : width >= 700 ? 780 : 600}>
       <CategoryLine />
-      <PalaceHero />
+      <CoutureHero />
       <View style={{ paddingHorizontal: pad }}>
         <View style={{ marginTop: 26 }}><StoryRow pad={pad} /></View>
         <View style={{ marginTop: 34 }}>
