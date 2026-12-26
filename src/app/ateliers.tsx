@@ -155,7 +155,7 @@ const s = StyleSheet.create({
   cLead: { fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: colors.onSurfaceVariant, marginTop: 10, maxWidth: 620 },
   cSearch: { borderWidth: 1, borderColor: colors.inputBorder, height: 48, paddingHorizontal: 14, alignItems: 'center', borderRadius: 2, backgroundColor: '#fff', maxWidth: 560 },
   cCard: { borderWidth: 1, borderColor: colors.hairline, backgroundColor: '#fff', padding: 16, borderRadius: 2 },
-  cLogo: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' },
+  cLogo: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   cLogoT: { fontFamily: fonts.serif, fontSize: 18, color: colors.goldLight },
   cName: { fontFamily: fonts.serif, fontSize: 21, color: INK },
   cTag: { borderWidth: 1, borderColor: colors.outlineVariant, paddingHorizontal: 9, paddingVertical: 4 },

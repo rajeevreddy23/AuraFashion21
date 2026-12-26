@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, lux } from '@/theme';
 import { Row } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
@@ -18,8 +18,8 @@ import { inMode, Product } from '@/data/mock';
 import { Edit, EDITS, TEMPLATE_NAMES } from '@/data/edits';
 import { hasPhoto, useReducedMotion } from './kit';
 
-const INK = '#111111';
-const SILVER = '#C9CDD4';
+const INK = lux.ink;
+const SILVER = lux.line;
 const MUTED = colors.onSurfaceVariant;
 const ND = Platform.OS !== 'web';
 const SLIDE_MS = 6500;
@@ -47,7 +47,7 @@ function Slide({ e, items, w, h, wide }: { e: Edit; items: Product[]; w: number;
   const big = wide ? 46 : Math.min(34, w * 0.085);
   const head = (dark: boolean, center = false) => (
     <View style={center && { alignItems: 'center' }}>
-      <Text style={[s.kick, { color: dark ? SILVER : '#6B6F76' }, center && { textAlign: 'center' }]}>{e.kicker}</Text>
+      <Text style={[s.kick, { color: dark ? SILVER : lux.kicker }, center && { textAlign: 'center' }]}>{e.kicker}</Text>
       <Text style={[s.title, { fontSize: big, lineHeight: big * 1.08, color: dark ? '#fff' : INK }, center && { textAlign: 'center' }]}>{e.title}</Text>
       <Text style={[s.line, { color: dark ? 'rgba(255,255,255,0.8)' : MUTED }, center && { textAlign: 'center' }]}>{e.line}</Text>
     </View>
@@ -67,7 +67,7 @@ function Slide({ e, items, w, h, wide }: { e: Edit; items: Product[]; w: number;
     </View>
   );
   if (e.slide === 'split') return (
-    <View style={{ width: w, height: h, flexDirection: 'row', backgroundColor: '#F6F6F4' }}>
+    <View style={{ width: w, height: h, flexDirection: 'row', backgroundColor: lux.paper }}>
       {ph(items[0], { width: w * (wide ? 0.34 : 0.44), height: h })}
       <View style={[{ flex: 1, padding: wide ? 44 : 14, justifyContent: 'center' }]}>
         {head(false)}
@@ -79,7 +79,7 @@ function Slide({ e, items, w, h, wide }: { e: Edit; items: Product[]; w: number;
     </View>
   );
   if (e.slide === 'triptych') return (
-    <View style={{ width: w, height: h, backgroundColor: INK }}>
+    <View style={{ width: w, height: h, backgroundColor: lux.night }}>
       <Row gap={4} style={{ height: h * (wide ? 0.72 : 0.6), alignItems: 'stretch' }}>
         {items.slice(0, 3).map((p) => <View key={p.id} style={{ flex: 1 }}>{ph(p, { flex: 1 })}</View>)}
       </Row>
@@ -103,7 +103,7 @@ function Slide({ e, items, w, h, wide }: { e: Edit; items: Product[]; w: number;
   );
   // quote
   return (
-    <View style={{ width: w, height: h, backgroundColor: '#0E0E0E', flexDirection: wide ? 'row' : 'column' }}>
+    <View style={{ width: w, height: h, backgroundColor: lux.night, flexDirection: wide ? 'row' : 'column' }}>
       <View style={{ flex: 1, padding: wide ? 48 : 22, justifyContent: 'center' }}>
         <Text style={[s.quoteMark]}>“</Text>
         <Text style={[s.quote, { fontSize: wide ? 34 : 22, lineHeight: wide ? 42 : 29 }]}>{e.quote ?? e.line}</Text>
@@ -240,11 +240,11 @@ export function EditTemplates() {
 }
 
 const s = StyleSheet.create({
-  secKick: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 2.4, color: '#6B6F76' },
+  secKick: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 2.4, color: lux.kicker },
   secH: { fontFamily: fonts.serif, color: INK, marginTop: 4 },
-  arrow: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#DAD9D5', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  frame: { borderRadius: 4, overflow: 'hidden', borderWidth: 1, borderColor: SILVER, backgroundColor: '#F6F6F4' },
-  ph: { backgroundColor: '#ECECEA' },
+  arrow: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: lux.rule, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  frame: { borderRadius: 4, overflow: 'hidden', borderWidth: 1, borderColor: SILVER, backgroundColor: lux.paper },
+  ph: { backgroundColor: lux.photo },
   kick: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 2.4 },
   title: { fontFamily: fonts.serif, marginTop: 6 },
   line: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, marginTop: 6 },
@@ -261,7 +261,7 @@ const s = StyleSheet.create({
   barBg: { height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.45)', overflow: 'hidden' },
   barFill: { height: 3, backgroundColor: '#fff' },
   meta: { fontFamily: fonts.bodyMedium, fontSize: 12, color: MUTED },
-  tplBox: { borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: '#DAD9D5', backgroundColor: '#F6F6F4', padding: 3 },
+  tplBox: { borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: lux.rule, backgroundColor: lux.paper, padding: 3 },
   tplText: { flex: 1, backgroundColor: '#fff', borderRadius: 2 },
   tplMast: { position: 'absolute', top: 10, left: 0, right: 0, textAlign: 'center', fontFamily: fonts.serif, fontSize: 13, letterSpacing: 4, color: '#fff' },
   tplTag: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(17,17,17,0.85)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },

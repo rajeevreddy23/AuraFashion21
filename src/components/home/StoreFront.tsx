@@ -445,7 +445,7 @@ export function ServiceRow() {
 
 const s = StyleSheet.create({
   sec: { marginTop: 26 },
-  bannerFrame: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#111' },
+  bannerFrame: { borderRadius: 14, overflow: 'hidden', backgroundColor: colors.night },
   bannerArt: { position: 'absolute', right: 0, top: 0, bottom: 0, flexDirection: 'row' },
   bannerText: { position: 'absolute', left: 0, top: 0, bottom: 0, justifyContent: 'center' },
   bKick: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 1.6, color: '#FFD7DC' },

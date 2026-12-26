@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { fonts } from '@/theme';
+import { fonts, lux } from '@/theme';
 import { Row } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { useApp } from '@/store/useApp';
@@ -15,7 +15,7 @@ import { rupee } from '@/config/pricing';
 import { priceText } from '@/data/price';
 import { FromTop, Pill, useReducedMotion } from './kit';
 
-const SILVER = '#C9CDD4';
+const SILVER = lux.line;
 const SOFT = 'rgba(255,255,255,0.72)';
 const LOOKS = [
   { id: 'sr001', name: 'Emerald Zardozi', front: 'emerald-zardozi-front', fr: 1.939, side: 'emerald-zardozi-pallu', sideR: 1.934, line: 'Zardozi borders on fluid georgette' },
@@ -83,7 +83,7 @@ export default function CoutureHero() {
   );
   const actions = (
     <Row gap={10} style={{ flexWrap: 'wrap' }}>
-      <Pill label="Try it on" onPress={tryIt} icon="checkroom" bg="#FFFFFF" fg="#111111" a11y={`Try on ${l.p.title}`} />
+      <Pill label="Try it on" onPress={tryIt} icon="checkroom" bg="#FFFFFF" fg={lux.ink} a11y={`Try on ${l.p.title}`} />
       <Pill label="See the saree" onPress={() => router.push(`/product/${l.p.id}`)} bg="transparent" fg="#FFFFFF" line="rgba(255,255,255,0.4)" />
     </Row>
   );
@@ -103,7 +103,7 @@ export default function CoutureHero() {
     const sideW = Math.min(230, w * 0.18);
     return (
       <View {...pan.panHandlers} onLayout={(e) => setBox(e.nativeEvent.layout.width)} accessibilityLabel="The Festive Collection">
-        <LinearGradient colors={['#09090B', '#141417', '#211F22']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 640, flexDirection: 'row', paddingHorizontal: 56, alignItems: 'center', overflow: 'hidden' }}>
+        <LinearGradient colors={lux.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 640, flexDirection: 'row', paddingHorizontal: 56, alignItems: 'center', overflow: 'hidden' }}>
           <View style={{ flex: 1, paddingRight: 40, gap: 22 }}>
             <View>
               <Text style={s.kick}>AURA STUDIOS · THE FESTIVE COLLECTION</Text>
@@ -132,12 +132,12 @@ export default function CoutureHero() {
 
   const photoH = Math.round(Math.min(w * 1.22, 640));
   return (
-    <View {...pan.panHandlers} onLayout={(e) => setBox(e.nativeEvent.layout.width)} style={{ backgroundColor: '#0B0B0D' }} accessibilityLabel="The Festive Collection">
+    <View {...pan.panHandlers} onLayout={(e) => setBox(e.nativeEvent.layout.width)} style={{ backgroundColor: lux.night }} accessibilityLabel="The Festive Collection">
       <View style={{ height: photoH, overflow: 'hidden' }}>
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: enter }]}>
           <FromTop src={l.front} ratio={l.fr} shift={0.004} />
         </Animated.View>
-        <LinearGradient colors={['rgba(11,11,13,0)', 'rgba(11,11,13,0.25)', 'rgba(11,11,13,0.96)']} locations={[0.45, 0.68, 1]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['transparent', 'rgba(0,0,0,0.25)', lux.night]} locations={[0.45, 0.68, 1]} style={StyleSheet.absoluteFill} />
         <View style={s.phoneSide}>
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: enter }]}><FromTop src={l.side} ratio={l.sideR} shift={0.01} /></Animated.View>
         </View>
@@ -171,7 +171,7 @@ const s = StyleSheet.create({
   track: { width: 90, height: 1, backgroundColor: 'rgba(255,255,255,0.2)' },
   trackOn: { height: 1, backgroundColor: '#FFFFFF' },
   arrow: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center', marginLeft: 2 },
-  frame: { position: 'absolute', left: 14, top: -14, borderWidth: 1, borderColor: 'rgba(201,205,212,0.55)', borderRadius: 4 },
+  frame: { position: 'absolute', left: 14, top: -14, borderWidth: 1, borderColor: lux.lineSoft, borderRadius: 4 },
   photo: { position: 'absolute', left: 0, top: 0, borderRadius: 4, overflow: 'hidden', backgroundColor: '#1E1E22' },
   side: { position: 'absolute', bottom: -18, borderRadius: 4, overflow: 'hidden', backgroundColor: '#1E1E22', borderWidth: 5, borderColor: '#17171A' },
   shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },

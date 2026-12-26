@@ -10,7 +10,7 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 export type ThemeMode = 'genz' | 'classic';
 export type GenzPalette = 'fresh' | 'street' | 'grape';
-export type ClassicPalette = 'noir' | 'rani' | 'peacock';
+export type ClassicPalette = 'pearl' | 'noir' | 'rani' | 'peacock';
 export const KEY = 'aura.theme';
 export const CLASSIC_KEY = 'aura.classic.palette';
 export const PALETTE_KEY = 'aura.genz.palette';
@@ -20,6 +20,7 @@ export const GENZ_PALETTES: { id: GenzPalette; name: string; blurb: string; swat
   { id: 'grape', name: 'Grape Pop', blurb: 'Grape, hot pink and sun yellow on cream paper', swatch: ['#6C3BD1', '#FF4F9A', '#FFD84D', '#FFF9F2'] },
 ];
 export const CLASSIC_PALETTES: { id: ClassicPalette; name: string; blurb: string; swatch: string[] }[] = [
+  { id: 'pearl', name: 'Pearl', blurb: 'Pearl ivory and midnight navy with champagne details', swatch: ['#1C2A44', '#C9A66B', '#9B2F4A', '#FBF8F3'] },
   { id: 'noir', name: 'Noir', blurb: 'White and black couture with silver details', swatch: ['#111111', '#8A8F98', '#8C1D2C', '#FFFFFF'] },
   { id: 'rani', name: 'Rani', blurb: 'Deep wine and old gold on warm ivory', swatch: ['#7A1436', '#B98A3C', '#F4DDE2', '#FFFCF9'] },
   { id: 'peacock', name: 'Peacock', blurb: 'Peacock green and brass on cool white', swatch: ['#0B4F4A', '#A07C2E', '#D9EBE6', '#FBFDFC'] },
@@ -49,8 +50,9 @@ export function readPalette(): GenzPalette {
 export function readClassicPalette(): ClassicPalette {
   try {
     const v = read(CLASSIC_KEY);
-    return v === 'rani' || v === 'peacock' ? v : 'noir';
+    // Pearl is the Classic look for everyone; Noir, Rani and Peacock stay for those who picked one by hand
+    return v === 'noir' || v === 'rani' || v === 'peacock' ? v : 'pearl';
   } catch {
-    return 'noir';
+    return 'pearl';
   }
 }

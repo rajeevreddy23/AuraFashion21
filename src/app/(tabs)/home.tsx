@@ -32,6 +32,7 @@ import FamilyPreview from '@/components/group/FamilyPreview';
 import { THEMES } from '@/data/groupThemes';
 import { DiscoverCards, HowItWorks, PremiumSection, TrustBand } from '@/components/home/Premium';
 import FitSpinner from '@/components/next/FitSpinner';
+import GenZHero from '@/components/next/GenZHero';
 import { CoverflowDeck, SwipeStack } from '@/components/next/SwipeDeck';
 import { StoryRow } from '@/components/next/StoryRow';
 import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
@@ -178,7 +179,7 @@ function GenZHome() {
     <Screen header={<PhoneHeader />} pad={false} bg={pageBg} maxW={wide ? 1240 : width >= 700 ? 780 : 560}>
       <View style={{ paddingHorizontal: pad }}>
         <CategoryLine />
-        <View style={[{ borderRadius: 28, borderWidth: BW, borderColor: EDGE, overflow: 'hidden' }, sticker(5)]}><FitSpinner /></View>
+        <GenZHero />
         <View style={{ marginTop: 24, marginBottom: 20 }}><StoryRow pad={pad} wall={pageBg} /></View>
       </View>
 
@@ -210,6 +211,7 @@ function GenZHome() {
         <FadeInUp delay={150} style={st.sec}><CoverflowDeck /></FadeInUp>
         <SpotlightBanner />
         <FadeInUp delay={170} style={st.sec}><SwipeStack /></FadeInUp>
+        <FadeInUp delay={180} style={st.sec}><View style={[{ borderRadius: 28, borderWidth: BW, borderColor: EDGE, overflow: 'hidden' }, sticker(5)]}><FitSpinner /></View></FadeInUp>
         <OfferTags />
 
         {/* try-on modes */}

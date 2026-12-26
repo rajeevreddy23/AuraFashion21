@@ -10,7 +10,7 @@ import { Monogram } from '@/components/Monogram';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, lux } from '@/theme';
 import { Row, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { FadeInUp, PressScale } from '@/components/anim';
@@ -200,7 +200,7 @@ export default function ClassicHome() {
         <Section kicker="FAMILY & GROUPS" title="One theme, the whole family" more={() => router.push('/group')}>
           <PressScale onPress={() => router.push('/group')}>
             <View style={[st.panel, { padding: 0, overflow: 'hidden' }, wide && { flexDirection: 'row', alignItems: 'center' }]}>
-              <LinearGradient colors={['#FBF1E4', '#F3E3C4']} style={[{ paddingTop: 14, paddingHorizontal: 12 }, wide && { flex: 1 }]}>
+              <LinearGradient colors={[colors.goldSoft, colors.secondaryContainer]} style={[{ paddingTop: 14, paddingHorizontal: 12 }, wide && { flex: 1 }]}>
                 <FamilyPreview members={DEMO_FAMILY} theme={THEMES[0]} mode="coordinate" height={wide ? 240 : 190} />
               </LinearGradient>
               <View style={[{ padding: 20 }, wide && { flex: 1 }]}>
@@ -245,7 +245,7 @@ export default function ClassicHome() {
         {/* bespoke */}
         <FadeInUp style={st.sec}>
           <PressScale onPress={() => router.push('/(tabs)/design')}>
-            <LinearGradient colors={['#0B0B0B', '#1A1A1A', '#2B2824']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.bespoke, wide && { flexDirection: 'row', alignItems: 'center', padding: 40 }]}>
+            <LinearGradient colors={lux.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.bespoke, wide && { flexDirection: 'row', alignItems: 'center', padding: 40 }]}>
               <View style={{ flex: wide ? 1 : undefined }}>
                 <Text style={[st.kick, { color: colors.goldLight }]}>BESPOKE</Text>
                 <Text style={[st.h2, { color: '#fff', fontSize: fit(width, 0.08, 26, 40), lineHeight: fit(width, 0.088, 30, 44) }]}>Design your own.{'\n'}A master tailor makes it.</Text>
@@ -333,7 +333,7 @@ const st = StyleSheet.create({
 
   promises: { marginTop: 18, backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: LINE, paddingHorizontal: 16 },
   promise: { paddingVertical: 14 },
-  promiseIc: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F7EEE2', alignItems: 'center', justifyContent: 'center' },
+  promiseIc: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.goldSoft, alignItems: 'center', justifyContent: 'center' },
   promiseT: { fontFamily: fonts.bodySemi, fontSize: 14, color: INK },
   promiseS: { fontFamily: fonts.body, fontSize: 12.5, color: MUTED, marginTop: 1 },
 
@@ -344,14 +344,14 @@ const st = StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6 },
   moreT: { fontFamily: fonts.bodySemi, fontSize: 13, color: AUB },
 
-  catImg: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#EFE6DB' },
+  catImg: { borderRadius: 14, overflow: 'hidden', backgroundColor: colors.surfaceContainer },
   catT: { fontFamily: fonts.serif, fontSize: 17, color: INK, marginTop: 8 },
-  railImg: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#EFE6DB' },
+  railImg: { borderRadius: 14, overflow: 'hidden', backgroundColor: colors.surfaceContainer },
   railT: { fontFamily: fonts.bodyMedium, fontSize: 13.5, color: INK, marginTop: 10 },
   railP: { fontFamily: fonts.bodySemi, fontSize: 14, color: INK, marginTop: 2 },
   mrp: { fontFamily: fonts.body, fontSize: 12.5, color: MUTED, textDecorationLine: 'line-through', marginTop: 2 },
 
-  pill: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: '#F7EEE2' },
+  pill: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.goldSoft },
   pillT: { fontFamily: fonts.bodySemi, fontSize: 11.5, color: GOLD },
   panel: { backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: LINE, padding: 20 },
   listRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, gap: 10 },

@@ -187,7 +187,7 @@ const st = StyleSheet.create({
   sec: { marginTop: 26 },
   h: { fontFamily: GENZ ? fonts.headExtra ?? fonts.bodySemi : fonts.headSemi ?? fonts.bodySemi, fontSize: 19, color: INK, marginBottom: 10 },
   // classic
-  cHalf: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#111' },
+  cHalf: { borderRadius: 14, overflow: 'hidden', backgroundColor: colors.night },
   cHalfText: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 14 },
   cKick: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 1.6, color: '#FFD7DC' },
   cTitle: { fontFamily: fonts.serif, color: '#fff', marginTop: 4 },

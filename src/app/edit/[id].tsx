@@ -10,7 +10,7 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, fonts, GENZ } from '@/theme';
+import { colors, fonts, GENZ, lux } from '@/theme';
 import { BackHeader, Row, Screen } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
@@ -25,7 +25,7 @@ import { hasPhoto } from '@/components/next/kit';
 
 const INK = colors.onSurface;
 const MUTED = colors.onSurfaceVariant;
-const SILVER = '#C9CDD4';
+const SILVER = lux.line;
 const open = (p: Product) => () => router.push({ pathname: '/product/[id]', params: { id: p.id } });
 
 function Piece({ p, h, i }: { p: Product; h: number; i: number }) {
@@ -174,26 +174,26 @@ export default function EditPage() {
 }
 
 const s = StyleSheet.create({
-  cover: { borderRadius: 4, overflow: 'hidden', backgroundColor: '#ECECEA' },
+  cover: { borderRadius: 4, overflow: 'hidden', backgroundColor: lux.photo },
   mast: { position: 'absolute', top: 26, left: 0, right: 0, textAlign: 'center', fontFamily: fonts.serif, fontSize: 34, letterSpacing: 12, color: '#fff' },
   issue: { position: 'absolute', top: 70, left: 0, right: 0, textAlign: 'center', fontFamily: fonts.bodySemi, fontSize: 9.5, letterSpacing: 3, color: SILVER },
-  kick: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 2.4, color: '#6B6F76' },
+  kick: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 2.4, color: lux.kicker },
   h1: { fontFamily: fonts.serif, color: INK, marginTop: 6 },
   h2: { fontFamily: fonts.serif, color: INK },
   body: { fontFamily: fonts.body, fontSize: 14.5, lineHeight: 22, color: MUTED, marginTop: 8 },
-  tag: { borderWidth: 1, borderColor: '#DAD9D5', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  tag: { borderWidth: 1, borderColor: lux.rule, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
   tagT: { fontFamily: fonts.bodySemi, fontSize: 12, color: INK },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
   cap: { fontFamily: fonts.bodySemi, fontSize: 13, color: INK, marginTop: 8 },
   capS: { fontFamily: fonts.body, fontSize: 12, color: MUTED, marginTop: 2 },
-  storyRow: { marginTop: 34, paddingTop: 26, borderTopWidth: 1, borderTopColor: '#E6E5E1' },
+  storyRow: { marginTop: 34, paddingTop: 26, borderTopWidth: 1, borderTopColor: lux.rule },
   num: { fontFamily: fonts.serif, fontSize: 40, color: SILVER },
   price: { fontFamily: fonts.bodySemi, fontSize: 16, color: INK },
-  btn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: '#111', marginTop: 16 },
+  btn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: colors.primary, marginTop: 16 },
   btnT: { fontFamily: fonts.bodySemi, fontSize: 13.5, color: '#fff' },
   reelNum: { position: 'absolute', right: 10, top: 10, backgroundColor: 'rgba(17,17,17,0.8)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   reelNumT: { fontFamily: fonts.bodySemi, fontSize: 11, color: '#fff' },
   quote: { fontFamily: fonts.serif, fontStyle: 'italic', fontSize: 22, color: INK, textAlign: 'center', marginTop: 6 },
-  more: { borderWidth: 1, borderColor: '#DAD9D5', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#fff' },
+  more: { borderWidth: 1, borderColor: lux.rule, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#fff' },
   moreT: { fontFamily: fonts.serif, fontSize: 16, color: INK },
 });

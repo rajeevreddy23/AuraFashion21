@@ -324,7 +324,7 @@ const st = StyleSheet.create({
   segOn: { backgroundColor: EMERALD },
   line: { flex: 1, height: 1, backgroundColor: colors.outlineVariant },
   cta: { minHeight: 52, borderRadius: 999, justifyContent: 'center', paddingHorizontal: 18, overflow: 'hidden' },
-  ctaSolid: { backgroundColor: GENZ ? EMERALD : '#111111' },
+  ctaSolid: { backgroundColor: GENZ ? EMERALD : colors.primary },
   ctaOutline: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.outlineVariant },
   create: { alignSelf: 'center', marginTop: 18, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999, backgroundColor: colors.primarySoft },
 });

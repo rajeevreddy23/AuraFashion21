@@ -19,6 +19,7 @@ import { Monogram } from '@/components/Monogram';
 import { ProductCard } from '@/components/shop';
 import { ThemeSwitch, useWide } from '@/components/Nav';
 import FitSpinner from '@/components/next/FitSpinner';
+import GenZHero from '@/components/next/GenZHero';
 import { CoverflowDeck, SwipeStack } from '@/components/next/SwipeDeck';
 import { StoryRow } from '@/components/next/StoryRow';
 import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
@@ -382,7 +383,7 @@ export default function FreshHome() {
     <Screen header={<FreshHeader />} pad={false} bg={colors.surface} maxW={wide ? 1240 : width >= 700 ? 780 : 560}>
       <View style={{ paddingHorizontal: pad, paddingTop: wide ? 12 : 4 }}>
         <CategoryLine />
-        <View style={{ marginTop: wide ? 6 : 12 }}><FitSpinner /></View>
+        <View style={{ marginTop: wide ? 6 : 12 }}><GenZHero /></View>
         <View style={{ marginTop: 20 }}><StoryRow pad={pad} /></View>
         <View style={{ marginTop: 26 }}><NewDoors /></View>
         <View style={{ marginTop: 26 }}><ForYou /></View>
@@ -396,6 +397,7 @@ export default function FreshHome() {
         <FadeInUp delay={140} style={st.sec}><Deals cardW={cardW} /></FadeInUp>
 
         <FadeInUp delay={150} style={st.sec}><SwipeStack /></FadeInUp>
+        <FadeInUp delay={160} style={st.sec}><FitSpinner /></FadeInUp>
 
         {street.length ? (
           <FadeInUp delay={170} style={st.sec}>

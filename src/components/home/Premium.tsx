@@ -339,7 +339,7 @@ export function TrustBand() {
         </View>
         <Pressable onPress={go('/security')} style={GENZ ? [cs.zBtn, sticker(3, '#000'), { marginTop: 0, backgroundColor: pal.sun }] : [cs.cBtn, { marginTop: 4 }]} accessibilityRole="link" accessibilityLabel="Open the security centre">
           <Text style={GENZ ? [cs.zBtnT, { color: INK }] : cs.cBtnT}>{GENZ ? 'security centre' : 'Security centre'}</Text>
-          <Icon name="arrow_forward" size={16} color={GENZ ? INK : '#111'} />
+          <Icon name="arrow_forward" size={16} color={GENZ ? INK : colors.primary} />
         </Pressable>
       </Row>
       <View style={[cs.grid, { marginTop: 18, marginHorizontal: -6 }]}>
@@ -393,7 +393,7 @@ const cs = StyleSheet.create({
   cTitle: { fontFamily: fonts.serif, color: '#fff' },
   cBody: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20, color: 'rgba(255,255,255,0.78)', marginTop: 10 },
   cBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F4F5F7', paddingHorizontal: 18, height: 42, borderRadius: 2, alignSelf: 'flex-start' },
-  cBtnT: { fontFamily: fonts.bodySemi, fontSize: 13, letterSpacing: 0.6, color: '#111' },
+  cBtnT: { fontFamily: fonts.bodySemi, fontSize: 13, letterSpacing: 0.6, color: colors.primary },
   cCount: { fontFamily: fonts.bodyMedium, fontSize: 11, letterSpacing: 1.6, color: 'rgba(212,215,220,0.8)' },
 
   zKick: { alignSelf: 'flex-start', backgroundColor: '#fff', borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 12 },
@@ -487,7 +487,7 @@ export function DiscoverCards() {
 }
 
 const ds = StyleSheet.create({
-  cDisc: { borderRadius: 2, backgroundColor: '#111' },
+  cDisc: { borderRadius: 2, backgroundColor: colors.primary },
   cDiscT: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 31, color: '#fff', marginTop: 4 },
   cDiscS: { fontFamily: fonts.body, fontSize: 13, color: 'rgba(255,255,255,0.82)' },
   zDisc: { borderRadius: 24, borderWidth: BW, borderColor: EDGE },
