@@ -70,17 +70,26 @@ export default function EditPage() {
     const cover = items[0];
     body = (
       <>
-        <View style={[s.cover, { height: wide ? 560 : Math.round(inner * 1.35) }]}>
+        <View style={wide ? { flexDirection: 'row', gap: 32, alignItems: 'center' } : undefined}>
+        <View style={[s.cover, wide ? { width: 460, height: 620 } : { height: Math.round(inner * 1.35) }]}>
           <Photo src={cover?.image} label={cover?.title} style={StyleSheet.absoluteFill} />
           <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
           <Text style={s.mast}>DRESSMATE</Text>
           <Text style={s.issue}>THE {e.id.toUpperCase()} ISSUE · {new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }).toUpperCase()}</Text>
           <View style={{ position: 'absolute', left: 22, right: 22, bottom: 24 }}>
-            <Text style={[s.h1, { color: '#fff', fontSize: wide ? 56 : 36, lineHeight: wide ? 60 : 40 }]}>{e.title}</Text>
+            <Text style={[s.h1, { color: '#fff', fontSize: wide ? 44 : 36, lineHeight: wide ? 48 : 40 }]}>{e.title}</Text>
             <Text style={[s.body, { color: 'rgba(255,255,255,0.85)' }]}>{e.line}</Text>
           </View>
         </View>
-        {intro}
+        <View style={wide ? { flex: 1 } : undefined}>
+          {intro}
+          {wide ? (
+            <Row gap={12} style={{ marginTop: 22, alignItems: 'stretch' }}>
+              {items.slice(1, 3).map((p) => <Pressable key={p.id} onPress={open(p)} style={{ flex: 1 }}><Photo src={p.image} label={p.title} style={{ height: 300, borderRadius: 4 }} /><Text style={s.cap}>{p.title}</Text></Pressable>)}
+            </Row>
+          ) : null}
+        </View>
+        </View>
         <View style={[s.grid, { marginTop: 22 }]}>
           {items.map((p) => <View key={p.id} style={{ width: `${100 / (wide ? 4 : 2)}%`, padding: 6 }}><ProductCard p={p} /></View>)}
         </View>

@@ -56,20 +56,23 @@ function Slide({ e, items, w, h, wide }: { e: Edit; items: Product[]; w: number;
 
   if (e.slide === 'cover') return (
     <View style={{ width: w, height: h }}>
-      {ph(items[0], StyleSheet.absoluteFillObject)}
+      {wide ? (
+        <Row gap={3} style={[StyleSheet.absoluteFillObject, { alignItems: 'stretch' }]}>
+          {items.slice(0, 3).map((p) => <View key={p.id} style={{ flex: 1 }}>{ph(p, { flex: 1 })}</View>)}
+        </Row>
+      ) : ph(items[0], StyleSheet.absoluteFillObject)}
       <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.7)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
       <View style={s.mast}><Text style={s.mastT}>DRESSMATE</Text><Text style={s.issue}>THE {e.id.toUpperCase()} ISSUE</Text></View>
       <View style={{ position: 'absolute', left: 22, right: 22, bottom: 24 }}>{head(true)}<Cta label="Open the edit" dark /></View>
-      {wide && items[1] ? ph(items[1], { position: 'absolute', right: 26, bottom: 26, width: w * 0.2, height: h * 0.5, borderWidth: 1, borderColor: SILVER }) : null}
     </View>
   );
   if (e.slide === 'split') return (
-    <View style={{ width: w, height: h, flexDirection: wide ? 'row' : 'column', backgroundColor: '#F6F6F4' }}>
-      {ph(items[0], wide ? { width: w * 0.48, height: h } : { width: w, height: h * 0.56 })}
-      <View style={[{ flex: 1, padding: wide ? 44 : 20, justifyContent: 'center' }]}>
+    <View style={{ width: w, height: h, flexDirection: 'row', backgroundColor: '#F6F6F4' }}>
+      {ph(items[0], { width: w * (wide ? 0.34 : 0.44), height: h })}
+      <View style={[{ flex: 1, padding: wide ? 44 : 14, justifyContent: 'center' }]}>
         {head(false)}
         <Row gap={8} style={{ marginTop: 14 }}>
-          {items.slice(1, wide ? 4 : 3).map((p) => <View key={p.id}>{ph(p, { width: wide ? 92 : 58, height: wide ? 124 : 76, borderRadius: 8 })}</View>)}
+          {items.slice(1, wide ? 4 : 3).map((p) => <View key={p.id}>{ph(p, { width: wide ? 92 : 52, height: wide ? 124 : 70, borderRadius: 8 })}</View>)}
         </Row>
         <Cta label="Read the story" />
       </View>
