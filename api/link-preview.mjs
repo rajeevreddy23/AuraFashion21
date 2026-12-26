@@ -44,7 +44,7 @@ async function fetchPage(start) {
     try {
       r = await fetch(url, {
         redirect: 'manual', signal: ctl.signal,
-        headers: { 'user-agent': 'Mozilla/5.0 (compatible; DressmateLinkPreview/1.0)', accept: 'text/html,application/xhtml+xml', 'accept-language': 'en-IN,en;q=0.8' },
+        headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 DressmateLinkPreview/1.0', accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'en-IN,en;q=0.9' },
       });
     } finally { clearTimeout(t); }
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
@@ -106,8 +106,8 @@ export async function GET(request) {
   const start = await safeUrl(raw.trim());
   if (!start) return json({ error: 'Paste a public https:// link to a product page' }, 400);
   let page;
-  try { page = await fetchPage(start); } catch {
-    return json({ ok: false, site: start.hostname.replace(/^www\./, ''), reason: 'The store did not let Dressmate open this page. Add a screenshot of the dress instead.' });
+  try { page = await fetchPage(start); } catch (e) {
+    return json({ ok: false, why: String(e?.message || e).slice(0, 80), site: start.hostname.replace(/^www\./, ''), reason: 'The store did not let Dressmate open this page. Add a screenshot of the dress instead.' });
   }
   const { html, url } = page;
   const ld = jsonLdProduct(html);
