@@ -8,18 +8,18 @@ import { unsplash } from './photos';
 
 type Kind = 'sharara' | 'kurta' | 'salwar' | 'anarkali' | 'lehenga' | 'saree' | 'men' | 'fusion' | 'gown' | 'dress' | 'street' | 'winter';
 const TYPE: Record<Kind, { category: Category; fabric: string; collection: Collection; tags: string[]; price: number; mrp: number; boutiqueId: string; boutique: string }> = {
-  sharara: { category: 'Sharara', fabric: 'Georgette', collection: 'classic', tags: ['Sharara', 'Festive', 'Dupatta'], price: 3999, mrp: 5499, boutiqueId: 'b3', boutique: 'Naina Luxe' },
-  kurta: { category: 'Kurtis', fabric: 'Cotton', collection: 'both', tags: ['Kurta Set', 'Daily Wear'], price: 1799, mrp: 2499, boutiqueId: 'b6', boutique: 'Kavya Drapes' },
-  salwar: { category: 'Salwar', fabric: 'Cotton Silk', collection: 'classic', tags: ['Salwar Suit', 'Dupatta'], price: 2299, mrp: 2999, boutiqueId: 'b6', boutique: 'Kavya Drapes' },
-  anarkali: { category: 'Anarkali', fabric: 'Georgette', collection: 'classic', tags: ['Anarkali', 'Festive'], price: 3299, mrp: 4499, boutiqueId: 'b3', boutique: 'Naina Luxe' },
-  lehenga: { category: 'Lehenga', fabric: 'Silk', collection: 'classic', tags: ['Lehenga', 'Wedding'], price: 7999, mrp: 10999, boutiqueId: 'b1', boutique: 'Shree Boutique Studio' },
-  saree: { category: 'Sarees', fabric: 'Silk', collection: 'classic', tags: ['Saree', 'Handpicked'], price: 3999, mrp: 5299, boutiqueId: 'b2', boutique: 'Kashi Heritage Loom' },
-  men: { category: 'Menswear', fabric: 'Silk Blend', collection: 'both', tags: ['Menswear', 'Wedding Guest'], price: 4499, mrp: 5999, boutiqueId: 'b5', boutique: 'Ananya Atelier' },
-  fusion: { category: 'Indo-western', fabric: 'Crepe', collection: 'both', tags: ['Indo-western', 'Fusion'], price: 3499, mrp: 4699, boutiqueId: 'b4', boutique: 'Riya Couture' },
-  gown: { category: 'Gowns', fabric: 'Satin', collection: 'both', tags: ['Evening', 'Party Wear'], price: 4299, mrp: 5799, boutiqueId: 'b3', boutique: 'Naina Luxe' },
-  dress: { category: 'Dresses', fabric: 'Crepe', collection: 'genz', tags: ['Party Wear', 'Dress'], price: 2299, mrp: 2999, boutiqueId: 'b4', boutique: 'Riya Couture' },
-  street: { category: 'Streetwear', fabric: 'Cotton & Denim', collection: 'genz', tags: ['Streetwear', 'Oversized'], price: 1999, mrp: 2799, boutiqueId: 'b4', boutique: 'Riya Couture' },
-  winter: { category: 'Winter Wear', fabric: 'Wool Blend', collection: 'both', tags: ['Winter', 'Layering'], price: 4999, mrp: 6999, boutiqueId: 'b5', boutique: 'Ananya Atelier' },
+  sharara: { category: 'Sharara', fabric: 'Georgette', collection: 'classic', tags: ['Sharara', 'Festive', 'Dupatta'], price: 3999, mrp: 4699, boutiqueId: 'b3', boutique: 'Naina Luxe' },
+  kurta: { category: 'Kurtis', fabric: 'Cotton', collection: 'both', tags: ['Kurta Set', 'Daily Wear'], price: 1799, mrp: 2099, boutiqueId: 'b6', boutique: 'Kavya Drapes' },
+  salwar: { category: 'Salwar', fabric: 'Cotton Silk', collection: 'classic', tags: ['Salwar Suit', 'Dupatta'], price: 2299, mrp: 2699, boutiqueId: 'b6', boutique: 'Kavya Drapes' },
+  anarkali: { category: 'Anarkali', fabric: 'Georgette', collection: 'classic', tags: ['Anarkali', 'Festive'], price: 3299, mrp: 3899, boutiqueId: 'b3', boutique: 'Naina Luxe' },
+  lehenga: { category: 'Lehenga', fabric: 'Silk', collection: 'classic', tags: ['Lehenga', 'Wedding'], price: 7999, mrp: 9399, boutiqueId: 'b1', boutique: 'Shree Boutique Studio' },
+  saree: { category: 'Sarees', fabric: 'Silk', collection: 'classic', tags: ['Saree', 'Handpicked'], price: 3999, mrp: 4699, boutiqueId: 'b2', boutique: 'Kashi Heritage Loom' },
+  men: { category: 'Menswear', fabric: 'Silk Blend', collection: 'both', tags: ['Menswear', 'Wedding Guest'], price: 4499, mrp: 5299, boutiqueId: 'b5', boutique: 'Ananya Atelier' },
+  fusion: { category: 'Indo-western', fabric: 'Crepe', collection: 'both', tags: ['Indo-western', 'Fusion'], price: 3499, mrp: 4099, boutiqueId: 'b4', boutique: 'Riya Couture' },
+  gown: { category: 'Gowns', fabric: 'Satin', collection: 'both', tags: ['Evening', 'Party Wear'], price: 4299, mrp: 5099, boutiqueId: 'b3', boutique: 'Naina Luxe' },
+  dress: { category: 'Dresses', fabric: 'Crepe', collection: 'genz', tags: ['Party Wear', 'Dress'], price: 2299, mrp: 2699, boutiqueId: 'b4', boutique: 'Riya Couture' },
+  street: { category: 'Streetwear', fabric: 'Cotton & Denim', collection: 'genz', tags: ['Streetwear', 'Oversized'], price: 1999, mrp: 2399, boutiqueId: 'b4', boutique: 'Riya Couture' },
+  winter: { category: 'Winter Wear', fabric: 'Wool Blend', collection: 'both', tags: ['Winter', 'Layering'], price: 4999, mrp: 5899, boutiqueId: 'b5', boutique: 'Ananya Atelier' },
 };
 const SIZES: Record<'w' | 'm', string[]> = { w: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], m: ['S', 'M', 'L', 'XL', 'XXL'] };
 /** photo id, kind, title, w/m, photographer */

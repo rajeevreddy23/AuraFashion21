@@ -77,7 +77,7 @@ function Slide({ e, items, w, h, wide }: { e: Edit; items: Product[]; w: number;
   );
   if (e.slide === 'triptych') return (
     <View style={{ width: w, height: h, backgroundColor: INK }}>
-      <Row gap={4} style={{ height: h * (wide ? 0.72 : 0.6) }}>
+      <Row gap={4} style={{ height: h * (wide ? 0.72 : 0.6), alignItems: 'stretch' }}>
         {items.slice(0, 3).map((p) => <View key={p.id} style={{ flex: 1 }}>{ph(p, { flex: 1 })}</View>)}
       </Row>
       <View style={{ flex: 1, paddingHorizontal: 22, justifyContent: 'center', alignItems: 'center' }}>
@@ -109,7 +109,7 @@ function Slide({ e, items, w, h, wide }: { e: Edit; items: Product[]; w: number;
         <Text style={[s.line, { color: '#fff', fontFamily: fonts.serif, fontSize: 20, marginTop: 4 }]}>{e.title}</Text>
         <Cta label="Open the edit" dark />
       </View>
-      <Row gap={4} style={wide ? { width: w * 0.46 } : { height: h * 0.34 }}>
+      <Row gap={4} style={[{ alignItems: 'stretch' }, wide ? { width: w * 0.46 } : { height: h * 0.34 }]}>
         {items.slice(0, wide ? 2 : 3).map((p) => <View key={p.id} style={{ flex: 1 }}>{ph(p, { flex: 1 })}</View>)}
       </Row>
     </View>
@@ -207,17 +207,17 @@ export function EditTemplates() {
           <Pressable key={e.id} onPress={openEdit(e)} style={{ width: cw }} accessibilityRole="link" accessibilityLabel={`${e.title}, ${TEMPLATE_NAMES[e.page]}`}>
             <View style={[s.tplBox, { height: cw * 1.25 }]}>
               {e.page === 'gallery' ? (
-                <Row gap={3} style={{ flex: 1 }}>
+                <Row gap={3} style={{ flex: 1, alignItems: 'stretch' }}>
                   <Photo src={items[0]?.image} style={{ flex: 1 }} />
                   <View style={{ flex: 1, gap: 3 }}><Photo src={items[1]?.image} style={{ flex: 1 }} /><Photo src={items[2]?.image} style={{ flex: 1 }} /></View>
                 </Row>
               ) : e.page === 'story' ? (
                 <View style={{ flex: 1, gap: 3 }}>
-                  <Row gap={3} style={{ flex: 1 }}><Photo src={items[0]?.image} style={{ flex: 1.3 }} /><View style={s.tplText} /></Row>
-                  <Row gap={3} style={{ flex: 1 }}><View style={s.tplText} /><Photo src={items[1]?.image} style={{ flex: 1.3 }} /></Row>
+                  <Row gap={3} style={{ flex: 1, alignItems: 'stretch' }}><Photo src={items[0]?.image} style={{ flex: 1.3 }} /><View style={s.tplText} /></Row>
+                  <Row gap={3} style={{ flex: 1, alignItems: 'stretch' }}><View style={s.tplText} /><Photo src={items[1]?.image} style={{ flex: 1.3 }} /></Row>
                 </View>
               ) : e.page === 'lookbook' ? (
-                <Row gap={3} style={{ flex: 1 }}>{items.slice(0, 3).map((p) => <Photo key={p.id} src={p.image} style={{ flex: 1 }} />)}</Row>
+                <Row gap={3} style={{ flex: 1, alignItems: 'stretch' }}>{items.slice(0, 3).map((p) => <Photo key={p.id} src={p.image} style={{ flex: 1 }} />)}</Row>
               ) : (
                 <View style={{ flex: 1 }}>
                   <Photo src={items[0]?.image} style={StyleSheet.absoluteFill} />
