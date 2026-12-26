@@ -12,7 +12,7 @@ import { Category } from '@/data/mock';
 import { COMMERCE, rupee } from '@/config/pricing';
 import { catalog } from '@/services/api';
 
-const CATS: Category[] = ['Lehenga', 'Sarees', 'Anarkali', 'Kurtis', 'Gowns', 'Blouses'];
+const CATS: Category[] = ['Lehenga', 'Sarees', 'Sharara', 'Anarkali', 'Kurtis', 'Gowns', 'Blouses', 'Indo-western', 'Menswear'];
 const FABRICS = ['Silk', 'Brocade', 'Velvet', 'Chiffon', 'Organza', 'Georgette', 'Cotton'];
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'Custom'];
 type Vis = 'public' | 'approval' | 'private';

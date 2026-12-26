@@ -11,7 +11,7 @@ const METAL: Record<Family, string> = {
 export function pairingFor(p: Pick<Product, 'category' | 'color' | 'tags' | 'fabric'>): Pairing[] {
   const f = familyOf(p.color);
   const heavy = p.tags.some((t) => /zardozi|sequin|crystal|bridal|mirror|zari/i.test(t));
-  const western = ['Co-ords', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Festival Sets', 'Grunge Layers', 'Dark Academia'].includes(p.category);
+  const western = ['Co-ords', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Festival Sets', 'Grunge Layers', 'Dark Academia', 'Streetwear', 'Winter Wear'].includes(p.category);
   if (p.category === 'Activewear') return [
     { icon: 'directions_run', title: 'Shoes', text: 'Clean trainers, white or in the colour of the seams.' }, { icon: 'backpack', title: 'Bag', text: 'A small belt bag keeps the line of the set.' }, { icon: 'face', title: 'Hair', text: 'High ponytail or a slick bun.' }];
   if (western) {

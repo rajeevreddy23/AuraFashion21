@@ -16,6 +16,9 @@ const CAT_WORDS: [string, string[]][] = [
   ['Co-ords', ['co-ord', 'co-ords', 'coord', 'coords', 'co ord', 'co ords']], ['Pant Sets', ['pant set', 'pant sets']], ['Crop Tops', ['crop top', 'crop tops', 'bustier']],
   ['Bodycon', ['bodycon']], ['Jumpsuits', ['jumpsuit', 'jumpsuits']], ['Activewear', ['activewear', 'gym wear', 'athleisure', 'leggings', 'workout']],
   ['Festival Sets', ['festival set', 'festival sets']], ['Grunge Layers', ['grunge']], ['Dark Academia', ['dark academia', 'academia', 'blazer', 'tweed', 'tartan']],
+  ['Sharara', ['sharara', 'shararas', 'gharara', 'ghararas']], ['Menswear', ['men', 'mens', "men's", 'sherwani', 'nehru jacket', 'kurta pajama', 'groom']],
+  ['Indo-western', ['indo-western', 'indo western', 'fusion']], ['Streetwear', ['streetwear', 'street wear', 'hoodie', 'cargo', 'cargos', 'oversized']],
+  ['Winter Wear', ['winter', 'coat', 'coats', 'trench', 'jacket', 'jackets']],
 ];
 const OCCASION_WORDS: [OccasionKey, string[]][] = [
   ['wedding', ['wedding', 'bridal', 'bride', 'shaadi', 'shadi', 'marriage']], ['haldi', ['haldi']], ['mehendi', ['mehendi', 'mehndi']], ['sangeet', ['sangeet', 'garba', 'dandiya']],

@@ -180,13 +180,13 @@ export function OfferTicker() {
 
 /* ------------------------------------------------------------------ round category photos */
 const CATS_CLASSIC = [
-  { label: 'All', cat: 'All' }, { label: 'Sarees', cat: 'Sarees' }, { label: 'Lehengas', cat: 'Lehenga' }, { label: 'Anarkali', cat: 'Anarkali' },
-  { label: 'Kurtis', cat: 'Kurtis' }, { label: 'Salwar', cat: 'Salwar' }, { label: 'Gowns', cat: 'Gowns' }, { label: 'Blouses', cat: 'Blouses' },
+  { label: 'All', cat: 'All' }, { label: 'Sarees', cat: 'Sarees' }, { label: 'Lehengas', cat: 'Lehenga' }, { label: 'Sharara', cat: 'Sharara' }, { label: 'Anarkali', cat: 'Anarkali' },
+  { label: 'Kurtis', cat: 'Kurtis' }, { label: 'Salwar', cat: 'Salwar' }, { label: 'Gowns', cat: 'Gowns' }, { label: 'Indo-western', cat: 'Indo-western' }, { label: 'Men', cat: 'Menswear' }, { label: 'Winter', cat: 'Winter Wear' }, { label: 'Blouses', cat: 'Blouses' },
 ];
 const CATS_GENZ = [
-  { label: 'All', cat: 'All' }, { label: 'Co-ords', cat: 'Co-ords' }, { label: 'Festival', cat: 'Festival Sets' }, { label: 'Active', cat: 'Activewear' },
+  { label: 'All', cat: 'All' }, { label: 'Street', cat: 'Streetwear' }, { label: 'Co-ords', cat: 'Co-ords' }, { label: 'Festival', cat: 'Festival Sets' }, { label: 'Active', cat: 'Activewear' },
   { label: 'Academia', cat: 'Dark Academia' }, { label: 'Grunge', cat: 'Grunge Layers' }, { label: 'Pant Sets', cat: 'Pant Sets' }, { label: 'Crop Tops', cat: 'Crop Tops' },
-  { label: 'Bodycon', cat: 'Bodycon' }, { label: 'Jumpsuits', cat: 'Jumpsuits' }, { label: 'Dresses', cat: 'Dresses' }, { label: 'Gowns', cat: 'Gowns' },
+  { label: 'Bodycon', cat: 'Bodycon' }, { label: 'Jumpsuits', cat: 'Jumpsuits' }, { label: 'Dresses', cat: 'Dresses' }, { label: 'Gowns', cat: 'Gowns' }, { label: 'Winter', cat: 'Winter Wear' }, { label: 'Fusion', cat: 'Indo-western' }, { label: 'Men', cat: 'Menswear' },
   { label: 'Lehenga', cat: 'Lehenga' }, { label: 'Sarees', cat: 'Sarees' }, { label: 'Kurtis', cat: 'Kurtis' },
 ];
 const RINGS = GENZ ? [pal.bubble, pal.lilac, pal.butter, pal.mint, pal.peach, pal.sky] : ['#F3EDE6', '#EFE9EE', '#EAEFEC', '#F1ECE4', '#ECEDF1', '#F4ECEC'];

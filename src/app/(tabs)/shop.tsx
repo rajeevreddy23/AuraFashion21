@@ -17,6 +17,7 @@ import { useApp } from '@/store/useApp';
 import { PRICES_HIDDEN } from '@/theme/prices';
 import { smartSearch } from '@/smart/search';
 import { CategoryLine } from '@/components/next/HomeBlocks';
+import { CoverflowDeck } from '@/components/next/SwipeDeck';
 
 const CATS = SHOP_CATS[GENZ ? 'genz' : 'classic'];
 /** Divides by 2, 3, 4 and 5 columns, so every page ends on a full row. */
@@ -91,6 +92,7 @@ export default function Shop() {
       <View style={{ marginTop: 12 }}>
         <CategoryCircles active={cat} onPick={setCat} />
       </View>
+      {browsing && GENZ ? <View style={{ marginTop: 22 }}><CoverflowDeck title="flick through the drop" sub="Pick a class, swipe the cards, tap one to open it." /></View> : null}
       {browsing ? <><DealTiles /><SplitBanners /><OfferTags />{FRESH ? <View style={{ marginTop: 26 }}><Deals /></View> : <DealOfTheDay />}<ProductRail title="Made your way" sub="Change the colour, sleeves or border before you order" items={yours} more={() => setFilter({ ...NO_FILTER, custom: true })} /><ProductRail title="Best value under ₹2,999" sub="Great picks that are easy on the wallet" items={value} more={() => setBand('u5')} /></> : null}
       <SortFilterBar sortLabel={sorts.length > 1 ? sort : undefined} onSort={() => { setShowSort(!showSort); setShowFilter(false); }} filters={nFilters} open={showFilter} onFilter={() => { setShowFilter(!showFilter); setShowSort(false); }} />
       {showFilter ? <FilterPanel base={products} value={filter} onApply={(f) => { setFilter(f); setShowFilter(false); }} onClose={() => setShowFilter(false)} /> : null}

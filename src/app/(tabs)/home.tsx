@@ -32,6 +32,7 @@ import FamilyPreview from '@/components/group/FamilyPreview';
 import { THEMES } from '@/data/groupThemes';
 import { DiscoverCards, HowItWorks, PremiumSection, TrustBand } from '@/components/home/Premium';
 import FitSpinner from '@/components/next/FitSpinner';
+import { CoverflowDeck, SwipeStack } from '@/components/next/SwipeDeck';
 import { StoryRow } from '@/components/next/StoryRow';
 import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
 
@@ -206,7 +207,9 @@ function GenZHome() {
         </FadeInUp>
 
         <SplitBanners />
+        <FadeInUp delay={150} style={st.sec}><CoverflowDeck /></FadeInUp>
         <SpotlightBanner />
+        <FadeInUp delay={170} style={st.sec}><SwipeStack /></FadeInUp>
         <OfferTags />
 
         {/* try-on modes */}

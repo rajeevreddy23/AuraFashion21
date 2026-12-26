@@ -19,6 +19,7 @@ import { Monogram } from '@/components/Monogram';
 import { ProductCard } from '@/components/shop';
 import { ThemeSwitch, useWide } from '@/components/Nav';
 import FitSpinner from '@/components/next/FitSpinner';
+import { CoverflowDeck, SwipeStack } from '@/components/next/SwipeDeck';
 import { StoryRow } from '@/components/next/StoryRow';
 import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
 import { useApp } from '@/store/useApp';
@@ -387,11 +388,14 @@ export default function FreshHome() {
         <View style={{ marginTop: 26 }}><ForYou /></View>
 
         <FadeInUp delay={60} style={{ marginTop: 24 }}><PromoBanner /></FadeInUp>
+        <FadeInUp delay={80} style={st.sec}><CoverflowDeck /></FadeInUp>
         {wide ? null : <FadeInUp><View style={st.catBox}><CategoryCircles /></View></FadeInUp>}
 
         <FadeInUp delay={100} style={st.sec}><QuickActions /></FadeInUp>
 
         <FadeInUp delay={140} style={st.sec}><Deals cardW={cardW} /></FadeInUp>
+
+        <FadeInUp delay={150} style={st.sec}><SwipeStack /></FadeInUp>
 
         {street.length ? (
           <FadeInUp delay={170} style={st.sec}>

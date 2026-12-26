@@ -1,6 +1,7 @@
 import { IMAGES } from './images';
 import { PRODUCT_PHOTOS, unsplash } from './photos';
 import { GENZ_DROP, GENZ_DROP_SWATCH } from './genzDrop';
+import { PHOTO_DROP } from './photoDrop';
 /**
  * Demo data so every screen works before the backend is connected.
  * services/api.ts returns this data when EXPO_PUBLIC_API_URL is not set.
@@ -9,7 +10,8 @@ import { GENZ_DROP, GENZ_DROP_SWATCH } from './genzDrop';
 export type Category =
   | 'Sarees' | 'Lehenga' | 'Kurtis' | 'Blouses' | 'Gowns' | 'Anarkali' | 'Salwar'
   | 'Co-ords' | 'Pant Sets' | 'Crop Tops' | 'Bodycon' | 'Jumpsuits' | 'Dresses'
-  | 'Activewear' | 'Festival Sets' | 'Grunge Layers' | 'Dark Academia';
+  | 'Activewear' | 'Festival Sets' | 'Grunge Layers' | 'Dark Academia'
+  | 'Sharara' | 'Menswear' | 'Indo-western' | 'Streetwear' | 'Winter Wear';
 
 /** Which app look a product is shown in: 'genz' = modern mix, 'classic' = regular collection, 'both' = everywhere. */
 export type Collection = 'genz' | 'classic' | 'both';
@@ -113,6 +115,8 @@ export const PRODUCTS: Product[] = ([
   { id: 'sr004', title: 'Royal Purple Zari Silk Saree', boutique: 'Aura Studios', boutiqueId: 'aura', price: 9999, mrp: 13999, category: 'Sarees', fabric: 'Silk', color: 'Purple', tags: ['Zari', 'Silk', 'Traditional'], rank: 0, rating: 0, reviews: 0, image: 'purple-silk-front', sizes: ['Free', 'Custom'], tryOnReady: true, series: 'SR-004', gallery: ['purple-silk-side', 'purple-silk-back', 'purple-silk-34', 'purple-silk-pallu'], description: 'Royal purple silk saree with gold zari buttas, a floral border and a jaal pallu.' },
   // Gen-Z dress drop: Y2K, sequin minis, festival, activewear, dark academia, grunge and sarees
   ...GENZ_DROP,
+  // New-in photo drop: sharara, menswear, Indo-western, streetwear, winter and more (data/photoDrop.ts)
+  ...PHOTO_DROP,
 ] as Omit<Product, 'variants' | 'customizable' | 'collection'>[]) as Product[];
 
 const VARIANTS: Record<string, Variant[]> = {
@@ -126,6 +130,7 @@ const VARIANTS: Record<string, Variant[]> = {
 /** Gen-Z look = modern mix (+ a few fusion pieces); Classic look = the regular traditional collection. */
 const SWATCH: Record<string, string> = { gz001: '#7A1B27', gz002: '#A9C7A1', aur001: '#7A1430', aur002: '#E8A0B4', aur003: '#1F2B57', aur004: '#9DB48C', aur005: '#A98BC9', aur006: '#141414', aur007: '#EFE6D2', aur008: '#2E8FA3', aur009: '#F2A98A', aur010: '#0F5A47', ...GENZ_DROP_SWATCH };
 const GENZ_ONLY = new Set(['p11', 'p12', 'p13', 'p14', 'p15', 'p16', 'p17', 'p18', 'p19', 'p20', 'p21', 'p22', 'rf001', 'rf002', 'rf003', 'rf004', 'gz001', 'gz002', ...GENZ_DROP.map((p) => p.id)]);
+const DROP_COLLECTION = new Map(PHOTO_DROP.map((p) => [p.id, p.collection]));
 const BOTH = new Set(['p1', 'p3', 'p4', 'p6', 'p8', 'aur002', 'aur005', 'aur008', 'aur009']);
 PRODUCTS.forEach((p) => {
   p.variants = VARIANTS[p.id] ?? [v(p.id + '-base', p.color, SWATCH[p.id] ?? '#C98C8F')];
@@ -137,8 +142,8 @@ PRODUCTS.forEach((p) => {
   }
   // a variant without its own photo shows the product photo
   p.variants.forEach((x) => { if (!IMAGES[x.image] && !/^https?:/.test(x.image)) x.image = p.image; });
-  p.customizable = ['Lehenga', 'Blouses', 'Gowns', 'Anarkali', 'Sarees', 'Co-ords', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Kurtis', 'Salwar'].includes(p.category);
-  p.collection = GENZ_ONLY.has(p.id) ? 'genz' : BOTH.has(p.id) ? 'both' : 'classic';
+  p.customizable = ['Lehenga', 'Blouses', 'Gowns', 'Anarkali', 'Sarees', 'Co-ords', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Kurtis', 'Salwar', 'Sharara', 'Indo-western', 'Menswear'].includes(p.category);
+  p.collection = DROP_COLLECTION.get(p.id) ?? (GENZ_ONLY.has(p.id) ? 'genz' : BOTH.has(p.id) ? 'both' : 'classic');
 });
 
 /** Is this product part of the collection shown in the current look? */
@@ -149,8 +154,8 @@ export const inMode = (p: Product, genz: boolean) => {
 
 /** Shop filter chips for each look. */
 export const SHOP_CATS: Record<'genz' | 'classic', string[]> = {
-  genz: ['All', 'Co-ords', 'Festival Sets', 'Activewear', 'Dark Academia', 'Grunge Layers', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Gowns', 'Lehenga', 'Sarees', 'Kurtis'],
-  classic: ['All', 'Sarees', 'Lehenga', 'Kurtis', 'Anarkali', 'Salwar', 'Gowns', 'Blouses'],
+  genz: ['All', 'Streetwear', 'Co-ords', 'Festival Sets', 'Activewear', 'Dark Academia', 'Grunge Layers', 'Pant Sets', 'Crop Tops', 'Bodycon', 'Jumpsuits', 'Dresses', 'Gowns', 'Winter Wear', 'Indo-western', 'Menswear', 'Lehenga', 'Sarees', 'Kurtis'],
+  classic: ['All', 'Sarees', 'Lehenga', 'Sharara', 'Kurtis', 'Anarkali', 'Salwar', 'Gowns', 'Indo-western', 'Menswear', 'Winter Wear', 'Blouses'],
 };
 
 export const CATEGORIES: { name: Category; image: string }[] = [

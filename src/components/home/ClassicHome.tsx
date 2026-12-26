@@ -31,6 +31,7 @@ import { DealOfTheDay } from '@/components/home/StoreFront';
 import { OfferTags, SplitBanners, SpotlightBanner } from '@/components/home/StoreBanners';
 import { BoutiqueSpotlight, EditorialRail, ShopByOccasion } from '@/components/home/HomeEditorial';
 import CoutureHero from '@/components/next/CoutureHero';
+import ClassicSlides, { EditTemplates } from '@/components/next/ClassicSlides';
 import { StoryRow } from '@/components/next/StoryRow';
 import { CategoryLine, ForYou, NewDoors } from '@/components/next/HomeBlocks';
 import { Head } from '@/components/next/kit';
@@ -158,6 +159,7 @@ export default function ClassicHome() {
   const festive = useMemo(() => products.filter((p) => p.series?.startsWith('SR-')), [products]);
   const blossom = useMemo(() => products.filter((p) => p.tags.includes('Blossom Collection')), [products]);
   const picks = useMemo(() => [...products].sort(byRank).slice(0, 10), [products]);
+  const fresh = useMemo(() => products.filter((p) => p.tags.includes('New In') && ['Sharara', 'Menswear', 'Winter Wear', 'Indo-western'].includes(p.category)).slice(0, 14), [products]);
   const pad = wide ? 32 : 18;
   const cols = width >= 1200 ? 4 : wide ? 3 : 2;
   const railW = wide ? 220 : fit(width, 0.42, 140, 190);
@@ -171,16 +173,19 @@ export default function ClassicHome() {
       <CoutureHero />
       <View style={{ paddingHorizontal: pad }}>
         <View style={{ marginTop: 26 }}><StoryRow pad={pad} /></View>
+        <View style={{ marginTop: 34 }}><ClassicSlides /></View>
         <View style={{ marginTop: 34 }}>
           <Head title={first ? `Where shall we start, ${first}?` : 'Where shall we start?'} />
           <NewDoors />
         </View>
         <View style={{ marginTop: 34 }}><ForYou /></View>
         <ShopByOccasion />
+        <View style={{ marginTop: 36 }}><EditTemplates /></View>
         <SplitBanners />
         <DealOfTheDay />
         <SpotlightBanner />
         <EditorialRail kicker="HANDPICKED" title="Pieces to start with" items={picks} more={shop()} />
+        {fresh.length > 0 ? <EditorialRail kicker="NEW IN · NEW CLASSES" title="Sharara, menswear & winter layers" items={fresh} more={shop('Sharara')} /> : null}
         <BoutiqueSpotlight />
         <OfferTags />
         {festive.length > 0 ? <EditorialRail kicker="NEW IN · AURA STUDIOS" title="The Festive Edit" items={festive} more={shop('Sarees')} /> : null}
