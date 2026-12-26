@@ -1,6 +1,6 @@
 /**
  * "Try Any Dress" — a dress from outside the app:
- *   • shared into Dressmate from Instagram / Myntra / Ajio / gallery (Share → Dressmate), or
+ *   • shared into Dressmate from any shopping app, Instagram or the gallery (Share → Dressmate), or
  *   • a pasted shopping link, or
  *   • a screenshot / photo from the gallery.
  * The dress is checked for free (quality, colours, detail level) BEFORE the user pays, then goes through the
@@ -38,6 +38,7 @@ export default function ShareDress() {
   const [cat, setCat] = useState('Lehenga');
   const [mode, setMode] = useState<Mode>('normal');
   const [busy, setBusy] = useState<'link' | 'image' | null>(null);
+  const [note, setNote] = useState('');
 
   const applyAnalysis = (a?: DressAnalysis) => {
     setAnalysis(a);
@@ -48,6 +49,7 @@ export default function ShareDress() {
     const safe = safeHttpsUrl(raw ?? link);
     if (!safe) return toast('Paste a public https:// link');
     setLink(safe);
+    setNote('');
     setBusy('link');
     try {
       const r = await garmentsApi.importLink(safe);
@@ -55,7 +57,7 @@ export default function ShareDress() {
       setFrom(`From ${r.site ?? 'link'}`);
       if (r.imageUrl) setImg(r.imageUrl);
       applyAnalysis(r.analysis);
-      if (!r.imageUrl) toast('Link saved — add a screenshot of the dress so we can see it');
+      if (!r.imageUrl) setNote(r.note || 'This link did not bring a picture of the dress. Add a screenshot of it instead.');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not open that link — upload a screenshot instead');
     } finally {
@@ -119,7 +121,7 @@ export default function ShareDress() {
       footer={
         <View>
           <Button
-            title={ready ? `Continue • ${rupee(prices[mode].price)}` : 'Add a dress to continue'}
+            title={ready ? `Try it on • ${rupee(prices[mode].price)}` : busy === 'link' ? 'Reading the link…' : 'Add a dress to try it on'}
             disabled={!ready}
             onPress={() => {
               start({ mode, shared: { uri: img, link: safeHttpsUrl(link) ?? undefined, category: cat, title: cleanText(title, 60) || 'Shared dress', assetId, site, price } });
@@ -133,17 +135,25 @@ export default function ShareDress() {
       <T v="eyebrow" color={colors.onSurfaceVariant} style={{ marginTop: 14 }}>1 · Bring the dress</T>
 
       <View style={st.block}>
-        <T v="titleSm">Paste a shopping link</T>
+        <T v="titleSm">Paste a link from any app or store</T>
+        <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 2 }}>Copy the product link in any shopping app, then paste it here. We show the dress and check it for free.</T>
         <Field
           style={{ marginTop: 10 }}
           icon="link"
-          placeholder="https://www.myntra.com/…"
+          placeholder="Paste a product link"
           value={link}
-          onChangeText={setLink}
+          onChangeText={(t) => { const u = firstUrl(t); setLink(t); if (u && t.length - link.length > 8) importLink(u); }}
           autoCapitalize="none"
           onSubmitEditing={() => importLink()}
           right={<Button title={link ? 'Check' : 'Paste'} small kind="tonal" loading={busy === 'link'} onPress={link ? () => importLink() : paste} />}
         />
+        {busy === 'link' ? <T v="bodySm" color={colors.onSurfaceVariant} style={{ marginTop: 8 }}>Opening the page and looking for the dress…</T> : null}
+        {note && !img ? (
+          <Row gap={8} style={{ marginTop: 10, alignItems: 'flex-start' }}>
+            <Icon name="info_outline" size={18} color={colors.secondary} />
+            <T v="bodySm" color={colors.onSurface} style={{ flex: 1 }}>{note}{site ? ` (${site})` : ''}</T>
+          </Row>
+        ) : null}
         <View style={st.rule} />
         <Pressable onPress={gallery} style={st.row} accessibilityRole="button">
           <Icon name="photo_library" size={22} color={colors.onSurface} />
@@ -159,7 +169,7 @@ export default function ShareDress() {
           <View style={{ flex: 1 }}>
             <T v="titleSm">Share from another app</T>
             <T v="bodySm" color={colors.onSurfaceVariant}>
-              In Instagram, Myntra, Ajio, Meesho or Photos tap Share → Dressmate. The dress opens here.
+              In any shopping app, Instagram or Photos, tap Share and pick Dressmate. The dress opens here.
               {Platform.OS === 'web' ? ' (Phone app only.)' : ''}
             </T>
           </View>

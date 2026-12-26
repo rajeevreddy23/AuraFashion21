@@ -7,7 +7,7 @@
  *   - designs, photos and results are private to their owner; media comes back as short-lived signed links
  */
 import { PRODUCTS } from '@/data/mock';
-import { Platform } from 'react-native';
+import { Image, Platform } from 'react-native';
 import { API_URL, DEMO, http } from './api';
 import { newIdempotencyKey } from './security';
 import { ensureVerified } from './verify';
@@ -225,7 +225,7 @@ export interface DressAnalysis {
   colours: { hex: string; share: number }[]; detail: 'light' | 'medium' | 'heavy'; plain_background?: number;
   recommended_mode: 'tryon_normal' | 'tryon_hd';
 }
-export interface ImportedDress { assetId?: string; title: string; site?: string; price?: number | null; currency?: string; imageUrl?: string; analysis?: DressAnalysis }
+export interface ImportedDress { assetId?: string; title: string; site?: string; price?: number | null; currency?: string; imageUrl?: string; analysis?: DressAnalysis; /** why no picture came with the link */ note?: string }
 
 /** Rough on-device check used in DEMO (the server does the full check from the real pixels). */
 function demoAnalysis(w?: number | null, h?: number | null): DressAnalysis {
@@ -242,9 +242,24 @@ export const garmentsApi = {
   /** POST /garments/import-link — server fetches the product page safely and keeps the image privately for 24 h */
   async importLink(url: string): Promise<ImportedDress> {
     if (DEMO) {
-      await wait(800);
+      // no Dressmate server yet: the site's own link reader (api/link-preview.mjs) reads what the store publishes
       const host = (url.match(/https?:\/\/([^/]+)/) || [])[1]?.replace('www.', '') ?? 'link';
-      return { title: `Dress from ${host}`, site: host, price: null };
+      const base = Platform.OS === 'web' ? '' : 'https://aura-fashion-hazel.vercel.app';
+      try {
+        const res = await fetch(`${base}/api/link-preview?url=${encodeURIComponent(url)}`);
+        const r = (await res.json()) as { ok?: boolean; title?: string; image?: string; price?: number | null; currency?: string | null; site?: string; reason?: string | null; error?: string };
+        if (!res.ok) throw new Error(r.error || 'Could not open that link');
+        const inr = r.currency ? r.currency === 'INR' : true;
+        let analysis: DressAnalysis | undefined;
+        if (r.image) {
+          const size = await new Promise<{ w: number; h: number } | null>((ok) => Image.getSize(r.image!, (w, h) => ok({ w, h }), () => ok(null)));
+          analysis = demoAnalysis(size?.w, size?.h);
+        }
+        return { title: r.title || `Dress from ${r.site || host}`, site: r.site || host, price: inr ? r.price ?? null : null, currency: r.currency ?? undefined, imageUrl: r.image || undefined, analysis, note: r.reason ?? undefined };
+      } catch (e) {
+        if (e instanceof Error && /https|link/i.test(e.message)) throw e;
+        return { title: `Dress from ${host}`, site: host, price: null, note: 'Could not read that page just now. Add a screenshot of the dress instead.' };
+      }
     }
     const r = await http<{ asset_id: string; title: string; price: number | null; currency: string; site: string; image_url: string; analysis: DressAnalysis }>(
       '/garments/import-link', { method: 'POST', body: JSON.stringify({ url }) });

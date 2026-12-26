@@ -168,7 +168,7 @@ function GenZHome() {
 
   const modes = [
     { t: 'shop dress', s: rupee(prices.normal.price), i: 'checkroom', bg: P.bubble, go: () => router.push('/(tabs)/shop') },
-    { t: 'any link', s: 'myntra, ajio…', i: 'link', bg: P.sky, go: () => router.push('/tryon/share') },
+    { t: 'any link', s: 'any app or store', i: 'link', bg: P.sky, go: () => router.push('/tryon/share') },
     { t: 'couple', s: rupee(prices.dual.price), i: 'favorite', bg: P.peach, go: () => router.push('/(tabs)/shop') },
     { t: 'my design', s: 'draw & wear', i: 'draw', bg: P.mint, go: () => router.push('/(tabs)/design') },
   ];
