@@ -4,11 +4,12 @@
  * - collage: three tilted photo cards with stickers
  * - split: a colour block with the drop's numbers next to a tall photo
  * - mosaic: four classes as a grid, each one opens its shelf
- * Tabs under the hero pick a template; it moves on by itself until someone touches it.
+ * The four sit side by side on a slide track: swipe or drag to slide to the next, or tap a tab under it.
+ * It slides on by itself until someone touches it.
  * Colours come from the chosen Gen-Z palette, so Fresh Drop, Y2K Street and Grape Pop each get their own version.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, fonts, gradients, pal } from '@/theme';
@@ -21,6 +22,7 @@ import { useCatalogue } from '@/components/home/StoreFront';
 import { Product } from '@/data/mock';
 import { priceText } from '@/data/price';
 import { hasPhoto, useReducedMotion } from './kit';
+import HeroSlider from './HeroSlider';
 import { bob, dropIn, drift, fillBar, kenBurns, pop, rise, sheen, slideIn, spin, wiggle } from './motion';
 
 /** counts up to a number when it first shows */
@@ -34,7 +36,6 @@ function CountUp({ to, style }: { to: number; style: any }) {
   return <Text style={style}>{n}</Text>;
 }
 
-const ND = Platform.OS !== 'web';
 const INK = colors.onSurface;
 const TEMPLATES = [
   { id: 'poster', label: 'the drop' },
@@ -63,7 +64,6 @@ export default function GenZHero() {
   const [w, setW] = useState(0);
   const [t, setT] = useState<Tid>('poster');
   const touched = useRef(0);
-  const fade = useRef(new Animated.Value(1)).current;
 
   const photos = useMemo(() => list.filter(hasPhoto), [list]);
   const fresh = useMemo(() => photos.filter((p) => p.tags.includes('New In')), [photos]);
@@ -76,25 +76,17 @@ export default function GenZHero() {
   const idx = TEMPLATES.findIndex((x) => x.id === t);
   const go = (k: number) => { touched.current = Date.now(); setT(TEMPLATES[((k % 4) + 4) % 4].id); };
   useEffect(() => {
-    if (still) { fade.setValue(1); return; }
-    fade.setValue(0);
-    Animated.timing(fade, { toValue: 1, duration: 550, easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start();
-  }, [t, still, fade]);
-  useEffect(() => {
     if (still) return;
     const iv = setInterval(() => { if (Date.now() - touched.current > 12000) setT((c) => TEMPLATES[(TEMPLATES.findIndex((x) => x.id === c) + 1) % 4].id); }, 6500);
     return () => clearInterval(iv);
   }, [still]);
-  const pan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
-    onPanResponderRelease: (_e, g) => { if (Math.abs(g.dx) > 40) { touched.current = Date.now(); setT((c) => TEMPLATES[(TEMPLATES.findIndex((x) => x.id === c) + (g.dx < 0 ? 1 : 3)) % 4].id); } },
-  }), []);
 
   const bw = w || winW;
   const h = wide ? 460 : Math.round(Math.min(560, Math.max(430, bw * 1.15)));
   const big = wide ? 84 : Math.min(58, bw * 0.15);
   if (photos.length < 4) return null;
 
+  const make = (t: Tid): React.ReactNode => {
   let body: React.ReactNode = null;
   if (t === 'poster') {
     const p = street[0] ?? fresh[0] ?? photos[0];
@@ -212,12 +204,21 @@ export default function GenZHero() {
       </View>
     );
   }
+  return body;
+  };
 
   return (
     <View onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))} accessibilityLabel="New in">
-      <View style={[s.frame, { height: h }]} {...pan.panHandlers}>
-        <Animated.View key={t} style={{ flex: 1, opacity: fade, transform: [{ translateY: still ? 0 : fade.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>{body}</Animated.View>
-      </View>
+      <HeroSlider
+        slides={TEMPLATES.map((x) => ({ key: x.id, label: x.label, render: () => <View style={{ flex: 1 }}>{make(x.id)}</View> }))}
+        height={h}
+        index={idx}
+        onIndex={go}
+        radius={26}
+        controls="none"
+        style={{ backgroundColor: colors.surfaceLow }}
+        label="New in, swipe for more"
+      />
       <Row gap={8} style={{ marginTop: 10 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
         {TEMPLATES.map((x, k) => {

@@ -133,7 +133,7 @@ function Slide({ e, items, w, h, wide }: { e: Edit; items: Product[]; w: number;
         </View>
         <View style={{ flex: 1, padding: wide ? 40 : 18, justifyContent: 'center' }}>
           {head(false, false, 400)}
-          <Cta label="See the portfolio" />
+          <Cta label="Open the gallery" />
         </View>
       </View>
     );
@@ -250,28 +250,31 @@ export function EditTemplates() {
         {edits.map(({ e, items }) => (
           <Pressable key={e.id} onPress={openEdit(e)} style={{ width: cw }} accessibilityRole="link" accessibilityLabel={`${e.title}, ${TEMPLATE_NAMES[e.page]}`}>
             <View style={[s.tplBox, { height: cw * 1.25 }]}>
-              {e.page === 'portfolio' ? (
-                <Row gap={3} style={{ flex: 1, alignItems: 'flex-start' }}>
-                  <View style={{ flex: 1, gap: 3 }}><Photo src={items[0]?.image} style={{ height: cw * 0.7 }} /><View style={[s.tplNight, { height: cw * 0.5 }]}><Text style={s.tplQ}>“</Text></View></View>
-                  <View style={{ flex: 1, gap: 3 }}><Photo src={items[1]?.image} style={{ height: cw * 0.5 }} /><Photo src={items[2]?.image} style={{ height: cw * 0.7 }} /></View>
-                </Row>
-              ) : e.page === 'swatch' ? (
-                <View style={{ flex: 1, padding: 6, gap: 6 }}>
-                  <Row gap={6} style={{ justifyContent: 'center' }}>{items.slice(0, 4).map((p) => <View key={p.id} style={s.tplDisc}><Photo src={p.image} style={StyleSheet.absoluteFill} /></View>)}</Row>
-                  <Row gap={6} style={{ flex: 1, alignItems: 'stretch' }}>
-                    {items.slice(0, 2).map((p) => <View key={p.id} style={s.tplSw}><Photo src={p.image} style={{ flex: 1, borderRadius: 2 }} /></View>)}
-                  </Row>
+              {e.page === 'gallery' ? (
+                <View style={{ flex: 1, padding: 5, gap: 4 }}>
+                  <Row gap={4} style={{ flex: 1, alignItems: 'stretch' }}><Photo src={items[0]?.image} style={{ flex: 1 }} /><Photo src={items[1]?.image} style={{ flex: 1 }} /></Row>
+                  <Photo src={items[2]?.image} style={{ flex: 0.8 }} />
                 </View>
-              ) : e.page === 'runway' ? (
-                <View style={[{ flex: 1, padding: 6, justifyContent: 'flex-end' }, s.tplNight]}>
-                  <Text style={s.tplMast}>THE RUNWAY</Text>
-                  <Row gap={4} style={{ height: '72%', alignItems: 'stretch' }}>{items.slice(0, 3).map((p) => <Photo key={p.id} src={p.image} style={{ flex: 1 }} />)}</Row>
+              ) : e.page === 'catalogue' ? (
+                <View style={{ flex: 1, padding: 6, gap: 6 }}>
+                  {items.slice(0, 4).map((p, k) => (
+                    <Row key={p.id} gap={6} style={{ flex: 1, alignItems: 'center' }}>
+                      <Text style={s.tplNum}>{String(k + 1).padStart(2, '0')}</Text>
+                      <Photo src={p.image} style={{ width: cw * 0.22, height: '100%' }} />
+                      <View style={{ flex: 1, gap: 4 }}><View style={s.tplLine} /><View style={[s.tplLine, { width: '60%' }]} /></View>
+                    </Row>
+                  ))}
+                </View>
+              ) : e.page === 'cover' ? (
+                <View style={[{ flex: 1 }, s.tplNight]}>
+                  <Photo src={items[0]?.image} style={StyleSheet.absoluteFill} />
+                  <Row gap={4} style={{ position: 'absolute', bottom: 34, alignSelf: 'center' }}>{[0, 1, 2, 3].map((k) => <View key={k} style={[s.tplDot, k === 0 && { width: 16, backgroundColor: '#fff' }]} />)}</Row>
                 </View>
               ) : (
-                <Row gap={5} style={{ flex: 1, padding: 6, alignItems: 'stretch' }}>
-                  <View style={s.tplFrame}><Photo src={items[0]?.image} style={{ flex: 1 }} /></View>
-                  <View style={{ flex: 0.8, gap: 5, justifyContent: 'center' }}>{[0, 1, 2, 3].map((k) => <View key={k} style={s.tplLine} />)}</View>
-                </Row>
+                <View style={{ flex: 1, padding: 6 }}>
+                  <Text style={s.tplRoman}>I</Text>
+                  <Row gap={5} style={{ flex: 1, alignItems: 'stretch' }}>{items.slice(0, 2).map((p) => <Photo key={p.id} src={p.image} style={{ flex: 1 }} />)}<View style={{ width: 14 }}><Photo src={items[2]?.image} style={{ flex: 1 }} /></View></Row>
+                </View>
               )}
               <View style={s.tplTag}><Text style={s.tplTagT}>{TEMPLATE_NAMES[e.page]}</Text></View>
             </View>
@@ -327,6 +330,9 @@ const s = StyleSheet.create({
   tplDisc: { width: 30, height: 30, borderRadius: 15, overflow: 'hidden', borderWidth: 1.5, borderColor: SILVER },
   tplSw: { flex: 1, borderWidth: 1, borderStyle: 'dashed', borderColor: lux.lineSoft, padding: 3, backgroundColor: '#fff' },
   tplFrame: { flex: 1.2, borderWidth: 1, borderColor: SILVER, padding: 3, backgroundColor: '#fff' },
+  tplNum: { fontFamily: fonts.serif, fontSize: 13, color: colors.gold, width: 16 },
+  tplDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.5)' },
+  tplRoman: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 42, color: colors.gold },
   tplLine: { height: 6, borderRadius: 3, backgroundColor: lux.rule },
   tplMast: { position: 'absolute', top: 10, left: 0, right: 0, textAlign: 'center', fontFamily: fonts.serif, fontSize: 12, letterSpacing: 3, color: SILVER },
   tplTag: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(17,17,17,0.85)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
