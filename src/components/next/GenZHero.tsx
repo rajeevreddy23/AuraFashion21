@@ -101,8 +101,8 @@ export default function GenZHero() {
           <Cta label="shop the drop" onPress={shop({ q: 'New In' })} />
         </View>
         <View style={[s.strip, { backgroundColor: colors.primary }]}>
-          <Marquee width={Math.max(bw, 840)} speed={36}>
-            <Text style={[s.stripT, { width: Math.max(bw, 840), flexShrink: 0 }]} numberOfLines={1}>{'  new drop ✦ streetwear ✦ party ✦ winter layers ✦ for him ✦ indo-western ✦ sharara ✦'}</Text>
+          <Marquee width={Math.max(bw, 1120)} speed={36}>
+            <Text style={[s.stripT, { width: Math.max(bw, 1120), flexShrink: 0 }]} numberOfLines={1}>{'  new drop ✦ streetwear ✦ party ✦ winter layers ✦ for him ✦ indo-western ✦ sharara ✦'}</Text>
           </Marquee>
         </View>
       </Pressable>
