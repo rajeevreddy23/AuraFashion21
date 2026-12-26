@@ -253,7 +253,8 @@ function Feed() {
     else if (filter === 'mine') list = list.filter((p) => p.mine);
     else if (filter !== 'trending' && filter !== 'newest') list = list.filter((p) => p.category === filter);
     if (filter === 'newest') return [...list].sort((a, b) => b.createdAt - a.createdAt);
-    if (filter === 'trending') return [...list].sort((a, b) => likeCount(b, liked.includes(b.id)) - likeCount(a, liked.includes(a.id)) || Number(!!b.mine) - Number(!!a.mine));
+    // ranked by everyone's likes (from the server), not by this device's own taps, so a card never jumps away when you like it
+    if (filter === 'trending') return [...list].sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0) || Number(!!b.mine) - Number(!!a.mine));
     return list;
   }, [all, q, filter, liked]);
   const shown = found.slice(0, n);
