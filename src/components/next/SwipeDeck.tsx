@@ -37,6 +37,14 @@ export const DECK_CLASSES: { id: string; label: string; test: (p: Product) => bo
   { id: 'sets', label: 'co-ords & sets', test: (p) => ['Co-ords', 'Pant Sets', 'Festival Sets', 'Activewear', 'Jumpsuits'].includes(p.category) },
 ];
 const TONES = [pal.lilac, pal.bubble, pal.butter, pal.mint, pal.peach, pal.sky];
+/** A bit of every class, newest photos first, so one swipe session shows the whole range. */
+function mix(l: Product[], max: number) {
+  const fresh = (g: Product[]) => [...g.filter((p) => p.tags.includes('New In')), ...g.filter((p) => !p.tags.includes('New In'))];
+  const by = DECK_CLASSES.slice(1).map((c) => fresh(l.filter(c.test)));
+  const out: Product[] = [];
+  for (let r = 0; out.length < max && r < 20; r++) by.forEach((g) => { const p = g[r]; if (p && out.length < max && !out.includes(p)) out.push(p); });
+  return out;
+}
 
 /* ------------------------------------------------------------------ coverflow */
 export function CoverflowDeck({ title = 'swipe the drop', sub = 'Real fits from every class. Tap a card to open it.', start = 'all' }: { title?: string; sub?: string; start?: string }) {
@@ -55,6 +63,7 @@ export function CoverflowDeck({ title = 'swipe the drop', sub = 'Real fits from 
   const items = useMemo(() => {
     const c = DECK_CLASSES.find((k) => k.id === tab) ?? DECK_CLASSES[0];
     const l = all.filter((p) => hasPhoto(p) && c.test(p));
+    if (c.id === 'all') return mix(l, 14);
     // newest photos first, then the rest; at most 14 so the deck stays quick
     return [...l.filter((p) => p.tags.includes('New In')), ...l.filter((p) => !p.tags.includes('New In'))].slice(0, 14);
   }, [all, tab]);
@@ -177,14 +186,7 @@ export function SwipeStack() {
   const { width: winW } = useWindowDimensions();
   const wish = useApp((st) => st.wishlist);
   const toggleWish = useApp((st) => st.toggleWish);
-  const pool = useMemo(() => {
-    const l = all.filter(hasPhoto);
-    // mix the classes so one swipe session shows a bit of everything
-    const by = DECK_CLASSES.slice(1).map((c) => l.filter(c.test));
-    const out: Product[] = [];
-    for (let r = 0; out.length < 30 && r < 12; r++) by.forEach((g) => { const p = g[r]; if (p && !out.includes(p)) out.push(p); });
-    return out;
-  }, [all]);
+  const pool = useMemo(() => mix(all.filter(hasPhoto), 30), [all]);
   const [k, setK] = useState(0);
   const [saved, setSaved] = useState(0);
   const pos = useRef(new Animated.ValueXY()).current;
