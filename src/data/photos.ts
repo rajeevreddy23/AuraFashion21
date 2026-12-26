@@ -3,8 +3,8 @@
  * Served from Unsplash's CDN, cropped to the size each place needs.
  * Swap any id for your own boutique photos later via data/images.ts.
  */
-export const unsplash = (id: string, w = 720, h = Math.round(w * 4 / 3)) =>
-  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&crop=top&w=${w}&h=${h}&q=72`;
+export const unsplash = (id: string, w = 600, h = Math.round(w * 4 / 3)) =>
+  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&crop=top&w=${w}&h=${h}&q=68`;
 
 /** product id → photo id */
 export const PRODUCT_PHOTOS: Record<string, string> = {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, ImageStyle, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Image, ImageStyle, Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { IMAGES } from '@/data/images';
 import { colors, fonts } from '@/theme';
@@ -15,6 +15,8 @@ const PALETTES: [string, string][] = [
   ['#F6EBE3', '#E9D3C3'],
   ['#EFE9EB', '#DDD2D6'],
 ];
+
+const WEB = Platform.OS === 'web';
 
 function hash(s: string) {
   let h = 0;
@@ -63,7 +65,21 @@ export function Photo({
   const pal = PALETTES[hash(src || label || 'x') % PALETTES.length];
   return (
     <View style={[{ overflow: 'hidden', borderRadius: rounded, backgroundColor: pal[0] }, style]}>
-      {source ? (
+      {source && WEB && typeof source.uri === 'string' && /^https?:/.test(source.uri) ? (
+        // On the web a plain <img> lets the browser wait until the photo is near the screen and decode it off the main thread.
+        React.createElement('img', {
+          src: source.uri,
+          alt: label ?? '',
+          loading: 'lazy',
+          decoding: 'async',
+          draggable: false,
+          onError: () => setFailed(src ?? null),
+          style: {
+            position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'block',
+            objectFit: contentFit, objectPosition: tall ? 'top' : 'center', pointerEvents: 'none', userSelect: 'none',
+          },
+        })
+      ) : source ? (
         <Image source={source} style={tall && contentFit === 'cover' ? [styles.tall, { aspectRatio: 1 / tall, height: 'auto' }] : styles.fill} resizeMode={contentFit} onError={() => setFailed(src ?? null)} />
       ) : art ? (
         <LinearGradient colors={pal} style={StyleSheet.absoluteFill}>{art}</LinearGradient>

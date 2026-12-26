@@ -9,7 +9,7 @@ import { PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_8
 import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { CormorantGaramond_500Medium, CormorantGaramond_600SemiBold, CormorantGaramond_500Medium_Italic } from '@expo-google-fonts/cormorant-garamond';
 import { MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors } from '@/theme';
+import { colors, GENZ } from '@/theme';
 import { ToastHost } from '@/components/ui';
 import { restoreStash } from '@/theme/switch';
 import { startProjectPersistence } from '@/studio/projectStore';
@@ -35,9 +35,8 @@ export default function RootLayout() {
     DMSans_500Medium,
     DMSans_600SemiBold,
     DMSans_700Bold,
-    CormorantGaramond_500Medium,
-    CormorantGaramond_600SemiBold,
-    CormorantGaramond_500Medium_Italic,
+    // the couture serif is only drawn in the Classic look; Gen-Z on the web skips its ~1.5 MB download
+    ...(GENZ && Platform.OS === 'web' ? null : { CormorantGaramond_500Medium, CormorantGaramond_600SemiBold, CormorantGaramond_500Medium_Italic }),
     ...MaterialIcons.font,
     ...MaterialCommunityIcons.font,
   });
