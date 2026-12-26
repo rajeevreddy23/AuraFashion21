@@ -106,7 +106,7 @@ export default function HeroSlider({ slides, height, index, onIndex, radius = 0,
         <>
           <View pointerEvents="box-none" style={st.bar}>
             <View style={[st.count, { backgroundColor: look.chip }]}><Text style={[st.countT, { color: look.chipText }]}>{pad2(index + 1)} / {pad2(n)}</Text></View>
-            <View style={st.dots}>
+            <View style={[st.dots, { backgroundColor: look.chip }]}>
               {slides.map((sl, k) => (
                 <Pressable key={sl.key} onPress={() => onIndex(k)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Show slide ${k + 1}${sl.label ? `, ${sl.label}` : ''}`} style={[st.dot, { backgroundColor: look.dotOff, width: k === index ? 26 : 7 }]}>
                   {k === index && !still ? <View key={`f${visit}`} style={[st.fill, { backgroundColor: look.dot }, fillBar(every)]} /> : k === index ? <View style={[st.fill, { backgroundColor: look.dot, width: '100%' }]} /> : null}
@@ -128,7 +128,7 @@ const st = StyleSheet.create({
   bar: { position: 'absolute', left: 14, right: 14, bottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   count: { borderRadius: 14, paddingHorizontal: 10, height: 28, justifyContent: 'center' },
   countT: { fontFamily: fonts.bodyBold, fontSize: 11.5, letterSpacing: 1 },
-  dots: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 14 },
   dot: { height: 7, borderRadius: 4, overflow: 'hidden' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0 },
   arrow: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

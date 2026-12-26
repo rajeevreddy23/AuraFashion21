@@ -151,7 +151,7 @@ function Catalogue({ e, items, wide, inner }: Props) {
     render: () => (
       <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: lux.paper }}>
         <Pressable onPress={open(p)} style={{ flex: 1, overflow: 'hidden' }} accessibilityRole="link" accessibilityLabel={p.title}><Pic p={p} /></Pressable>
-        <View style={{ flex: wide ? 1 : 0, padding: wide ? 40 : 18, paddingBottom: wide ? 40 : 56, justifyContent: 'center' }}>
+        <View style={[{ padding: wide ? 40 : 18, paddingBottom: wide ? 40 : 60, justifyContent: 'center', backgroundColor: lux.paper }, wide ? { flex: 1 } : { flexShrink: 0, flexGrow: 0 }]}>
           <View style={slideIn(80, 30)}><Text style={s.kick}>NO. {pad2(k + 1)} · {e.title.toUpperCase()}</Text></View>
           <View style={rise(180)}><Text style={[s.serif, { color: INK, fontSize: wide ? 40 : 26, lineHeight: wide ? 44 : 29, marginTop: 8 }]} numberOfLines={2}>{p.title}</Text></View>
           <View style={rise(260)}><Text style={s.meta}>{meta(p)} · {priceText(p)}</Text></View>

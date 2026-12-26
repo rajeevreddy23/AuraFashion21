@@ -79,8 +79,8 @@ export default function ClassicHeroSlider() {
     render: (w, h) => {
       const p = lehenga[1];
       const panel = (
-        <LinearGradient colors={lux.hero as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ padding: wide ? 44 : 22, justifyContent: 'center' }, wide ? { flex: 1 } : { height: h * 0.44 }]}>
-          <View style={slideIn(80)}><Text style={st.kickL}>THIS WEEK ONLY</Text></View>
+        <LinearGradient colors={lux.hero as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ padding: wide ? 44 : 22, paddingBottom: wide ? 44 : 58, justifyContent: 'center' }, wide ? { flex: 1 } : { height: h * 0.48 }]}>
+          <View style={slideIn(80)}><Text style={[st.kickL, { textAlign: 'left' }]}>THE BRIDAL OFFER</Text></View>
           <View style={[{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }, pop(200)]}>
             <Text style={[st.small, { color: lux.onNightSoft, marginBottom: wide ? 18 : 10 }]}>UP TO</Text>
             <Text style={[st.title, { color: GOLD, fontSize: wide ? 120 : 78, lineHeight: wide ? 118 : 78 }]}>{best}%</Text>
