@@ -168,7 +168,7 @@ export function OfferTicker() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 28, paddingRight: 28 }} onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w && w !== rowW) setRowW(w); }}>
           {items.map((t) => (
             <Row key={t} gap={8}>
-              <Icon name="local_offer" size={13} color="#FFD7DC" />
+              <Icon name="local_offer" size={13} color={GENZ ? '#FFD7DC' : '#C9CDD4'} />
               <Text style={s.tickerT}>{t}</Text>
             </Row>
           ))}
@@ -457,15 +457,15 @@ const s = StyleSheet.create({
   bCtaT: { fontFamily: fonts.bodySemi, fontSize: 12.5, color: INK },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.outlineVariant },
   dotOn: { width: 20, backgroundColor: INK },
-  ticker: { backgroundColor: RED, paddingVertical: 9, overflow: 'hidden' },
+  ticker: { backgroundColor: GENZ ? RED : '#111113', paddingVertical: 9, overflow: 'hidden' },
   tickerT: { fontFamily: fonts.bodySemi, fontSize: 12, color: '#fff', letterSpacing: 0.3 },
   ring: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   catT: { fontFamily: fonts.bodyMedium, fontSize: 12, color: MUTED, marginTop: 6, textAlign: 'center' },
-  h: { fontFamily: fonts.headSemi ?? fonts.bodySemi, fontSize: 19, color: INK, letterSpacing: -0.2 },
+  h: GENZ ? { fontFamily: fonts.headSemi ?? fonts.bodySemi, fontSize: 19, color: INK, letterSpacing: -0.2 } : { fontFamily: fonts.serif, fontSize: 25, lineHeight: 29, color: INK },
   hSub: { fontFamily: fonts.body, fontSize: 12.5, color: MUTED, marginTop: 2 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: colors.surfaceLow, paddingLeft: 12, paddingRight: 6, height: 30, borderRadius: 15 },
   moreT: { fontFamily: fonts.bodySemi, fontSize: 12, color: INK },
-  dealBox: { marginTop: 26, backgroundColor: '#FBF4F1', borderRadius: 14, padding: 12, paddingBottom: 8 },
+  dealBox: { marginTop: 26, backgroundColor: GENZ ? '#FBF4F1' : '#F4F2EE', borderRadius: 14, padding: 12, paddingBottom: 8 },
   dealGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
   dealTile: { backgroundColor: '#fff', borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: LINE },
   dealL: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: MUTED },

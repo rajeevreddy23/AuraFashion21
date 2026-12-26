@@ -13,7 +13,7 @@ import { Photo } from '@/components/Photo';
 import { TopBar } from '@/components/shop';
 import { useCatalogue } from '@/components/home/StoreFront';
 import { useWide } from '@/components/Nav';
-import { Empty, Head, INK, isBundled, MUTED, Round, Sheet } from '@/components/next/kit';
+import { Empty, hasPhoto, Head, INK, isBundled, MUTED, Round, Sheet } from '@/components/next/kit';
 import { rupee } from '@/config/pricing';
 import { NO_PRICE } from '@/data/price';
 import type { Product } from '@/data/mock';
@@ -47,10 +47,19 @@ function ago(t: number) {
 /** Shop pieces with photos that ship with the app, shown as posts from their boutique. */
 function useShowcase(): SocialPost[] {
   const list = useCatalogue();
-  return useMemo(() => list.filter(isBundled).map((p, i) => ({
-    id: `shop-${p.id}`, title: p.title, price: p.price, category: catOf(p), image: p.image, author: p.boutique, boutique: p.boutique,
-    productId: p.id, createdAt: 0 - i, note: p.description,
-  })), [list]);
+  return useMemo(() => {
+    // photos that ship with the app first, then the rest; boutiques taken in turn so the wall is not one shop after another
+    const withPhoto = [...list.filter(isBundled), ...list.filter((p) => !isBundled(p) && hasPhoto(p))];
+    const byShop = new Map<string, Product[]>();
+    withPhoto.forEach((p) => byShop.set(p.boutique, [...(byShop.get(p.boutique) ?? []), p]));
+    const queues = [...byShop.values()];
+    const mixed: Product[] = [];
+    while (queues.some((q) => q.length)) queues.forEach((q) => { const p = q.shift(); if (p) mixed.push(p); });
+    return mixed.map((p, i) => ({
+      id: `shop-${p.id}`, title: p.title, price: p.price, category: catOf(p), image: p.image, author: p.boutique, boutique: p.boutique,
+      productId: p.id, createdAt: 0 - i, note: p.description,
+    }));
+  }, [list]);
 }
 
 function Avatar({ name, size = 26, dark }: { name: string; size?: number; dark?: boolean }) {
